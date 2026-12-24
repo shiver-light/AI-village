@@ -1,0 +1,1308 @@
+package app
+
+import (
+	"context"
+	"fmt"
+	"math"
+
+	"between-mountains/engine/internal/agent"
+	"between-mountains/engine/internal/attraction"
+	"between-mountains/engine/internal/behavior"
+	"between-mountains/engine/internal/config"
+	"between-mountains/engine/internal/consent"
+	"between-mountains/engine/internal/courtship"
+	"between-mountains/engine/internal/drives"
+	"between-mountains/engine/internal/event"
+	"between-mountains/engine/internal/interaction"
+	"between-mountains/engine/internal/memory"
+	"between-mountains/engine/internal/perception"
+	"between-mountains/engine/internal/psychology"
+	"between-mountains/engine/internal/relcognition"
+	"between-mountains/engine/internal/social"
+	"between-mountains/engine/internal/socialinfo"
+)
+
+func (e *Engine) stepSocialLocked(simDt float64, now int64, dayChanged bool) {
+	if !e.Cfg.Social.Social.Enabled {
+		return
+	}
+
+	hours := simDt / 3600.0
+	for _, id := range e.AgentOrder {
+		ag := e.Agents[id]
+		if !e.IntMgr.IsBusy(id) {
+			rec := e.Cfg.Social.Social.Cooldown.SocialFatigueRecoveryPerHour
+			if rec <= 0 {
+				rec = 0.30
+			}
+			ag.SocialFatigue = math.Max(0, ag.SocialFatigue-rec*hours)
+		} else {
+			ag.Stats.SocialSeconds += int64(math.Round(simDt))
+		}
+		ag.Stats.LonelinessSum += ag.Emotions.Loneliness
+		ag.Stats.LonelinessSamples++
+	}
+
+	// Natural time-based decay (FPS & time-scale independent)
+	e.RelMgr.DecayAll(simDt, now)
+	e.MemStore.DecayAll(simDt, e.Cfg.Social.Social.Memory.DecayPerDay)
+	if e.AttrGraph != nil {
+		e.AttrGraph.StepDecayAll(simDt, now)
+	}
+	if e.ExpMgr != nil {
+		e.ExpMgr.StepDelayedAndDecay(simDt, now)
+	}
+	if e.RelCog != nil {
+		e.RelCog.StepDecay(hours, now)
+	}
+	if e.Courtship != nil {
+		e.Courtship.StepLifecycle(hours, now)
+	}
+	if e.Intimacy != nil {
+		e.Intimacy.StepAll(hours, now)
+	}
+	if e.Consent != nil {
+		e.Consent.StepLifecycle(now)
+	}
+	if e.PostIntimacy != nil {
+		e.PostIntimacy.StepDueEvaluations(now)
+	}
+	if e.RelForms != nil && dayChanged {
+		e.RelForms.RefreshClassifications(e.RelCog, e.Intimacy)
+	}
+	if e.RelStructs != nil && dayChanged {
+		e.RelStructs.ResetDailyResources()
+		e.RelStructs.RefreshStructureStats()
+	}
+
+	if dayChanged {
+		day := e.Clock.Day() - 1
+		if day < 1 {
+			day = 1
+		}
+		snaps := e.RelMgr.RecordDailySnapshot(day)
+		if e.Store != nil && len(snaps) > 0 {
+			_ = e.Store.SaveDailyRelationshipSnapshots(snaps)
+		}
+		e.resetDailySocialCounters()
+	}
+
+	// Refresh perceptions every ~10 simulated seconds
+	if now-e.LastPerceptionAt >= 10 {
+		e.LastPerceptionAt = now
+		e.updatePerceptionsLocked(now)
+	}
+
+	// Advance active interactions
+	e.stepInteractionsLocked(now)
+
+	// Advance commitments (fulfilled / missed)
+	e.stepCommitmentsLocked(now)
+
+	// Step Phase 3.5B-3 Metacognition every ~60 simulated seconds on salient targets
+	if e.MetaMgr != nil && now-e.LastMetaAt >= 60 {
+		dt := float64(now - e.LastMetaAt)
+		e.LastMetaAt = now
+		for _, id := range e.AgentOrder {
+			ag := e.Agents[id]
+			salient := e.AttrGraph.GetSalientTargets(id)
+			var valNeed, shame, guilt, oughtGap, stress float64
+			if pst, ok := e.Psych.GetState(id); ok {
+				oughtGap = pst.LastDiscrepancy.OughtDiscrepancy
+				if pst.Drives != nil && pst.Drives.Drives != nil {
+					if d, ok2 := pst.Drives.Drives.Get("ValidationNeed"); ok2 {
+						valNeed = d.Current
+					}
+				}
+				if ep, ok2 := pst.Episodes["Shame|self"]; ok2 && ep.Active {
+					shame = ep.Intensity
+				}
+				for _, ep := range pst.Episodes {
+					if ep.Active && ep.EmotionType == "Guilt" {
+						guilt = math.Max(guilt, ep.Intensity)
+					}
+				}
+			}
+			stress = ag.Emotions.Anxiety
+			e.MetaMgr.StepAgent(id, ag.Personality, salient, 0.5, oughtGap, shame, guilt, ag.Emotions.Loneliness, valNeed, stress, stress*0.6, dt, now)
+		}
+	}
+}
+
+func (e *Engine) resetDailySocialCounters() {
+	e.TodayInteractions = 0
+	e.TodayFirstMeetings = 0
+	e.TodayPositiveEvents = 0
+	e.TodayNegativeEvents = 0
+	e.TodayRejections = 0
+	e.TodayCommitments = 0
+	e.TodayMissedCommitments = 0
+}
+
+func (e *Engine) updatePerceptionsLocked(now int64) {
+	obsList := make([]perception.ObservableAgent, 0, len(e.AgentOrder))
+	for _, id := range e.AgentOrder {
+		ag := e.Agents[id]
+		actType := "Idle"
+		if ag.CurrentAction != nil {
+			actType = string(ag.CurrentAction.Type)
+		}
+		in, busy := e.IntMgr.ActiveForAgent(id)
+		talking := busy && in.State == interaction.StateActive
+		arguing := talking && in.Type == interaction.TypeArgue
+		obsList = append(obsList, perception.ObservableAgent{
+			ID:         ag.ID,
+			Name:       ag.Name,
+			X:          ag.X,
+			Y:          ag.Y,
+			Indoors:    ag.Indoors,
+			BuildingID: ag.BuildingID,
+			ActionType: actType,
+			IsTalking:  talking,
+			IsArguing:  arguing,
+		})
+	}
+
+	for _, obs := range obsList {
+		p := perception.ComputePerception(
+			obs,
+			obsList,
+			e.Map,
+			e.Weather,
+			e.Clock.IsNight(),
+			now,
+			e.Cfg.Social,
+		)
+		e.Perceptions[obs.ID] = p
+	}
+}
+
+func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied map[config.Point]bool) bool {
+	if !e.Cfg.Social.Social.Enabled || e.IntMgr.IsBusy(ag.ID) {
+		return false
+	}
+
+	// Check if there is an upcoming commitment within 25 minutes
+	for _, c := range e.IntMgr.PendingCommitmentsFor(ag.ID) {
+		if c.ScheduledTime-now <= 1500 && c.ScheduledTime+600 >= now {
+			if distPoints(ag.GridPos(), c.TargetPoint) > 2 {
+				ag.SocialGoal = fmt.Sprintf("前往%s赴约", c.LocationName)
+				e.startWalkActionLocked(ag, behavior.ActionApproach, c.LocationID, c.TargetPoint, ag.SocialGoal, now, occupied)
+				return true
+			}
+		}
+	}
+
+	perc := e.Perceptions[ag.ID]
+	visSet := make(map[string]bool, len(perc.VisibleAgents))
+	for _, vid := range perc.VisibleAgents {
+		visSet[vid] = true
+	}
+
+	// Chance to join a nearby active SmallTalk/GroupTalk
+	for _, vid := range perc.VisibleAgents {
+		if in, ok := e.IntMgr.ActiveForAgent(vid); ok && in.State == interaction.StateActive {
+			if (in.Type == interaction.TypeSmallTalk || in.Type == interaction.TypeGroupTalk) &&
+				len(in.Participants) < e.Cfg.Social.Social.Interaction.MaxParticipants &&
+				ag.Personality.Extraversion > 0.55 && ag.SocialFatigue < 0.5 {
+				rel, _ := e.RelMgr.Get(ag.ID, vid)
+				if rel.Affection >= 10 && e.IntMgr.JoinGroup(in.ID, ag.ID) {
+					ag.InteractionID = in.ID
+					ag.SocialGoal = "加入附近居民的交谈"
+					if pos, ok := in.Positions[ag.ID]; ok {
+						pt := config.Point{X: int(math.Round(pos.X)), Y: int(math.Round(pos.Y))}
+						if e.Map.IsWalkable(pt.X, pt.Y) {
+							e.startWalkActionLocked(ag, behavior.ActionSmallTalk, in.LocationID, pt, ag.SocialGoal, now, occupied)
+						}
+					}
+					e.broadcastMsg("INTERACTION_UPDATED", now, in)
+					return true
+				}
+			}
+		}
+	}
+
+	cands := make([]social.CandidateAgent, 0, len(e.AgentOrder))
+	for _, oid := range e.AgentOrder {
+		if oid == ag.ID {
+			continue
+		}
+		other := e.Agents[oid]
+		rel, _ := e.RelMgr.Get(ag.ID, oid)
+		isSleeping := other.CurrentAction != nil && other.CurrentAction.Type == behavior.ActionSleep
+		cands = append(cands, social.CandidateAgent{
+			ID:          other.ID,
+			Name:        other.Name,
+			HomeID:      other.HomeID,
+			WorkplaceID: other.WorkplaceID,
+			Likes:       other.Likes,
+			IsVisible:   visSet[oid],
+			X:           other.X,
+			Y:           other.Y,
+			IsBusy:      e.IntMgr.IsBusy(oid),
+			IsSleeping:  isSleeping,
+			Relation:    rel,
+		})
+	}
+
+	out, err := e.SocialDecider.Decide(context.Background(), social.SocialDecisionInput{
+		ObserverID:     ag.ID,
+		ObserverName:   ag.Name,
+		ObserverTraits: ag.Personality,
+		ObserverNeeds:  ag.Needs,
+		ObserverEmo:    ag.Emotions,
+		ObserverLikes:  ag.Likes,
+		SocialFatigue:  ag.SocialFatigue,
+		Pos:            ag.GridPos(),
+		Hour:           e.Clock.Hour(),
+		IsNight:        e.Clock.IsNight(),
+		WorldTime:      now,
+		Perception:     perc,
+		Candidates:     cands,
+		Memories:       e.MemStore,
+		SocialCfg:      e.Cfg.Social,
+		RNG:            e.randSource(),
+	})
+	if err != nil || !out.ShouldSocialize {
+		if out.Reason != "" {
+			ag.SocialGoal = out.Reason
+		}
+		return false
+	}
+
+	ag.SocialGoal = out.Reason
+	if out.UseKnownLocID != "" {
+		// Target is not currently visible; head to their known home/workplace
+		if t, ok := e.Map.GetTarget(out.UseKnownLocID); ok {
+			e.startWalkActionLocked(ag, behavior.ActionApproach, t.ID, t.Entrance, fmt.Sprintf("前往%s寻找%s", t.Name, out.TargetName), now, occupied)
+			return true
+		}
+		return false
+	}
+
+	target := e.Agents[out.TargetID]
+	if target == nil {
+		return false
+	}
+	center := target.GridPos()
+	locID := "village"
+	locName := "村中"
+	if target.Indoors && target.BuildingID != "" {
+		if t, ok := e.Map.GetTarget(target.BuildingID); ok {
+			locID = t.ID
+			locName = t.Name
+		}
+	}
+	maxTurns := 4
+	if out.InteractionType == interaction.TypeGreeting {
+		maxTurns = 1
+	} else if ag.Personality.Extraversion > 0.65 {
+		maxTurns = 5
+	}
+
+	in, err := e.IntMgr.Propose(out.InteractionType, ag.ID, []string{target.ID}, locID, locName, center, maxTurns, out.Reason, now)
+	if err != nil {
+		return false
+	}
+	ag.InteractionID = in.ID
+	target.InteractionID = in.ID
+	ag.Stats.InitiatedCount++
+	target.Stats.InvitedCount++
+
+	e.Bus.Emit(now, event.InvitationSent, []string{ag.ID, target.ID},
+		event.Location{X: ag.X, Y: ag.Y, Target: locID},
+		fmt.Sprintf("%s向%s发起%s。", ag.Name, target.Name, interactionLabel(in.Type)),
+		map[string]any{"interaction_id": in.ID, "type": in.Type}, nil)
+	e.broadcastMsg("INTERACTION_PROPOSED", now, in)
+	return true
+}
+
+func (e *Engine) stepInteractionsLocked(now int64) {
+	list := e.IntMgr.ActiveList()
+	for _, in := range list {
+		switch in.State {
+		case interaction.StatePendingResponse:
+			if now >= in.Deadline {
+				e.finishAndClearInteractionLocked(in, interaction.StateExpired, now, "邀请已超时")
+				continue
+			}
+			// Target evaluates invitation
+			if len(in.Participants) < 2 {
+				e.finishAndClearInteractionLocked(in, interaction.StateFailed, now, "参与者不足")
+				continue
+			}
+			target := e.Agents[in.Participants[1]]
+			initAg := e.Agents[in.InitiatorID]
+			if target == nil || initAg == nil {
+				e.finishAndClearInteractionLocked(in, interaction.StateFailed, now, "参与者不存在")
+				continue
+			}
+			rel, _ := e.RelMgr.Get(target.ID, initAg.ID)
+			isSleeping := target.CurrentAction != nil && target.CurrentAction.Type == behavior.ActionSleep
+			hasConf := e.MemStore.HasRecentType(target.ID, initAg.ID, "conflict", now, 21600)
+
+			accepted, rejReason := social.EvaluateInvitation(
+				target.Personality, target.Needs, target.Emotions,
+				target.SocialFatigue, isSleeping, rel, in.Type, hasConf, e.randSource(),
+			)
+			if !accepted {
+				target.Stats.RejectedCount++
+				e.TodayRejections++
+				ev := e.Bus.Emit(now, event.InvitationRejected, []string{target.ID, initAg.ID},
+					event.Location{X: target.X, Y: target.Y},
+					fmt.Sprintf("%s婉拒了%s的%s（%s）。", target.Name, initAg.Name, interactionLabel(in.Type), rejReason),
+					map[string]any{"interaction_id": in.ID}, nil)
+				e.MemStore.Add(memory.SocialMemory{
+					OwnerID:       initAg.ID,
+					EventID:       ev.EventID,
+					OtherAgentIDs: []string{target.ID},
+					Type:          "rejected_invite",
+					Summary:       rejReason,
+					Importance:    0.35,
+					Valence:       -0.2,
+					CreatedAt:     now,
+				})
+				// Mild emotion feedback without forced hostility
+				if initAg.Personality.Neuroticism > 0.55 {
+					initAg.Emotions.Sadness = math.Min(1.0, initAg.Emotions.Sadness+0.08)
+				}
+				e.Psych.ProcessPerceivedEvent(psychology.PerceivedEvent{
+					EventID:         ev.EventID,
+					EventType:       "InvitationRejected",
+					AgentID:         initAg.ID,
+					OtherAgentID:    target.ID,
+					ExpectedOutcome: 0.65,
+					ActualOutcome:   0.20,
+					Importance:      0.45,
+					RelAffection:    rel.Affection / 100.0,
+					RelTrust:        rel.Trust / 100.0,
+					RelImportance:   math.Max(0.2, rel.Familiarity/100.0),
+					Summary:         rejReason,
+					WorldTime:       now,
+				}, initAg.Personality, initAg.Needs, nil, 1)
+				e.updateAttractionOnEncounterLocked(initAg, target, ev.EventID, false, true, true, 0.1, 0, now)
+				e.broadcastMsg("INTERACTION_REJECTED", now, in)
+				e.finishAndClearInteractionLocked(in, interaction.StateRejected, now, rejReason)
+				continue
+			}
+
+			// Accepted!
+			e.IntMgr.Accept(in.ID, now)
+			e.Bus.Emit(now, event.InvitationAccepted, []string{target.ID, initAg.ID},
+				event.Location{X: target.X, Y: target.Y},
+				fmt.Sprintf("%s接受了%s的%s。", target.Name, initAg.Name, interactionLabel(in.Type)),
+				map[string]any{"interaction_id": in.ID}, nil)
+			e.broadcastMsg("INTERACTION_ACCEPTED", now, in)
+
+			// Move participants to arc positions
+			for _, pid := range in.Participants {
+				pag := e.Agents[pid]
+				if pag == nil {
+					continue
+				}
+				if pos, ok := in.Positions[pid]; ok {
+					pt := config.Point{X: int(math.Round(pos.X)), Y: int(math.Round(pos.Y))}
+					if !e.Map.IsWalkable(pt.X, pt.Y) {
+						if alt, ok2 := e.Pathfinder.NearestWalkable(pt); ok2 {
+							pt = alt
+						}
+					}
+					if distPoints(pag.GridPos(), pt) > 1 {
+						e.startWalkActionLocked(pag, behavior.ActionApproach, in.LocationID, pt, "走近准备交流", now, nil)
+					} else {
+						pag.CurrentAction = nil
+					}
+				}
+			}
+
+		case interaction.StateWaitingForParticipants:
+			if now >= in.Deadline {
+				e.finishAndClearInteractionLocked(in, interaction.StateExpired, now, "等待参与者超时")
+				continue
+			}
+			allNear := true
+			for _, pid := range in.Participants {
+				pag := e.Agents[pid]
+				if pag == nil {
+					allNear = false
+					break
+				}
+				if pos, ok := in.Positions[pid]; ok {
+					dx := pag.X - pos.X
+					dy := pag.Y - pos.Y
+					if dx*dx+dy*dy > 3.5 {
+						allNear = false
+						break
+					}
+				}
+			}
+			if allNear {
+				// Face each other and start active interaction
+				for _, pid := range in.Participants {
+					pag := e.Agents[pid]
+					if fac, ok := in.Facing[pid]; ok {
+						pag.FacingX = fac.X
+						pag.FacingY = fac.Y
+					}
+					pag.CurrentAction = &behavior.Action{
+						ActionID:      fmt.Sprintf("soc_%s_%s", in.ID, pid),
+						AgentID:       pid,
+						Type:          mapInteractionToAction(in.Type),
+						Target:        in.LocationID,
+						StartTime:     now,
+						ArriveTime:    now,
+						EndTime:       now + int64(in.MaxTurns*120),
+						Status:        behavior.StatusRunning,
+						Interruptible: true,
+						Reason:        in.Reason,
+					}
+				}
+				e.IntMgr.StartActive(in.ID, now)
+				e.TodayInteractions++
+				e.Bus.Emit(now, event.ConversationStarted, in.Participants,
+					event.Location{X: e.Agents[in.InitiatorID].X, Y: e.Agents[in.InitiatorID].Y, Target: in.LocationID},
+					fmt.Sprintf("%s与%s开始%s。", e.Agents[in.InitiatorID].Name, e.Agents[in.Participants[1]].Name, interactionLabel(in.Type)),
+					map[string]any{"interaction_id": in.ID, "type": in.Type}, nil)
+				e.broadcastMsg("INTERACTION_STARTED", now, in)
+			}
+
+		case interaction.StateActive:
+			// Check urgent interruption or distance separation
+			interrupted := false
+			for _, pid := range in.Participants {
+				pag := e.Agents[pid]
+				if pag == nil || pag.Needs.Hunger < 0.14 || pag.Needs.Energy < 0.14 {
+					interrupted = true
+					break
+				}
+				if pos, ok := in.Positions[pid]; ok {
+					dx := pag.X - pos.X
+					dy := pag.Y - pos.Y
+					if dx*dx+dy*dy > 20.0 { // > ~4.5 tiles apart
+						interrupted = true
+						break
+					}
+				}
+			}
+			if interrupted {
+				e.settleInteractionLocked(in, now)
+				e.finishAndClearInteractionLocked(in, interaction.StateInterrupted, now, "因紧急需求或离开而中断")
+				continue
+			}
+
+			if now >= in.NextTurnAt && in.CurrentTurn < in.MaxTurns {
+				e.advanceDialogueTurnLocked(in, now)
+			}
+			if in.CurrentTurn >= in.MaxTurns || now >= in.EndTime {
+				e.settleInteractionLocked(in, now)
+				e.finishAndClearInteractionLocked(in, interaction.StateCompleted, now, "交流自然结束")
+			}
+		}
+	}
+}
+
+func (e *Engine) advanceDialogueTurnLocked(in *interaction.Interaction, now int64) {
+	speakerIdx := in.CurrentTurn % len(in.Participants)
+	listenerIdx := (speakerIdx + 1) % len(in.Participants)
+	sp := e.Agents[in.Participants[speakerIdx]]
+	ls := e.Agents[in.Participants[listenerIdx]]
+	if sp == nil || ls == nil {
+		return
+	}
+	rel, _ := e.RelMgr.Get(sp.ID, ls.ID)
+	out := e.IntMgr.Dialogue.GenerateTurn(interaction.DialogueInput{
+		InteractionID: in.ID,
+		Type:          in.Type,
+		TurnIndex:     in.CurrentTurn,
+		SpeakerID:     sp.ID,
+		SpeakerName:   sp.Name,
+		ListenerName:  ls.Name,
+		LocationName:  in.LocationName,
+		SpeakerTraits: sp.Personality,
+		SpeakerEmo:    sp.Emotions,
+		Relation:      rel,
+		SharedLikes:   sharedStrings(sp.Likes, ls.Likes),
+		PrevTopic:     in.Topic,
+		PrevTone:      in.Tone,
+		WorldTime:     now,
+		RNG:           e.randSource(),
+	})
+
+	in.CurrentTurn++
+	in.SpeakerID = sp.ID
+	in.Topic = out.Topic
+	in.Tone = out.Tone
+	turnDur := int64(e.Cfg.Social.Social.Interaction.TurnDurationSeconds)
+	if turnDur <= 0 {
+		turnDur = 120
+	}
+	in.NextTurnAt = now + turnDur
+
+	turn := interaction.ConversationTurn{
+		InteractionID: in.ID,
+		TurnIndex:     in.CurrentTurn,
+		SpeakerID:     sp.ID,
+		SpeakerName:   sp.Name,
+		Topic:         out.Topic,
+		Tone:          out.Tone,
+		Intent:        out.Intent,
+		Outcome:       out.Outcome,
+		Summary:       out.Summary,
+		WorldTime:     now,
+	}
+	in.Turns = append(in.Turns, turn)
+	e.broadcastMsg("CONVERSATION_TURN", now, turn)
+
+	if !out.Continue {
+		in.EndTime = now
+	}
+}
+
+// settleInteractionLocked applies asymmetric relationship deltas, memories, emotions,
+// commitments, and third-party observations idempotently.
+func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64) {
+	if in.Settled {
+		return
+	}
+	in.Settled = true
+
+	isConflict := in.Type == interaction.TypeArgue || in.Tone == interaction.ToneAngry || in.Tone == interaction.ToneCritical
+	isPositive := !isConflict && in.Tone != interaction.ToneDistant
+	isMinor := in.Type == interaction.TypeGreeting
+
+	// Base deltas by interaction type
+	baseAff, baseTrust, baseResp, baseFam, baseAttr, baseGuilt := 2.5, 1.2, 0.8, 4.0, 0.0, 0.0
+	switch in.Type {
+	case interaction.TypeGreeting:
+		baseAff, baseTrust, baseResp, baseFam = 1.2, 0.4, 0.3, 2.5
+	case interaction.TypeHelp:
+		baseAff, baseTrust, baseResp, baseFam = 4.5, 6.5, 5.5, 4.5
+	case interaction.TypeComfort:
+		baseAff, baseTrust, baseResp, baseFam = 5.0, 4.5, 3.0, 4.0
+	case interaction.TypeDrinkTeaTogether, interaction.TypeWalkTogether, interaction.TypeEatTogether:
+		baseAff, baseTrust, baseResp, baseFam = 4.2, 2.5, 1.8, 5.5
+	case interaction.TypeExpressInterest:
+		baseAff, baseTrust, baseResp, baseFam, baseAttr = 3.5, 1.5, 1.5, 3.5, 7.5
+	case interaction.TypeArgue:
+		baseAff, baseTrust, baseResp, baseFam, baseGuilt = -7.5, -5.0, -3.5, 2.0, 2.0
+	case interaction.TypeApologize:
+		baseAff, baseTrust, baseResp, baseFam, baseGuilt = 4.0, 3.5, 2.5, 2.0, -4.0
+	}
+
+	fatigueCost := e.Cfg.Social.Social.Cooldown.SocialFatiguePerInteraction
+	if fatigueCost <= 0 {
+		fatigueCost = 0.22
+	}
+
+	var mainEventID string
+	evType := event.ConversationEnded
+	if isConflict {
+		evType = event.ConflictStarted
+		e.TodayNegativeEvents++
+	} else if in.Type == interaction.TypeHelp {
+		evType = event.HelpOffered
+		e.TodayPositiveEvents++
+	} else if in.Type == interaction.TypeApologize {
+		evType = event.ApologyAccepted
+		e.TodayPositiveEvents++
+	} else if isPositive {
+		e.TodayPositiveEvents++
+	}
+
+	summary := fmt.Sprintf("%s结束了%s。", e.participantNames(in.Participants), interactionLabel(in.Type))
+	if len(in.Turns) > 0 {
+		summary = in.Turns[len(in.Turns)-1].Summary
+	}
+	mainEv := e.Bus.Emit(now, evType, in.Participants,
+		event.Location{X: e.Agents[in.InitiatorID].X, Y: e.Agents[in.InitiatorID].Y, Target: in.LocationID},
+		summary, map[string]any{"interaction_id": in.ID, "type": in.Type, "turns": len(in.Turns)}, nil)
+	mainEventID = mainEv.EventID
+
+	// Update each directed pair asymmetrically
+	for _, srcID := range in.Participants {
+		src := e.Agents[srcID]
+		if src == nil {
+			continue
+		}
+		src.SocialFatigue = math.Min(1.0, src.SocialFatigue+fatigueCost*(1.2-0.5*src.Personality.Extraversion))
+		if isPositive {
+			src.Needs.Social = math.Min(1.0, src.Needs.Social+0.22)
+			src.Emotions.Loneliness = math.Max(0.0, src.Emotions.Loneliness-0.18)
+			src.Emotions.Joy = math.Min(1.0, src.Emotions.Joy+0.08)
+		} else if isConflict {
+			src.Emotions.Anger = math.Min(1.0, src.Emotions.Anger+0.18*(0.5+src.Personality.Neuroticism))
+			src.Emotions.Calm = math.Max(0.0, src.Emotions.Calm-0.15)
+		}
+
+		for _, dstID := range in.Participants {
+			if srcID == dstID {
+				continue
+			}
+			dst := e.Agents[dstID]
+			if dst == nil {
+				continue
+			}
+			firstMet := e.RelMgr.MarkContact(srcID, dstID, now, isPositive, isConflict, summary)
+			if firstMet {
+				e.TodayFirstMeetings++
+				e.Bus.Emit(now, event.FirstMeeting, []string{srcID, dstID},
+					event.Location{X: src.X, Y: src.Y, Target: in.LocationID},
+					fmt.Sprintf("%s与%s在%s初次相识。", src.Name, dst.Name, in.LocationName),
+					nil, []string{mainEventID})
+			}
+
+			// Asymmetric individual interpretation factor
+			pFactor := 0.75 + 0.5*src.Personality.Agreeableness
+			if in.Type == interaction.TypeHelp && srcID != in.InitiatorID {
+				// Receiver of help gains significantly more trust/respect than helper
+				pFactor *= 1.45
+				src.Stats.HelpReceivedCount++
+				dst.Stats.HelpedCount++
+			}
+			shared := len(sharedStrings(src.Likes, dst.Likes))
+			ctxFactor := 1.0 + float64(shared)*0.15
+
+			e.applyAndEmitDelta(mainEventID, srcID, dstID, "familiarity", baseFam*ctxFactor, isMinor, summary, now)
+			e.applyAndEmitDelta(mainEventID, srcID, dstID, "affection", baseAff*pFactor*ctxFactor, isMinor, summary, now)
+			e.applyAndEmitDelta(mainEventID, srcID, dstID, "trust", baseTrust*pFactor, isMinor, summary, now)
+			e.applyAndEmitDelta(mainEventID, srcID, dstID, "respect", baseResp*pFactor, isMinor, summary, now)
+			if baseAttr != 0 {
+				e.applyAndEmitDelta(mainEventID, srcID, dstID, "attraction", baseAttr*(0.7+0.6*src.Personality.Openness), false, summary, now)
+			}
+			if baseGuilt != 0 {
+				e.applyAndEmitDelta(mainEventID, srcID, dstID, "guilt", baseGuilt*(0.6+0.6*src.Personality.Empathy), false, summary, now)
+			}
+
+			memType := "conversation"
+			val := 0.4
+			imp := 0.45
+			if isConflict {
+				memType = "conflict"
+				val = -0.65
+				imp = 0.75
+			} else if in.Type == interaction.TypeHelp {
+				if srcID != in.InitiatorID {
+					memType = "helped_by"
+				} else {
+					memType = "helped_other"
+				}
+				val = 0.7
+				imp = 0.7
+			} else if in.Type == interaction.TypeApologize {
+				memType = "apology"
+				val = 0.35
+				imp = 0.65
+			}
+			e.MemStore.Add(memory.SocialMemory{
+				OwnerID:       srcID,
+				EventID:       mainEventID,
+				OtherAgentIDs: []string{dstID},
+				Type:          memType,
+				Summary:       summary,
+				Importance:    imp,
+				Valence:       val,
+				CreatedAt:     now,
+			})
+
+			// Feed perceived social outcome into Psychology Engine
+			peType := "ConversationCompleted"
+			expOut, actOut := 0.55, 0.72
+			if isConflict {
+				peType = "Argument"
+				expOut, actOut = 0.55, 0.15
+			} else if in.Type == interaction.TypeHelp {
+				if srcID != in.InitiatorID {
+					peType = "HelpReceived"
+				} else {
+					peType = "HelpOffered"
+				}
+				expOut, actOut = 0.50, 0.85
+			} else if in.Type == interaction.TypeApologize {
+				peType = "ApologyAccepted"
+				expOut, actOut = 0.50, 0.78
+			}
+			rSD, _ := e.RelMgr.Get(srcID, dstID)
+			e.Psych.ProcessPerceivedEvent(psychology.PerceivedEvent{
+				EventID:         mainEventID,
+				EventType:       peType,
+				AgentID:         srcID,
+				OtherAgentID:    dstID,
+				WitnessCount:    len(in.Participants) - 2,
+				IsPublic:        len(in.Participants) > 2,
+				HasExplanation:  true,
+				ExpectedOutcome: expOut,
+				ActualOutcome:   actOut,
+				Importance:      imp,
+				Repairability:   0.65,
+				RelAffection:    rSD.Affection / 100.0,
+				RelTrust:        rSD.Trust / 100.0,
+				RelImportance:   math.Max(0.2, rSD.Familiarity/100.0),
+				Summary:         summary,
+				EvidenceIDs:     []string{mainEventID},
+				WorldTime:       now,
+			}, src.Personality, src.Needs, nil, 1)
+			e.updateAttractionOnEncounterLocked(src, dst, mainEventID, isPositive, isConflict, false, 0.65, float64(in.EndTime-in.StartTime), now)
+			if e.ExpMgr != nil {
+				liking, sat, meaning, wb, cost := 0.70, 0.72, 0.45, 0.68, 0.10
+				if isConflict {
+					liking, sat, meaning, wb, cost = 0.20, 0.22, 0.55, 0.35, 0.65
+				}
+				var selfAw, cogFl, defT, selfAc, moodB float64 = 0.5, 0.5, 0.3, 0.6, 0.0
+				if mst, ok := e.MetaMgr.GetState(srcID); ok {
+					selfAw = mst.Profile.SelfAwareness
+					cogFl = mst.Profile.CognitiveFlexibility
+					defT = mst.Profile.DefensiveTendency
+					selfAc = mst.Profile.SelfAcceptance
+				}
+				if pst, ok := e.Psych.GetState(srcID); ok {
+					moodB = pst.Mood.Valence
+				}
+				e.ExpMgr.RecordExperience(srcID, src.Name, src.Age, mainEventID, string(in.Type), string(e.Clock.Phase()), []string{dstID},
+					map[string]float64{"Kindness": liking, "Understanding": sat},
+					0.60, liking, sat, meaning, wb, cost, moodB, 0.35, selfAw, cogFl, defT, selfAc, now)
+			}
+			if e.RelCog != nil && srcID < dstID {
+				val := 0.55
+				hint := "friend"
+				evType := "direct_conversation"
+				if isConflict {
+					val = -0.60
+					hint = "avoidance"
+					evType = "explicit_rejection"
+				} else if in.Type == interaction.TypeHelp || in.Type == interaction.TypeComfort {
+					val = 0.70
+					hint = "trust"
+					evType = "emotional_support"
+				}
+				var srcAttr, dstAttr relcognition.AttractionSnapshot
+				if e.AttrGraph != nil {
+					if st, ok := e.AttrGraph.GetAttraction(srcID, dstID); ok {
+						srcAttr = attrSnapFromState(st)
+					}
+					if st, ok := e.AttrGraph.GetAttraction(dstID, srcID); ok {
+						dstAttr = attrSnapFromState(st)
+					}
+				}
+				e.RelCog.RecordSharedInteraction(mainEventID, srcID, dstID, evType, hint, val, 0.65, srcAttr, dstAttr, now)
+			}
+			if e.Courtship != nil && e.AttrGraph != nil {
+				if st, ok := e.AttrGraph.GetAttraction(srcID, dstID); ok {
+					snap := attrSnapFromState(st)
+					e.Courtship.UpdateMotivation(srcID, dstID, snap.Romantic, snap.Sexual, snap.Emotional, now)
+					var percRecip, uncert float64 = 0.5, 0.5
+					if e.RelCog != nil {
+						if dir, ok2 := e.RelCog.GetDirection(srcID, dstID); ok2 {
+							percRecip = dir.MetaPerception.BelievedTargetRomantic
+							uncert = dir.Uncertainty.Overall
+						}
+					}
+					var bounds []relcognition.PersonalRelationshipBoundary
+					if e.RelCog != nil {
+						bounds = e.RelCog.GetBoundaries(dstID)
+					}
+					opp := &courtship.SocialOpportunity{
+						OpportunityID: "opp_" + mainEventID,
+						InitiatorID:   srcID,
+						TargetID:      dstID,
+						Location:      in.LocationName,
+						Activity:      string(in.Type),
+						PrivacyLevel:  0.65,
+						Accessibility: 0.85,
+						CreatedAt:     now,
+						ExpiresAt:     now + 3600,
+					}
+					chosen := e.Courtship.EvaluateAndSelectAction(srcID, dstID, percRecip, uncert, 0.5, 0.2, opp, bounds, now)
+					if chosen.Allowed && chosen.Category != courtship.CatWithdrawalOrWait {
+						intent := "Friendly"
+						clarity := 0.25
+						if chosen.Category == courtship.CatIndirectExpression || chosen.Category == courtship.CatDirectExpression {
+							intent = "Romantic"
+							clarity = 0.65
+						}
+						e.Courtship.SendAndInterpretSignal(courtship.SocialSignal{
+							SignalID:            "sig_" + mainEventID + "_" + srcID,
+							ActorID:             srcID,
+							RecipientID:         dstID,
+							SignalType:          string(chosen.Action),
+							SourceActionID:      mainEventID,
+							Context:             in.LocationName,
+							ObservableContent:   string(chosen.Action),
+							Intensity:           0.60,
+							Clarity:             clarity,
+							Ambiguity:           1.0 - clarity,
+							Cost:                chosen.EffortCost,
+							PersonalSpecificity: 0.60,
+							Visibility:          courtship.VisParticipantsOnly,
+							Timestamp:           now,
+							ExpiresAt:           now + 86400,
+							ActualIntent:        intent,
+						}, 0.25, 0.45, 0.30)
+					}
+					if e.Intimacy != nil {
+						var libido, selfAw float64 = 0.45, 0.50
+						if pst, ok3 := e.Psych.GetState(srcID); ok3 && pst.Drives != nil && pst.Drives.Drives != nil {
+							if ld, ok4 := pst.Drives.Drives.Get("Libido"); ok4 {
+								libido = ld.Current
+							}
+						}
+						if mst, ok3 := e.MetaMgr.GetState(srcID); ok3 {
+							selfAw = mst.Profile.SelfAwareness
+						}
+						imSt := e.Intimacy.UpdateTargetPsychology(srcID, dstID,
+							libido, snap.Sexual, snap.Romantic, snap.Emotional, snap.Sensual,
+							st.Novelty, st.Familiarity, st.Habituation,
+							src.Emotions.Anxiety, 1.0-src.Needs.Energy, src.Emotions.Loneliness, selfAw, now)
+						if e.Consent != nil {
+							e.Consent.EvaluateSevenLayers(
+								srcID, dstID, string(in.Type), mainEventID, "social_interaction",
+								snap.Romantic, imSt.TargetSexualDesire,
+								imSt.Motivations.Latent["EmotionalConnection"],
+								imSt.Motivations.Latent["ValidationSeeking"],
+								consent.PowerAsymmetryAssessment{ObserverID: srcID, CounterpartyID: dstID, AbilityToDeclineSafely: 0.85},
+								consent.ReadinessState{
+									EmotionalReadiness:     0.65,
+									PsychologicalReadiness: 0.65,
+									TrustReadiness:         imSt.Trust,
+									CurrentEnergy:          src.Needs.Energy,
+								},
+								now,
+							)
+						}
+						if e.RelForms != nil && srcID < dstID {
+							e.RelForms.GetOrCreateStructure(srcID, dstID, now)
+						}
+						if in.Type == interaction.TypeComfort || in.Type == interaction.TypeHelp {
+							respQ := 0.65
+							if isConflict {
+								respQ = -0.55
+							}
+							e.Intimacy.ProcessDisclosure(srcID, dstID, 0.55, respQ, now)
+						}
+					}
+				}
+			}
+		}
+	}
+
+	// Occasionally create a future commitment after positive interaction
+	if isPositive && !isMinor && len(in.Participants) == 2 && e.randSource().Float64() < 0.14 {
+		if tea, ok := e.Map.GetTarget("tea_house"); ok {
+			sched := now + 14400 // 4 hours later
+			c := e.IntMgr.CreateCommitment(in.InitiatorID, in.Participants, tea.ID, tea.Name, tea.Entrance, sched, 1800, 0.6, "相约稍后在茶馆一叙", now)
+			e.TodayCommitments++
+			e.Bus.Emit(now, event.PromiseCreated, in.Participants,
+				event.Location{X: float64(tea.Entrance.X), Y: float64(tea.Entrance.Y), Target: tea.ID},
+				fmt.Sprintf("%s与%s约定稍后在%s相聚。", e.Agents[in.Participants[0]].Name, e.Agents[in.Participants[1]].Name, tea.Name),
+				map[string]any{"commitment_id": c.CommitmentID}, []string{mainEventID})
+			e.broadcastMsg("COMMITMENT_UPDATED", now, c)
+		}
+	}
+
+	// Third-party observations (only agents who actually perceived the interaction)
+	e.handleThirdPartyObservationsLocked(in, mainEventID, isConflict, now)
+}
+
+func attrSnapFromState(st *attraction.AttractionState) relcognition.AttractionSnapshot {
+	if st == nil || st.Dimensions == nil {
+		return relcognition.AttractionSnapshot{}
+	}
+	get := func(k string) float64 {
+		if d, ok := st.Dimensions[k]; ok && d != nil {
+			return d.Current
+		}
+		return 0
+	}
+	return relcognition.AttractionSnapshot{
+		Aesthetic:    get("Aesthetic"),
+		Sexual:       get("Sexual"),
+		Romantic:     get("Romantic"),
+		Emotional:    get("Emotional"),
+		Intellectual: get("Intellectual"),
+		Sensual:      get("Sensual"),
+		Social:       get("Social"),
+	}
+}
+
+func (e *Engine) applyAndEmitDelta(evID, srcID, dstID, dim string, raw float64, isMinor bool, reason string, now int64) {
+	rd, ok := e.RelMgr.ApplyDelta(evID, srcID, dstID, dim, raw, isMinor, reason, now)
+	if ok {
+		e.broadcastMsg("RELATIONSHIP_UPDATED", now, rd)
+	}
+}
+
+func (e *Engine) handleThirdPartyObservationsLocked(in *interaction.Interaction, causeEvID string, isConflict bool, now int64) {
+	inSet := make(map[string]bool, len(in.Participants))
+	for _, pid := range in.Participants {
+		inSet[pid] = true
+	}
+	if len(in.Participants) < 2 {
+		return
+	}
+	aID, bID := in.Participants[0], in.Participants[1]
+
+	for _, obsID := range e.AgentOrder {
+		if inSet[obsID] {
+			continue
+		}
+		perc := e.Perceptions[obsID]
+		seesBoth := false
+		sawA, sawB := false, false
+		for _, v := range perc.VisibleAgents {
+			if v == aID {
+				sawA = true
+			} else if v == bID {
+				sawB = true
+			}
+		}
+		seesBoth = sawA && sawB
+		if !seesBoth {
+			continue
+		}
+		obs := e.Agents[obsID]
+		relToA, _ := e.RelMgr.Get(obsID, aID)
+		relToB, _ := e.RelMgr.Get(obsID, bID)
+
+		// Jealousy if observer has attraction/affection toward A or B and sees them close
+		if !isConflict && (relToA.Attraction >= 20 || relToB.Attraction >= 20) && obs.Personality.Jealousy > 0.25 {
+			rivalID := bID
+			if relToB.Attraction >= 20 {
+				rivalID = aID
+			}
+			e.applyAndEmitDelta(causeEvID, obsID, rivalID, "jealousy", 4.5*obs.Personality.Jealousy, false, "亲眼见到在意的人与他人亲近交流", now)
+		}
+		// Admiration if observer witnesses Help
+		if in.Type == interaction.TypeHelp {
+			e.applyAndEmitDelta(causeEvID, obsID, aID, "respect", 2.5*obs.Personality.Empathy, false, "目睹对方热心助人", now)
+		}
+		if e.RelCog != nil {
+			obsType := "Friend"
+			if isConflict {
+				obsType = "Rival"
+			}
+			e.RelCog.RecordThirdPartyObservation(obsID, aID, bID, obsType, 0.15, now)
+		}
+		if e.SocialInfo != nil {
+			propID := "prop_" + causeEvID
+			e.SocialInfo.RecordObjectiveFact(socialinfo.SocialProposition{
+				PropositionID: propID,
+				EventID:       causeEvID,
+				SubjectIDs:    []string{aID, bID},
+				Predicate:     "SharedActivity",
+				Context:       in.LocationName,
+				Visibility:    "Public",
+				TruthStatus:   socialinfo.TruthTrue,
+				CreatedAt:     now,
+			})
+			e.SocialInfo.ObserveFact(obsID, propID, "SharedActivity", 0.75, 0.85, 0.30, now)
+		}
+		e.MemStore.Add(memory.SocialMemory{
+			OwnerID:       obsID,
+			EventID:       causeEvID,
+			OtherAgentIDs: in.Participants,
+			Type:          "third_party_observation",
+			Summary:       fmt.Sprintf("在%s看到%s与%s交流", in.LocationName, e.Agents[aID].Name, e.Agents[bID].Name),
+			Importance:    0.30,
+			Valence:       0.0,
+			CreatedAt:     now,
+		})
+		e.Bus.Emit(now, event.ThirdPartyObservation, []string{obsID},
+			event.Location{X: obs.X, Y: obs.Y, Target: in.LocationID},
+			fmt.Sprintf("%s注意到%s与%s正在%s交谈。", obs.Name, e.Agents[aID].Name, e.Agents[bID].Name, in.LocationName),
+			map[string]any{"observed": in.Participants}, []string{causeEvID})
+	}
+}
+
+func (e *Engine) stepCommitmentsLocked(now int64) {
+	grace := int64(e.Cfg.Social.Social.Commitments.LateGraceMinutes) * 60
+	if grace <= 0 {
+		grace = 1500
+	}
+	for _, c := range e.IntMgr.AllCommitments() {
+		if c.Status != interaction.CommitAccepted {
+			continue
+		}
+		if now < c.ScheduledTime-300 {
+			continue
+		}
+		allArrived := true
+		for _, pid := range c.Participants {
+			ag := e.Agents[pid]
+			if ag == nil || distPoints(ag.GridPos(), c.TargetPoint) > 3 {
+				allArrived = false
+				break
+			}
+		}
+		if allArrived {
+			e.IntMgr.UpdateCommitmentStatus(c.CommitmentID, interaction.CommitFulfilled)
+			ev := e.Bus.Emit(now, event.PromiseFulfilled, c.Participants,
+				event.Location{X: float64(c.TargetPoint.X), Y: float64(c.TargetPoint.Y), Target: c.LocationID},
+				fmt.Sprintf("%s按约在%s相聚。", e.participantNames(c.Participants), c.LocationName),
+				map[string]any{"commitment_id": c.CommitmentID}, nil)
+			for _, s := range c.Participants {
+				for _, d := range c.Participants {
+					if s != d {
+						e.applyAndEmitDelta(ev.EventID, s, d, "trust", e.Cfg.Social.Social.Commitments.FulfilledTrustBonus, false, "如约相聚", now)
+						e.applyAndEmitDelta(ev.EventID, s, d, "affection", e.Cfg.Social.Social.Commitments.FulfilledAffectionBonus, false, "如约相聚", now)
+					}
+				}
+			}
+			e.broadcastMsg("COMMITMENT_UPDATED", now, c)
+			continue
+		}
+		if now > c.ScheduledTime+grace {
+			e.IntMgr.UpdateCommitmentStatus(c.CommitmentID, interaction.CommitMissed)
+			e.TodayMissedCommitments++
+			ev := e.Bus.Emit(now, event.PromiseBroken, c.Participants,
+				event.Location{X: float64(c.TargetPoint.X), Y: float64(c.TargetPoint.Y), Target: c.LocationID},
+				fmt.Sprintf("约定未按时成行：%s（%s）。", c.Reason, c.LocationName),
+				map[string]any{"commitment_id": c.CommitmentID}, nil)
+			// Penalize missing participants from the waiting participant's perspective
+			for _, waitingID := range c.Participants {
+				wag := e.Agents[waitingID]
+				if wag == nil || distPoints(wag.GridPos(), c.TargetPoint) > 3 {
+					continue
+				}
+				for _, otherID := range c.Participants {
+					if otherID == waitingID {
+						continue
+					}
+					oag := e.Agents[otherID]
+					if oag != nil && distPoints(oag.GridPos(), c.TargetPoint) > 3 {
+						e.applyAndEmitDelta(ev.EventID, waitingID, otherID, "trust", e.Cfg.Social.Social.Commitments.MissedTrustPenalty, false, "对方未按约定到达", now)
+						e.applyAndEmitDelta(ev.EventID, waitingID, otherID, "affection", e.Cfg.Social.Social.Commitments.MissedAffectionPenalty, false, "对方未按约定到达", now)
+						e.MemStore.Add(memory.SocialMemory{
+							OwnerID:       waitingID,
+							EventID:       ev.EventID,
+							OtherAgentIDs: []string{otherID},
+							Type:          "missed_promise",
+							Summary:       fmt.Sprintf("%s未按约前往%s", oag.Name, c.LocationName),
+							Importance:    0.70,
+							Valence:       -0.60,
+							CreatedAt:     now,
+						})
+					}
+				}
+			}
+			e.broadcastMsg("COMMITMENT_UPDATED", now, c)
+		}
+	}
+}
+
+func (e *Engine) finishAndClearInteractionLocked(in *interaction.Interaction, st interaction.State, now int64, reason string) {
+	finished, ok := e.IntMgr.Finish(in.ID, st, now)
+	if !ok {
+		return
+	}
+	for _, pid := range finished.Participants {
+		if ag := e.Agents[pid]; ag != nil {
+			ag.InteractionID = ""
+			if ag.CurrentAction != nil && (ag.CurrentAction.ActionID == fmt.Sprintf("soc_%s_%s", finished.ID, pid)) {
+				ag.CurrentAction = nil
+			}
+		}
+	}
+	if st == interaction.StateCompleted {
+		e.broadcastMsg("INTERACTION_COMPLETED", now, finished)
+	} else {
+		e.broadcastMsg("INTERACTION_CANCELLED", now, finished)
+	}
+}
+
+func (e *Engine) startWalkActionLocked(ag *agent.Agent, actType behavior.ActionType, targetID string, goal config.Point, reason string, now int64, occupied map[config.Point]bool) {
+	path, found := e.Pathfinder.FindPath(ag.GridPos(), goal, occupied)
+	if !found {
+		path, found = e.Pathfinder.FindPath(ag.GridPos(), goal, nil)
+	}
+	if !found {
+		return
+	}
+	speed := ag.Appearance.WalkSpeed
+	if speed <= 0 {
+		speed = 1.8
+	}
+	segDurs := make([]float64, 0, len(path))
+	totalMoveSec := 0.0
+	for i := 0; i+1 < len(path); i++ {
+		dx := float64(path[i+1].X - path[i].X)
+		dy := float64(path[i+1].Y - path[i].Y)
+		dur := math.Sqrt(dx*dx+dy*dy) / speed
+		segDurs = append(segDurs, dur)
+		totalMoveSec += dur
+	}
+	arriveTime := now + int64(math.Ceil(totalMoveSec))
+	e.ActionSeq++
+	act := &behavior.Action{
+		ActionID:         fmt.Sprintf("act_%08d", e.ActionSeq),
+		AgentID:          ag.ID,
+		Type:             actType,
+		Target:           targetID,
+		TargetPoint:      goal,
+		StartTime:        now,
+		ArriveTime:       arriveTime,
+		EndTime:          arriveTime + 60,
+		Priority:         0.65,
+		Status:           behavior.StatusRunning,
+		Interruptible:    true,
+		Reason:           reason,
+		Path:             path,
+		SegmentDurations: segDurs,
+		Speed:            speed,
+	}
+	ag.CurrentAction = act
+	e.broadcastMsg("ACTION_START", now, act)
+}
+
+func (e *Engine) updateAttractionOnEncounterLocked(obs, tgt *agent.Agent, evID string, pos, neg, rej bool, recSignal, durSec float64, now int64) {
+	if e.AttrGraph == nil || !e.Cfg.Attraction.Attraction.Enabled || obs == nil || tgt == nil {
+		return
+	}
+	var tgtGender drives.GenderIdentity = drives.GenderUnspecified
+	if pstT, ok := e.Psych.GetState(tgt.ID); ok && pstT.Drives != nil && pstT.Drives.Identity != nil {
+		// Only observable public gender presentation, never hidden orientation/desire
+		tgtGender = pstT.Drives.Identity.GenderIdentity
+	}
+	st := e.AttrGraph.GetOrCreateAttraction(obs.ID, tgt.ID, tgtGender, tgt.Age > 0, tgt.Age >= 18, now)
+	if st == nil {
+		return
+	}
+	var obsBundle *drives.AgentDriveBundle
+	var pCtx drives.PsychContext
+	var arousal float64 = 0.35
+	if pstO, ok := e.Psych.GetState(obs.ID); ok {
+		obsBundle = pstO.Drives
+		arousal = pstO.Mood.Arousal
+		pCtx = drives.PsychContext{
+			SelfEsteem:           pstO.SelfConcept.Core.SelfEsteem,
+			SelfAcceptance:       pstO.SelfConcept.Core.SelfAcceptance,
+			RejectionSensitivity: pstO.SelfConcept.Core.RejectionSensitivity,
+			EmotionalAwareness:   pstO.SelfConcept.Core.EmotionalAwareness,
+		}
+	}
+	// Only observable behavioral cues (never read target's hidden personality directly)
+	obsTraits := map[string]float64{
+		"AppearanceStyle": 0.55,
+	}
+	if pos {
+		obsTraits["Kindness"] = 0.72
+		obsTraits["Understanding"] = 0.68
+	} else if neg {
+		obsTraits["Kindness"] = 0.30
+		obsTraits["EmotionalStability"] = 0.35
+	}
+	shared := float64(len(sharedStrings(obs.Likes, tgt.Likes))) / 3.0
+	if shared > 1 {
+		shared = 1
+	}
+	evValence := 0.35
+	if neg || rej {
+		evValence = -0.45
+	}
+	attraction.ProcessEncounter(st, attraction.ObserverContext{
+		ObserverID:      obs.ID,
+		IsAdult:         obs.Age >= 18,
+		Traits:          obs.Personality,
+		DriveBundle:     obsBundle,
+		Psych:           pCtx,
+		Arousal:         arousal,
+		ValueSimilarity: shared,
+	}, attraction.InteractionSignal{
+		EventID:             evID,
+		IsPositive:          pos,
+		IsNegative:          neg,
+		IsMeaningful:        durSec >= 240,
+		IsRejection:         rej,
+		ObservedReciprocity: recSignal,
+		EmotionalIntensity:  0.45,
+		EmotionalValence:    evValence,
+		DurationSeconds:     durSec,
+		ObservedTraits:      obsTraits,
+		TraitReliability:    0.45,
+		WorldTime:           now,
+	}, e.Cfg.Attraction)
+}
+
+func (e *Engine) participantNames(ids []string) string {
+	out := ""
+	for i, id := range ids {
+		if i > 0 {
+			out += "、"
+		}
+		if ag := e.Agents[id]; ag != nil {
+			out += ag.Name
+		} else {
+			out += id
+		}
+	}
+	return out
+}
+
+func sharedStrings(a, b []string) []string {
+	var out []string
+	for _, x := range a {
+		for _, y := range b {
+			if x == y {
+				out = append(out, x)
+				break
+			}
+		}
+	}
+	return out
+}
+
+func distPoints(a, b config.Point) float64 {
+	dx := float64(a.X - b.X)
+	dy := float64(a.Y - b.Y)
+	return math.Sqrt(dx*dx + dy*dy)
+}
+
+func interactionLabel(t interaction.InteractionType) string {
+	switch t {
+	case interaction.TypeGreeting:
+		return "打招呼"
+	case interaction.TypeSmallTalk:
+		return "闲聊"
+	case interaction.TypeWalkTogether:
+		return "一起散步"
+	case interaction.TypeDrinkTeaTogether:
+		return "一起喝茶"
+	case interaction.TypeEatTogether:
+		return "一起用餐"
+	case interaction.TypeHelp:
+		return "互相帮忙"
+	case interaction.TypeComfort:
+		return "安慰"
+	case interaction.TypeArgue:
+		return "争执"
+	case interaction.TypeApologize:
+		return "道歉"
+	case interaction.TypeGroupTalk:
+		return "多人交谈"
+	case interaction.TypeExpressInterest:
+		return "表达关心"
+	default:
+		return string(t)
+	}
+}
+
+func mapInteractionToAction(t interaction.InteractionType) behavior.ActionType {
+	switch t {
+	case interaction.TypeGreeting:
+		return behavior.ActionGreet
+	case interaction.TypeWalkTogether:
+		return behavior.ActionWalkTogether
+	case interaction.TypeDrinkTeaTogether:
+		return behavior.ActionDrinkTeaTogether
+	case interaction.TypeHelp:
+		return behavior.ActionHelp
+	case interaction.TypeComfort:
+		return behavior.ActionComfort
+	case interaction.TypeArgue:
+		return behavior.ActionArgue
+	case interaction.TypeApologize:
+		return behavior.ActionApologize
+	case interaction.TypeExpressInterest:
+		return behavior.ActionExpressInterest
+	default:
+		return behavior.ActionSmallTalk
+	}
+}

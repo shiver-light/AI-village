@@ -1,0 +1,92 @@
+enabled: true
+
+modules:
+  romantic_motivation: true
+  social_opportunity: true
+  social_signals: true
+  signal_interpretation: true
+  bounded_signaling_game: true
+  prospect_risk_evaluation: true
+  impression_management: true
+  invitations: true
+  romantic_disclosure: true
+  romantic_learning: true
+
+courtship_profile:
+  default_initiative: 0.45
+  default_expressiveness: 0.45
+  default_directness: 0.40
+  default_rejection_sensitivity: 0.40
+  default_loss_aversion: 1.85
+  default_risk_tolerance: 0.45
+  default_patience: 0.55
+  default_friendship_preservation: 0.60
+
+courtship_motivation:
+  min_attraction_for_interest: 0.35
+  interest_growth_rate: 0.12
+  interest_decay_per_hour: 0.004
+  readiness_baseline: 0.55
+
+romantic_actions:
+  max_candidates_per_eval: 8
+  wait_base_utility: 0.22
+  time_cost_weight: 0.18
+  attention_budget: 5
+
+social_opportunity:
+  default_expiry_hours: 4.0
+  public_audience_pressure_weight: 0.25
+  interruption_cost_weight: 0.20
+
+social_signals:
+  base_observation_prob: 0.80
+  transparency_illusion_bias: 0.22
+  spotlight_effect_bias: 0.25
+  signal_expiry_hours: 48.0
+
+signal_interpretation:
+  unknown_prior: 0.35
+  evidence_dedup_window_hours: 72.0
+  misinterpretation_noise: 0.10
+
+romantic_risk:
+  prospect_alpha: 0.88
+  prospect_beta: 0.88
+  default_lambda: 1.85
+  anticipated_regret_weight: 0.25
+  friendship_loss_weight: 0.35
+
+romantic_utility:
+  emotional_reward_weight: 0.35
+  relationship_progress_weight: 0.30
+  information_gain_weight: 0.20
+  relief_weight: 0.15
+  rejection_cost_weight: 0.35
+  embarrassment_cost_weight: 0.20
+
+romantic_disclosure:
+  min_readiness_for_proposal: 0.55
+  min_interest_for_expression: 0.45
+
+invitation:
+  default_expiry_hours: 24.0
+  max_active_per_agent: 6
+  counter_proposal_allowance: true
+
+romantic_response:
+  need_time_cooldown_hours: 48.0
+  reciprocation_threshold: 0.50
+
+relationship_formation:
+  require_mutual_confirmation: true
+  initial_confirmed_trust_cap: 0.65
+  initial_confirmed_satisfaction_cap: 0.70
+
+relationship_proposal:
+  expiry_hours: 72.0
+
+romantic_learning:
+  confidence_gain_on_positive: 0.08
+  confidence_loss_on_rejection: 0.06
+  max_generalization_penalty: 0.15

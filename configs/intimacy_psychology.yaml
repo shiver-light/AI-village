@@ -1,0 +1,68 @@
+enabled: true
+
+modules:
+  intimacy_psychology: true
+  emotional_coupling: true
+  intimacy_motivation: true
+  desire_activation: true
+  responsive_desire: true
+  intimacy_expectation: true
+  intimacy_meaning: true
+  attachment_dynamics: true
+  intimacy_avoidance: true
+  emotional_closeness: true
+  intimacy_conflict: true
+
+emotional_coupling:
+  global_damping: 0.35
+  baseline_recovery_rate_per_hour: 0.04
+  max_contribution_per_rule: 0.35
+  saturation_k: 1.4
+  default_weights:
+    LoveToDesire: 0.45
+    DesireToRomance: 0.30
+    IntimacyToAttachment: 0.50
+    AttachmentToRomance: 0.35
+    SafetyToDesire: 0.35
+    TrustToIntimacy: 0.45
+    TouchToAttachment: 0.35
+    AttachmentToExclusivity: 0.45
+    SatisfactionToDistance: -0.35
+    ValidationToAffection: 0.30
+    VulnerabilityToIntimacy: 0.45
+    IntimacyToAvoidance: 0.15
+    AttachmentToSecurity: 0.40
+    SecurityToIntimacy: 0.35
+    RejectionToInhibition: 0.55
+    NoveltyToDesire: 0.40
+    FamiliarityToComfort: 0.45
+    FamiliarityToHabituation: 0.30
+    EmotionalSafetyToDisclosure: 0.50
+    AutonomyThreatToAvoidance: 0.60
+    IntimacyToTrust: 0.35
+    RomanceToCommitment: 0.40
+    AttachmentToCommitment: 0.45
+    ValidationToSelfEsteem: 0.35
+
+desire_activation:
+  spontaneous_weight: 0.45
+  responsive_weight: 0.55
+  stress_inhibition_weight: 0.40
+  fatigue_inhibition_weight: 0.35
+
+intimacy_avoidance:
+  hysteresis_margin: 0.12
+  min_state_duration_hours: 6.0
+  autonomy_threat_threshold: 0.60
+
+attachment_dynamics:
+  anxiety_decay_per_hour: 0.015
+  avoidance_decay_per_hour: 0.012
+  security_gain_per_positive_interaction: 0.06
+
+intimacy_conflict:
+  internal_tension_threshold: 0.55
+
+performance:
+  max_traces_per_target: 24
+  min_adult_age: 18

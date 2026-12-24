@@ -1,0 +1,22 @@
+needs_rates:
+  # Per world hour change (values are satisfaction 0.0 - 1.0)
+  hunger_decay_per_hour: 0.055
+  energy_decay_awake_per_hour: 0.042
+  energy_restore_sleep_per_hour: 0.135
+  energy_restore_rest_per_hour: 0.065
+  social_decay_per_hour: 0.025
+  solitude_decay_in_crowd_per_hour: 0.035
+  solitude_restore_alone_per_hour: 0.050
+  comfort_decay_per_hour: 0.015
+  entertainment_decay_per_hour: 0.022
+  achievement_decay_per_hour: 0.018
+  safety_decay_bad_weather_per_hour: 0.040
+
+emotion_rates:
+  baseline_recovery_per_hour: 0.12
+
+decision:
+  min_reevaluate_seconds: 30
+  urgent_threshold: 0.18
+  inertia_bonus: 0.15
+  noise_amplitude: 0.04

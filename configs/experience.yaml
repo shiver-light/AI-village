@@ -1,0 +1,29 @@
+experience:
+  enable_experience_learning: true
+  enable_reward_prediction: true
+  enable_preference_learning: true
+  enable_revealed_preference: true
+  enable_hedonic_adaptation: true
+  enable_habit_learning: true
+  enable_experience_generalization: true
+  enable_memory_reappraisal: true
+  enable_counterfactual_thinking: true
+  enable_nostalgia: true
+  enable_self_discovery: true
+  enable_autobiographical_memory: true
+  enable_personal_narrative: true
+  enable_peak_end_rule: true
+
+  learning:
+    default_learning_rate: 0.04
+    positive_learning_rate: 0.045
+    negative_learning_rate: 0.035
+    max_single_preference_change: 0.04
+    min_evidence_for_discovery: 4
+    habit_formation_rate: 0.08
+    habit_decay_per_day: 0.03
+    hedonic_adaptation_rate: 0.12
+
+  delayed_evaluation_days: [1, 7, 30]
+  max_experience_history: 120
+  max_milestones: 40

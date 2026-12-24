@@ -1,0 +1,33 @@
+enabled: true
+
+modules:
+  post_intimacy_psychology: true
+  emotional_aftereffects: true
+  delayed_emotional_evaluation: true
+  attachment_response: true
+  emotional_distancing: true
+  post_experience_affect: true
+  vulnerability_response: true
+  reassurance_seeking: true
+  post_experience_expectation: true
+  intimacy_regret: true
+  longing_profile: true
+  relationship_reevaluation: true
+  intimate_memory_consolidation: true
+
+aftereffects:
+  short_term_decay_per_hour: 0.20
+  delayed_rise_per_hour: 0.15
+  delayed_decay_per_hour: 0.015
+  max_effect_impact: 0.45
+  max_history_per_state: 16
+
+delayed_evaluation_hours:
+  - 0.25
+  - 1.0
+  - 6.0
+  - 24.0
+  - 72.0
+  - 168.0
+  - 720.0
+  - 2160.0

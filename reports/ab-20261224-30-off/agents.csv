@@ -1,0 +1,13 @@
+id,name,occupation,known_count,initiated_count,invited_count,rejected_count,helped_count,help_received_count,social_hours,avg_loneliness,best_friend,most_trusted
+lin_chuan,林川,茶馆经营者,11,43,49,1,0,0,7.68,0.107,ye_qing,ye_qing
+chen_yu,陈雨,农夫,11,44,16,0,0,0,2.53,0.081,fang_yuan,fang_yuan
+shen_an,沈安,木匠,11,17,5,0,0,0,0.18,0.108,chen_yu,jiang_ye
+su_qing,苏晴,书屋管理员,11,26,63,0,0,0,4.67,0.095,jiang_ye,jiang_ye
+zhou_ran,周然,医师,11,23,7,0,0,0,0.64,0.146,fang_yuan,fang_yuan
+xu_yan,许言,商人,11,61,29,2,0,0,5.63,0.100,lin_chuan,lin_chuan
+li_mo,李默,画师,11,12,84,3,0,0,6.08,0.062,bai_lu,bai_lu
+bai_lu,白露,渔夫,11,47,20,0,0,0,4.41,0.077,li_mo,li_mo
+jiang_ye,江野,教师,11,36,44,2,0,0,4.19,0.110,su_qing,su_qing
+xia_he,夏禾,工匠,11,67,29,0,0,0,5.53,0.101,ye_qing,ye_qing
+fang_yuan,方远,采药人,11,15,57,3,0,0,3.65,0.068,chen_yu,chen_yu
+ye_qing,叶青,自由职业者,11,67,55,3,0,0,8.78,0.074,lin_chuan,xia_he

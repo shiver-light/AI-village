@@ -1,0 +1,72 @@
+social:
+  enabled: true
+
+  perception:
+    vision_radius: 8
+    night_vision_radius: 5
+    rain_vision_radius: 6
+    fog_vision_radius: 4
+    hearing_radius: 4
+    argument_hearing_radius: 8
+
+  interaction:
+    max_participants: 4
+    invitation_timeout_minutes: 10
+    waiting_timeout_minutes: 20
+    min_conversation_turns: 1
+    max_conversation_turns: 8
+    turn_duration_seconds: 120
+    walk_together_duration_seconds: 900
+
+  cooldown:
+    greeting_minutes: 30
+    conversation_minutes: 60
+    invitation_minutes: 120
+    rejection_minutes: 240
+    conflict_avoidance_minutes: 360
+    social_fatigue_per_interaction: 0.22
+    social_fatigue_recovery_per_hour: 0.30
+
+  relationships:
+    min_signed_value: -100
+    max_signed_value: 100
+    min_unsigned_value: 0
+    max_unsigned_value: 100
+    decay_familiarity_per_day: 0.35
+    decay_affection_per_day: 0.20
+    decay_jealousy_per_day: 1.50
+    decay_trust_per_day: 0.08
+    decay_guilt_per_day: 0.12
+    repeat_diminishing_factor: 0.72
+    daily_minor_cap: 12.0
+
+  label_thresholds:
+    acquaintance_familiarity: 10
+    friend_familiarity: 30
+    friend_affection: 25
+    close_friend_familiarity: 60
+    close_friend_affection: 55
+    close_friend_trust: 45
+    admiration_respect: 45
+    crush_attraction: 35
+    rival_jealousy: 35
+    dislike_affection: -20
+    hostility_affection: -50
+    hostility_trust: -35
+    dependency_threshold: 40
+    estranged_gap_days: 7
+    hysteresis: 5
+
+  memory:
+    max_recent_memories: 100
+    decay_per_day: 0.05
+
+  commitments:
+    missed_trust_penalty: -12.0
+    missed_affection_penalty: -6.0
+    fulfilled_trust_bonus: 6.0
+    fulfilled_affection_bonus: 4.0
+    late_grace_minutes: 25
+
+  statistics:
+    daily_snapshot: true

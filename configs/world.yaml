@@ -1,0 +1,28 @@
+world:
+  id: world_001
+  name: 山间
+  seed: 20261224
+  population: 12
+
+clock:
+  start_time: "06:00"
+  start_day: 1
+  start_season: spring
+  start_weather: clear
+  time_scale: 60
+  tick_rate: 10
+  paused: false
+
+map:
+  width: 64
+  height: 64
+  file: configs/map.json
+
+storage:
+  driver: sqlite
+  path: data/between_mountains.db
+  snapshot_interval_seconds: 300
+
+server:
+  host: 127.0.0.1
+  port: 8090

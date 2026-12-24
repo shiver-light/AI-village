@@ -1,0 +1,20 @@
+# 测试规范 (TESTING)
+
+## 1. Go 引擎自动化测试
+```bash
+cd engine
+go test ./...
+go test -race ./...
+go vet ./...
+```
+覆盖：世界时钟、暂停/恢复、倍率切换、跨天、固定种子复现、需求衰减与恢复、人格影响评分、Utility AI 评分/中断/完成、A* 寻路/不可达/建筑碰撞/河流桥梁/全图连通性、12人24小时连续模拟、SQLite 保存恢复与移动断点恢复、WebSocket 初次连接与重连、快照序列化、事件序列号与无 API Key 独立运行。
+
+## 2. Godot 工程检查
+- 执行 `godot --headless --path renderer --import --quit` 或脚本解析检查，确保无 GDScript 语法与资源错误。
+- 在具备图形环境的 macOS 上实际启动验证地图、12 名居民、中文 UI、摄像机与重连。
+
+## 3. 24 小时无界面模拟统计
+```bash
+cd engine && go run ./cmd/simulator --headless --days 1 --stats
+```
+检查每人行为次数、睡眠时长、进食次数、工作时长、访问地点、失败次数、越界/穿墙检查与内存占用。

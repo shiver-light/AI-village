@@ -1,0 +1,39 @@
+enabled: true
+
+modules:
+  autonomy_profile: true
+  autonomous_motivation: true
+  controlled_motivation: true
+  psychological_pressure: true
+  willingness: true
+  readiness: true
+  self_silencing: true
+  assertiveness: true
+  boundary_learning: true
+  power_asymmetry: true
+  relationship_negotiation: true
+  consent_lifecycle: true
+  interaction_validation: true
+
+autonomy_profile:
+  default_assertiveness: 0.50
+  default_boundary_awareness: 0.55
+  default_people_pleasing: 0.35
+  default_self_silencing: 0.30
+
+willingness:
+  default_expiry_hours: 12.0
+  min_readiness_for_willing: 0.40
+
+consent_lifecycle:
+  default_validity_hours: 6.0
+  require_explicit_version_match: true
+  min_adult_age: 18
+
+boundary_learning:
+  respect_safety_gain: 0.06
+  respect_assertiveness_gain: 0.04
+
+power_asymmetry:
+  coercion_threshold: 0.70
+  safe_decline_min: 0.35

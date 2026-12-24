@@ -1,0 +1,254 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/world_renderer.gd" id="1_world"]
+[ext_resource type="Script" path="res://scripts/ws_client.gd" id="2_ws"]
+[ext_resource type="Script" path="res://scripts/ui_controller.gd" id="3_ui"]
+[ext_resource type="Script" path="res://scripts/relationship_graph.gd" id="4_graph"]
+[ext_resource type="Script" path="res://scripts/inner_world_panel.gd" id="5_inner"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_rain"]
+emission_shape = 3
+emission_box_extents = Vector3(1200, 10, 1)
+direction = Vector3(-0.2, 1, 0)
+spread = 4.0
+initial_velocity_min = 420.0
+initial_velocity_max = 560.0
+gravity = Vector3(0, 180, 0)
+color = Color(0.866667, 0.882353, 0.835294, 0.45)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_paper"]
+bg_color = Color(0.94902, 0.933333, 0.890196, 0.90)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.203922, 0.239216, 0.207843, 0.45)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_debug"]
+bg_color = Color(0.156863, 0.231373, 0.262745, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.866667, 0.882353, 0.835294, 0.4)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+
+[node name="World" type="Node2D"]
+script = ExtResource("1_world")
+
+[node name="WSClient" type="Node" parent="."]
+script = ExtResource("2_ws")
+
+[node name="LightingModulate" type="CanvasModulate" parent="."]
+
+[node name="Terrain" type="Node2D" parent="."]
+
+[node name="PathOverlay" type="Node2D" parent="."]
+z_index = 1
+
+[node name="Entities" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Environment" type="Node2D" parent="."]
+
+[node name="Rain" type="GPUParticles2D" parent="Environment"]
+position = Vector2(0, -400)
+emitting = false
+amount = 360
+process_material = SubResource("ParticleProcessMaterial_rain")
+lifetime = 1.6
+
+[node name="MistLayer" type="CanvasLayer" parent="Environment"]
+layer = 1
+
+[node name="MistRect" type="ColorRect" parent="Environment/MistLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.866667, 0.882353, 0.835294, 0)
+
+[node name="Camera2D" type="Camera2D" parent="."]
+
+[node name="UI" type="CanvasLayer" parent="."]
+layer = 2
+script = ExtResource("3_ui")
+
+[node name="Root" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="TopBar" type="PanelContainer" parent="UI/Root"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -240.0
+offset_top = 14.0
+offset_right = 240.0
+offset_bottom = 52.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_paper")
+
+[node name="HBox" type="HBoxContainer" parent="UI/Root/TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="WorldInfoLabel" type="Label" parent="UI/Root/TopBar/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.203922, 0.239216, 0.207843, 1)
+text = "DAY 001  06:00  ·  春季  ·  晴"
+
+[node name="SpeedLabel" type="Label" parent="UI/Root/TopBar/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.286275, 0.392157, 0.329412, 1)
+text = "60x"
+
+[node name="PauseBtn" type="Button" parent="UI/Root/TopBar/HBox"]
+layout_mode = 2
+text = "暂停"
+
+[node name="ConnBanner" type="Label" parent="UI/Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -160.0
+offset_top = 60.0
+offset_right = 160.0
+offset_bottom = 86.0
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.7, 0.25, 0.2, 1)
+text = "连接中..."
+
+[node name="EventFeed" type="PanelContainer" parent="UI/Root"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -88.0
+offset_right = 460.0
+offset_bottom = -16.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_paper")
+
+[node name="VBox" type="VBoxContainer" parent="UI/Root/EventFeed"]
+layout_mode = 2
+
+[node name="HistoryPanel" type="PanelContainer" parent="UI/Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -420.0
+offset_right = 460.0
+offset_bottom = -96.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_paper")
+
+[node name="VBox" type="VBoxContainer" parent="UI/Root/HistoryPanel"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="UI/Root/HistoryPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.203922, 0.239216, 0.207843, 1)
+text = "山间纪事 (F4 关闭)"
+
+[node name="HistoryText" type="RichTextLabel" parent="UI/Root/HistoryPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/default_color = Color(0.203922, 0.239216, 0.207843, 1)
+
+[node name="InspectorPanel" type="PanelContainer" parent="UI/Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -336.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_paper")
+
+[node name="VBox" type="VBoxContainer" parent="UI/Root/InspectorPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="UI/Root/InspectorPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.203922, 0.239216, 0.207843, 1)
+text = "观察面板"
+
+[node name="Body" type="RichTextLabel" parent="UI/Root/InspectorPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/default_color = Color(0.203922, 0.239216, 0.207843, 1)
+
+[node name="FollowBtn" type="Button" parent="UI/Root/InspectorPanel/VBox"]
+layout_mode = 2
+text = "跟随人物"
+
+[node name="InnerWorldBtn" type="Button" parent="UI/Root/InspectorPanel/VBox"]
+layout_mode = 2
+text = "内心 · Inner World"
+
+[node name="DebugPanel" type="PanelContainer" parent="UI/Root"]
+visible = false
+layout_mode = 1
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 290.0
+offset_bottom = 220.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_debug")
+
+[node name="DebugText" type="Label" parent="UI/Root/DebugPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.933333, 0.890196, 1)
+text = "Debug"
+
+[node name="RelationshipGraph" type="PanelContainer" parent="UI/Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 60.0
+offset_top = 64.0
+offset_right = -60.0
+offset_bottom = -64.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_paper")
+script = ExtResource("4_graph")
+
+[node name="InnerWorldPanel" type="PanelContainer" parent="UI/Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 90.0
+offset_top = 68.0
+offset_right = -356.0
+offset_bottom = -68.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_paper")
+script = ExtResource("5_inner")

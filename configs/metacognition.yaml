@@ -1,0 +1,35 @@
+metacognition:
+  enable_self_awareness: true
+  enable_desire_misattribution: true
+  enable_motivated_reasoning: true
+  enable_cognitive_dissonance: true
+  enable_self_discrepancy: true
+  enable_self_deception: true
+  enable_confirmation_bias: true
+  enable_thought_suppression: true
+  enable_rebound_effect: true
+  enable_rumination: true
+  enable_ambivalence: true
+  enable_implicit_motivation: true
+  enable_impression_management: true
+  enable_psychodynamic_snapshot: true
+
+  max_hypotheses_per_signal: 5
+  max_rumination_records: 12
+  max_suppression_records: 12
+  max_dissonance_records: 10
+  max_trace_history: 60
+
+  awareness:
+    base_weight: 0.45
+    salience_weight: 0.35
+    stress_penalty: 0.30
+    defensive_penalty: 0.25
+
+  suppression:
+    cognitive_load_cost: 0.18
+    rebound_load_threshold: 0.55
+
+  motivation:
+    max_implicit_bonus: 0.12
+    max_total_motivation_bonus: 0.28

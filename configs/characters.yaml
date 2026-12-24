@@ -1,0 +1,408 @@
+characters:
+  - id: lin_chuan
+    name: 林川
+    age: 34
+    occupation: 茶馆经营者
+    home: house_01
+    workplace: tea_house
+    schedule:
+      wake_hour: 6
+      sleep_hour: 22
+      work_start: 8
+      work_end: 17
+    personality:
+      openness: 0.65
+      conscientiousness: 0.78
+      extraversion: 0.72
+      agreeableness: 0.80
+      neuroticism: 0.30
+      empathy: 0.75
+      jealousy: 0.20
+      honesty: 0.82
+      ambition: 0.45
+      self_esteem: 0.68
+      curiosity: 0.55
+      independence: 0.50
+    likes: ["品茶", "聊天", "雨声"]
+    dislikes: ["争吵", "喧闹"]
+    appearance:
+      clothing_color: "#6E7F6B"
+      hair_color: "#2C2E2B"
+      hair_style: "short_neat"
+      height: 1.02
+      accessory: "apron"
+      walk_speed: 1.85
+
+  - id: chen_yu
+    name: 陈雨
+    age: 29
+    occupation: 农夫
+    home: house_02
+    workplace: farm_east_1
+    schedule:
+      wake_hour: 5
+      sleep_hour: 21
+      work_start: 6
+      work_end: 15
+    personality:
+      openness: 0.45
+      conscientiousness: 0.85
+      extraversion: 0.48
+      agreeableness: 0.74
+      neuroticism: 0.28
+      empathy: 0.65
+      jealousy: 0.22
+      honesty: 0.88
+      ambition: 0.40
+      self_esteem: 0.62
+      curiosity: 0.42
+      independence: 0.68
+    likes: ["耕作", "阳光", "早起"]
+    dislikes: ["懒惰", "暴雨"]
+    appearance:
+      clothing_color: "#8D7B5E"
+      hair_color: "#242220"
+      hair_style: "tied_back"
+      height: 1.04
+      accessory: "straw_hat"
+      walk_speed: 1.95
+
+  - id: shen_an
+    name: 沈安
+    age: 41
+    occupation: 木匠
+    home: house_03
+    workplace: carpenter_shop
+    schedule:
+      wake_hour: 6
+      sleep_hour: 22
+      work_start: 8
+      work_end: 17
+    personality:
+      openness: 0.52
+      conscientiousness: 0.88
+      extraversion: 0.32
+      agreeableness: 0.62
+      neuroticism: 0.35
+      empathy: 0.58
+      jealousy: 0.25
+      honesty: 0.90
+      ambition: 0.55
+      self_esteem: 0.72
+      curiosity: 0.48
+      independence: 0.82
+    likes: ["木工", "独处", "河边散步"]
+    dislikes: ["敷衍", "催促"]
+    appearance:
+      clothing_color: "#7C6350"
+      hair_color: "#383533"
+      hair_style: "short_rough"
+      height: 1.06
+      accessory: "tool_belt"
+      walk_speed: 1.80
+
+  - id: su_qing
+    name: 苏晴
+    age: 27
+    occupation: 书屋管理员
+    home: house_04
+    workplace: library
+    schedule:
+      wake_hour: 7
+      sleep_hour: 23
+      work_start: 9
+      work_end: 18
+    personality:
+      openness: 0.86
+      conscientiousness: 0.76
+      extraversion: 0.38
+      agreeableness: 0.78
+      neuroticism: 0.42
+      empathy: 0.84
+      jealousy: 0.18
+      honesty: 0.85
+      ambition: 0.50
+      self_esteem: 0.60
+      curiosity: 0.90
+      independence: 0.70
+    likes: ["读书", "安静", "茶香"]
+    dislikes: ["撕书", "粗鲁"]
+    appearance:
+      clothing_color: "#6B7C85"
+      hair_color: "#222428"
+      hair_style: "long_straight"
+      height: 0.96
+      accessory: "glasses"
+      walk_speed: 1.75
+
+  - id: zhou_ran
+    name: 周然
+    age: 38
+    occupation: 医师
+    home: house_05
+    workplace: clinic
+    schedule:
+      wake_hour: 6
+      sleep_hour: 22
+      work_start: 8
+      work_end: 18
+    personality:
+      openness: 0.70
+      conscientiousness: 0.90
+      extraversion: 0.55
+      agreeableness: 0.86
+      neuroticism: 0.25
+      empathy: 0.92
+      jealousy: 0.12
+      honesty: 0.88
+      ambition: 0.58
+      self_esteem: 0.75
+      curiosity: 0.72
+      independence: 0.65
+    likes: ["草药", "助人", "整洁"]
+    dislikes: ["讳疾忌医", "污秽"]
+    appearance:
+      clothing_color: "#C4BFB0"
+      hair_color: "#2F3130"
+      hair_style: "medium_parted"
+      height: 1.01
+      accessory: "satchel"
+      walk_speed: 1.88
+
+  - id: xu_yan
+    name: 许言
+    age: 32
+    occupation: 商人
+    home: house_06
+    workplace: market
+    schedule:
+      wake_hour: 6
+      sleep_hour: 23
+      work_start: 7
+      work_end: 17
+    personality:
+      openness: 0.68
+      conscientiousness: 0.72
+      extraversion: 0.88
+      agreeableness: 0.64
+      neuroticism: 0.38
+      empathy: 0.52
+      jealousy: 0.45
+      honesty: 0.60
+      ambition: 0.85
+      self_esteem: 0.78
+      curiosity: 0.70
+      independence: 0.58
+    likes: ["交易", "热闹", "新奇物件"]
+    dislikes: ["冷清", "亏本"]
+    appearance:
+      clothing_color: "#9A7B56"
+      hair_color: "#262320"
+      hair_style: "short_slick"
+      height: 1.00
+      accessory: "vest"
+      walk_speed: 1.98
+
+  - id: li_mo
+    name: 李默
+    age: 30
+    occupation: 画师
+    home: house_07
+    workplace: riverside_rest
+    schedule:
+      wake_hour: 8
+      sleep_hour: 23
+      work_start: 10
+      work_end: 17
+    personality:
+      openness: 0.94
+      conscientiousness: 0.48
+      extraversion: 0.28
+      agreeableness: 0.66
+      neuroticism: 0.58
+      empathy: 0.76
+      jealousy: 0.30
+      honesty: 0.78
+      ambition: 0.60
+      self_esteem: 0.52
+      curiosity: 0.88
+      independence: 0.86
+    likes: ["写生", "薄雾", "黄昏"]
+    dislikes: ["世俗", "被打扰"]
+    appearance:
+      clothing_color: "#5E6B73"
+      hair_color: "#1F2124"
+      hair_style: "medium_wavy"
+      height: 0.99
+      accessory: "scarf"
+      walk_speed: 1.70
+
+  - id: bai_lu
+    name: 白露
+    age: 26
+    occupation: 渔夫
+    home: house_08
+    workplace: riverside_rest
+    schedule:
+      wake_hour: 5
+      sleep_hour: 21
+      work_start: 6
+      work_end: 14
+    personality:
+      openness: 0.60
+      conscientiousness: 0.64
+      extraversion: 0.42
+      agreeableness: 0.72
+      neuroticism: 0.34
+      empathy: 0.68
+      jealousy: 0.20
+      honesty: 0.80
+      ambition: 0.32
+      self_esteem: 0.64
+      curiosity: 0.62
+      independence: 0.84
+    likes: ["垂钓", "溪水", "微风"]
+    dislikes: ["急躁", "拥挤"]
+    appearance:
+      clothing_color: "#698280"
+      hair_color: "#292D2C"
+      hair_style: "ponytail"
+      height: 0.97
+      accessory: "bamboo_hat"
+      walk_speed: 1.82
+
+  - id: jiang_ye
+    name: 江野
+    age: 45
+    occupation: 教师
+    home: house_09
+    workplace: library
+    schedule:
+      wake_hour: 6
+      sleep_hour: 22
+      work_start: 8
+      work_end: 16
+    personality:
+      openness: 0.78
+      conscientiousness: 0.82
+      extraversion: 0.62
+      agreeableness: 0.75
+      neuroticism: 0.28
+      empathy: 0.80
+      jealousy: 0.16
+      honesty: 0.92
+      ambition: 0.48
+      self_esteem: 0.74
+      curiosity: 0.82
+      independence: 0.62
+    likes: ["授课", "讨论", "散步"]
+    dislikes: ["无礼", "虚伪"]
+    appearance:
+      clothing_color: "#556058"
+      hair_color: "#434644"
+      hair_style: "short_neat"
+      height: 1.03
+      accessory: "glasses"
+      walk_speed: 1.78
+
+  - id: xia_he
+    name: 夏禾
+    age: 24
+    occupation: 工匠
+    home: house_10
+    workplace: farm_east_2
+    schedule:
+      wake_hour: 6
+      sleep_hour: 22
+      work_start: 8
+      work_end: 16
+    personality:
+      openness: 0.72
+      conscientiousness: 0.70
+      extraversion: 0.76
+      agreeableness: 0.82
+      neuroticism: 0.36
+      empathy: 0.78
+      jealousy: 0.28
+      honesty: 0.76
+      ambition: 0.62
+      self_esteem: 0.66
+      curiosity: 0.74
+      independence: 0.52
+    likes: ["编织", "集市", "交朋友"]
+    dislikes: ["孤单", "阴雨"]
+    appearance:
+      clothing_color: "#A28268"
+      hair_color: "#2D2520"
+      hair_style: "braid"
+      height: 0.95
+      accessory: "ribbon"
+      walk_speed: 1.92
+
+  - id: fang_yuan
+    name: 方远
+    age: 36
+    occupation: 采药人
+    home: house_11
+    workplace: forest_north
+    schedule:
+      wake_hour: 5
+      sleep_hour: 21
+      work_start: 6
+      work_end: 15
+    personality:
+      openness: 0.74
+      conscientiousness: 0.68
+      extraversion: 0.25
+      agreeableness: 0.60
+      neuroticism: 0.40
+      empathy: 0.62
+      jealousy: 0.18
+      honesty: 0.84
+      ambition: 0.38
+      self_esteem: 0.65
+      curiosity: 0.85
+      independence: 0.92
+    likes: ["山林", "草药", "寂静"]
+    dislikes: ["集市", "闲言碎语"]
+    appearance:
+      clothing_color: "#4B6352"
+      hair_color: "#232623"
+      hair_style: "tied_back"
+      height: 1.03
+      accessory: "backpack"
+      walk_speed: 2.02
+
+  - id: ye_qing
+    name: 叶青
+    age: 28
+    occupation: 自由职业者
+    home: house_12
+    workplace: square
+    schedule:
+      wake_hour: 8
+      sleep_hour: 24
+      work_start: 10
+      work_end: 18
+    personality:
+      openness: 0.88
+      conscientiousness: 0.42
+      extraversion: 0.70
+      agreeableness: 0.68
+      neuroticism: 0.46
+      empathy: 0.70
+      jealousy: 0.34
+      honesty: 0.72
+      ambition: 0.52
+      self_esteem: 0.60
+      curiosity: 0.92
+      independence: 0.78
+    likes: ["漫步", "观察人群", "茶馆"]
+    dislikes: ["束缚", "固定作息"]
+    appearance:
+      clothing_color: "#7A8975"
+      hair_color: "#2A2C2A"
+      hair_style: "short_messy"
+      height: 0.98
+      accessory: "none"
+      walk_speed: 1.90

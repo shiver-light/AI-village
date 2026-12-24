@@ -1,0 +1,8 @@
+day,known_pairs,friend_edges,mutual_friend_pairs,one_sided_affection,conflict_edges,avg_familiarity,avg_trust,network_density,total_events
+1,27,0,0,0,0,2.61,0.46,0.000,765
+2,39,0,0,0,0,3.29,0.60,0.000,1801
+3,47,0,0,0,0,3.77,0.71,0.000,3043
+4,51,0,0,0,0,3.91,0.78,0.000,5152
+5,55,1,0,1,0,4.19,0.96,0.008,8314
+6,60,2,1,0,0,4.44,1.05,0.015,9351
+7,61,2,1,0,0,5.07,1.31,0.015,10629

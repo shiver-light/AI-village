@@ -1,0 +1,13 @@
+group,metric,samples,mean,median,std_dev,min,max
+Global_Stable_LowSE,guilt,100,0.1696,0.1692,0.0099,0.1510,0.1862
+Global_Stable_LowSE,helplessness,100,0.0000,0.0000,0.0000,0.0000,0.0000
+Global_Stable_LowSE,hope,100,0.3810,0.3816,0.0065,0.3656,0.3973
+Global_Stable_LowSE,shame,100,0.0515,0.0513,0.0026,0.0464,0.0570
+Specific_Effort,guilt,100,0.0000,0.0000,0.0000,0.0000,0.0000
+Specific_Effort,helplessness,100,0.0000,0.0000,0.0000,0.0000,0.0000
+Specific_Effort,hope,100,0.3817,0.3816,0.0064,0.3634,0.3977
+Specific_Effort,shame,100,0.0328,0.0326,0.0015,0.0302,0.0361
+Specific_Strategy,guilt,100,0.0000,0.0000,0.0000,0.0000,0.0000
+Specific_Strategy,helplessness,100,0.0000,0.0000,0.0000,0.0000,0.0000
+Specific_Strategy,hope,100,0.3814,0.3816,0.0064,0.3656,0.3958
+Specific_Strategy,shame,100,0.0331,0.0329,0.0016,0.0305,0.0363

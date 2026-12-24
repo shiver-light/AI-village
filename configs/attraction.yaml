@@ -1,0 +1,51 @@
+attraction:
+  enabled: true
+  attention_budget: 5
+  working_memory_capacity: 7
+  expiration_days: 60
+
+  mechanisms:
+    familiarity: true
+    mere_exposure: true
+    novelty: true
+    habituation: true
+    similarity: true
+    complementarity: true
+    reciprocal_liking: true
+    emotional_association: true
+    misattribution_of_arousal: true
+    idealization: true
+    halo_effect: true
+    self_expansion: true
+    uncertainty_attention: true
+    psychological_reactance: true
+    mimetic_desire: false
+    expectancy_violation: true
+
+  weights:
+    mere_exposure_gain: 0.03
+    habituation_rate_per_day: 0.04
+    novelty_decay_per_contact: 0.06
+    novelty_recovery_per_day: 0.02
+    arousal_misattribution_weight: 0.08
+    idealization_weight: 0.18
+    halo_effect_max_boost: 0.15
+    mimetic_desire_weight: 0.10
+    reciprocity_weight: 0.18
+    self_expansion_weight: 0.16
+
+  rates:
+    aesthetic_growth_per_hour: 0.65
+    aesthetic_decay_per_day: 0.04
+    sexual_growth_per_hour: 0.35
+    sexual_decay_per_day: 0.06
+    romantic_growth_per_hour: 0.22
+    romantic_decay_per_day: 0.03
+    emotional_growth_per_hour: 0.25
+    emotional_decay_per_day: 0.02
+    intellectual_growth_per_hour: 0.30
+    intellectual_decay_per_day: 0.02
+    sensual_growth_per_hour: 0.30
+    sensual_decay_per_day: 0.05
+    social_growth_per_hour: 0.45
+    social_decay_per_day: 0.03

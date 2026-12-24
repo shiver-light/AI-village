@@ -1,0 +1,4 @@
+group,metric,samples,mean,median,std_dev,min,max
+Rival_Failed_MetaEmotion,coexistence_rate,100,1.0000,1.0000,0.0000,1.0000,1.0000
+Rival_Failed_MetaEmotion,meta_guilt,100,0.2629,0.2629,0.0000,0.2629,0.2629
+Rival_Failed_MetaEmotion,schadenfreude,100,0.5052,0.5052,0.0000,0.5052,0.5052

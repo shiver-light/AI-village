@@ -1,0 +1,22 @@
+# Environment
+.env
+.env.local
+
+# Data & Logs
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.sqlite
+logs/*.log
+logs/*.pid
+
+# Go build artifacts
+engine/bin/
+engine/simulator
+*.test
+*.out
+
+# Godot
+renderer/.godot/
+renderer/export/
+.DS_Store

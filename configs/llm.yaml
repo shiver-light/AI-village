@@ -1,0 +1,32 @@
+llm:
+  enabled: false
+  provider: mock
+
+  concurrency: 3
+  timeout_seconds: 30
+  max_retries: 2
+
+  models:
+    qwen_flash:
+      base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      model: qwen-flash
+      input_price_per_1m: 0.15
+      output_price_per_1m: 0.45
+    deepseek_chat:
+      base_url: https://api.deepseek.com/v1
+      model: deepseek-chat
+      input_price_per_1m: 1.0
+      output_price_per_1m: 2.0
+
+budget:
+  enabled: true
+  currency: CNY
+
+  max_cost_per_real_day: 5.0
+  max_cost_per_real_month: 100.0
+
+  max_tokens_per_world_day: 1200000
+  max_calls_per_agent_per_world_day: 50
+
+  warning_threshold: 0.8
+  on_exceeded: rule_based

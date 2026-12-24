@@ -1,0 +1,791 @@
+package storage
+
+import (
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	_ "modernc.org/sqlite"
+
+	"between-mountains/engine/internal/event"
+	"between-mountains/engine/internal/relationship"
+)
+
+const SchemaVersion = 1
+
+type WorldSnapshot struct {
+	WorldID      string          `json:"world_id"`
+	WorldName    string          `json:"world_name"`
+	WorldSeconds int64           `json:"world_seconds"`
+	TimeScale    float64         `json:"time_scale"`
+	Paused       bool            `json:"paused"`
+	Weather      string          `json:"weather"`
+	Seed         int64           `json:"seed"`
+	RNGCalls     int64           `json:"rng_calls"`
+	EventSeq     int64           `json:"event_seq"`
+	MapVersion        int             `json:"map_version"`
+	AgentsJSON        json.RawMessage `json:"agents"`
+	RelationshipsJSON json.RawMessage `json:"relationships,omitempty"`
+	InteractionsJSON  json.RawMessage `json:"interactions,omitempty"`
+	CommitmentsJSON   json.RawMessage `json:"commitments,omitempty"`
+	MemoriesJSON      json.RawMessage `json:"memories,omitempty"`
+	PsychologyJSON    json.RawMessage `json:"psychology,omitempty"`
+	AttractionJSON    json.RawMessage `json:"attraction,omitempty"`
+	MetacognitionJSON json.RawMessage `json:"metacognition,omitempty"`
+	ExperienceJSON    json.RawMessage `json:"experience,omitempty"`
+	RelCognitionJSON  json.RawMessage `json:"rel_cognition,omitempty"`
+	CourtshipJSON     json.RawMessage `json:"courtship,omitempty"`
+	IntimacyJSON      json.RawMessage `json:"intimacy,omitempty"`
+	ConsentJSON       json.RawMessage `json:"consent,omitempty"`
+	IntimateFormsJSON json.RawMessage `json:"intimate_forms,omitempty"`
+	RelStructuresJSON json.RawMessage `json:"rel_structures,omitempty"`
+	PostIntimacyJSON  json.RawMessage `json:"post_intimacy,omitempty"`
+	SocialInfoJSON    json.RawMessage `json:"social_info,omitempty"`
+}
+
+type SQLiteStore struct {
+	db   *sql.DB
+	path string
+}
+
+func OpenSQLite(dbPath string) (*SQLiteStore, error) {
+	if dbPath != ":memory:" {
+		if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
+			return nil, fmt.Errorf("mkdir db dir: %w", err)
+		}
+	}
+	db, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		return nil, fmt.Errorf("open sqlite: %w", err)
+	}
+	// Configure WAL & busy timeout
+	pragmas := []string{
+		"PRAGMA journal_mode=WAL;",
+		"PRAGMA synchronous=NORMAL;",
+		"PRAGMA busy_timeout=5000;",
+		"PRAGMA foreign_keys=ON;",
+	}
+	for _, p := range pragmas {
+		if _, err := db.Exec(p); err != nil {
+			_ = db.Close()
+			return nil, fmt.Errorf("exec %s: %w", p, err)
+		}
+	}
+
+	s := &SQLiteStore{db: db, path: dbPath}
+	if err := s.migrate(); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+	return s, nil
+}
+
+func (s *SQLiteStore) Close() error {
+	if s.db != nil {
+		return s.db.Close()
+	}
+	return nil
+}
+
+func (s *SQLiteStore) DBSizeBytes() int64 {
+	if s.path == ":memory:" {
+		return 0
+	}
+	st, err := os.Stat(s.path)
+	if err != nil {
+		return 0
+	}
+	return st.Size()
+}
+
+func (s *SQLiteStore) migrate() error {
+	ddl := `
+CREATE TABLE IF NOT EXISTS metadata (
+	key TEXT PRIMARY KEY,
+	value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS worlds (
+	world_id TEXT PRIMARY KEY,
+	name TEXT NOT NULL,
+	seed INTEGER NOT NULL,
+	world_seconds INTEGER NOT NULL,
+	time_scale REAL NOT NULL,
+	paused INTEGER NOT NULL,
+	weather TEXT NOT NULL,
+	updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS agents (
+	agent_id TEXT PRIMARY KEY,
+	world_id TEXT NOT NULL,
+	name TEXT NOT NULL,
+	age INTEGER NOT NULL,
+	occupation TEXT NOT NULL,
+	home_id TEXT NOT NULL,
+	workplace_id TEXT NOT NULL,
+	personality_json TEXT NOT NULL,
+	appearance_json TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agent_states (
+	agent_id TEXT PRIMARY KEY,
+	world_time INTEGER NOT NULL,
+	x REAL NOT NULL,
+	y REAL NOT NULL,
+	indoors INTEGER NOT NULL,
+	building_id TEXT,
+	needs_json TEXT NOT NULL,
+	emotions_json TEXT NOT NULL,
+	current_action_json TEXT
+);
+
+CREATE TABLE IF NOT EXISTS actions (
+	action_id TEXT PRIMARY KEY,
+	agent_id TEXT NOT NULL,
+	action_type TEXT NOT NULL,
+	target TEXT NOT NULL,
+	start_time INTEGER NOT NULL,
+	end_time INTEGER NOT NULL,
+	status TEXT NOT NULL,
+	reason TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS events (
+	event_id TEXT PRIMARY KEY,
+	sequence INTEGER NOT NULL,
+	world_id TEXT NOT NULL,
+	world_time INTEGER NOT NULL,
+	event_type TEXT NOT NULL,
+	actor_ids_json TEXT NOT NULL,
+	location_json TEXT NOT NULL,
+	summary TEXT NOT NULL,
+	payload_json TEXT,
+	cause_ids_json TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_events_seq ON events(sequence);
+
+CREATE TABLE IF NOT EXISTS snapshots (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	world_id TEXT NOT NULL,
+	world_seconds INTEGER NOT NULL,
+	event_seq INTEGER NOT NULL,
+	snapshot_json TEXT NOT NULL,
+	created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Phase 3-5 tables
+CREATE TABLE IF NOT EXISTS relationships (
+	source_id TEXT NOT NULL,
+	target_id TEXT NOT NULL,
+	data_json TEXT NOT NULL,
+	PRIMARY KEY (source_id, target_id)
+);
+CREATE TABLE IF NOT EXISTS relationship_changes (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	event_id TEXT NOT NULL,
+	source_id TEXT NOT NULL,
+	target_id TEXT NOT NULL,
+	dimension TEXT NOT NULL,
+	old_value REAL NOT NULL,
+	new_value REAL NOT NULL,
+	delta REAL NOT NULL,
+	reason TEXT NOT NULL,
+	world_time INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS relationship_daily_snapshots (
+	day INTEGER NOT NULL,
+	source_id TEXT NOT NULL,
+	target_id TEXT NOT NULL,
+	affection REAL NOT NULL,
+	trust REAL NOT NULL,
+	respect REAL NOT NULL,
+	attraction REAL NOT NULL,
+	familiarity REAL NOT NULL,
+	jealousy REAL NOT NULL,
+	PRIMARY KEY (day, source_id, target_id)
+);
+CREATE TABLE IF NOT EXISTS interactions (
+	interaction_id TEXT PRIMARY KEY,
+	world_time INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS interaction_participants (
+	interaction_id TEXT NOT NULL,
+	agent_id TEXT NOT NULL,
+	PRIMARY KEY (interaction_id, agent_id)
+);
+CREATE TABLE IF NOT EXISTS conversation_turns (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	interaction_id TEXT NOT NULL,
+	turn_index INTEGER NOT NULL,
+	speaker_id TEXT NOT NULL,
+	topic TEXT NOT NULL,
+	tone TEXT NOT NULL,
+	summary TEXT NOT NULL,
+	world_time INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS social_memories (
+	memory_id TEXT PRIMARY KEY,
+	owner_id TEXT NOT NULL,
+	event_id TEXT NOT NULL,
+	mem_type TEXT NOT NULL,
+	world_time INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS commitments (
+	commitment_id TEXT PRIMARY KEY,
+	scheduled_time INTEGER NOT NULL,
+	status TEXT NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS observations (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	observer_id TEXT NOT NULL,
+	event_id TEXT NOT NULL,
+	world_time INTEGER NOT NULL,
+	summary TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS social_statistics (
+	day INTEGER PRIMARY KEY,
+	data_json TEXT NOT NULL
+);
+
+-- Phase 3.5A Psychology tables
+CREATE TABLE IF NOT EXISTS psychological_states (
+	agent_id TEXT PRIMARY KEY,
+	world_time INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS self_dimensions (
+	agent_id TEXT NOT NULL,
+	dimension_id TEXT NOT NULL,
+	actual REAL NOT NULL,
+	ideal REAL NOT NULL,
+	ought REAL NOT NULL,
+	presented REAL NOT NULL,
+	updated_at INTEGER NOT NULL,
+	PRIMARY KEY (agent_id, dimension_id)
+);
+CREATE TABLE IF NOT EXISTS reflected_evaluations (
+	agent_id TEXT NOT NULL,
+	observer_id TEXT NOT NULL,
+	dimension_id TEXT NOT NULL,
+	value REAL NOT NULL,
+	confidence REAL NOT NULL,
+	updated_at INTEGER NOT NULL,
+	PRIMARY KEY (agent_id, observer_id, dimension_id)
+);
+CREATE TABLE IF NOT EXISTS self_history (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	agent_id TEXT NOT NULL,
+	dimension_id TEXT NOT NULL,
+	old_value REAL NOT NULL,
+	new_value REAL NOT NULL,
+	reason TEXT NOT NULL,
+	world_time INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS event_interpretations (
+	id TEXT PRIMARY KEY,
+	event_id TEXT NOT NULL,
+	agent_id TEXT NOT NULL,
+	hypothesis TEXT NOT NULL,
+	confidence REAL NOT NULL,
+	world_time INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS event_appraisals (
+	id TEXT PRIMARY KEY,
+	event_id TEXT NOT NULL,
+	agent_id TEXT NOT NULL,
+	data_json TEXT NOT NULL,
+	world_time INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS event_attributions (
+	id TEXT PRIMARY KEY,
+	event_id TEXT NOT NULL,
+	agent_id TEXT NOT NULL,
+	data_json TEXT NOT NULL,
+	world_time INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS emotion_episodes (
+	id TEXT PRIMARY KEY,
+	agent_id TEXT NOT NULL,
+	emotion_type TEXT NOT NULL,
+	target_id TEXT,
+	intensity REAL NOT NULL,
+	updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS emotion_history (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	agent_id TEXT NOT NULL,
+	emotion_type TEXT NOT NULL,
+	intensity REAL NOT NULL,
+	world_time INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mood_history (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	agent_id TEXT NOT NULL,
+	valence REAL NOT NULL,
+	arousal REAL NOT NULL,
+	dominance REAL NOT NULL,
+	world_time INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS psychological_conflicts (
+	id TEXT PRIMARY KEY,
+	agent_id TEXT NOT NULL,
+	conflict_type TEXT NOT NULL,
+	tension REAL NOT NULL,
+	created_at INTEGER NOT NULL,
+	resolved_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS psychological_traces (
+	id TEXT PRIMARY KEY,
+	agent_id TEXT NOT NULL,
+	event_id TEXT NOT NULL,
+	world_time INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_psych_traces_agent ON psychological_traces(agent_id, world_time);
+CREATE TABLE IF NOT EXISTS psychology_daily_snapshots (
+	day INTEGER NOT NULL,
+	agent_id TEXT NOT NULL,
+	data_json TEXT NOT NULL,
+	PRIMARY KEY (day, agent_id)
+);
+
+-- Phase 3.5B-1 Drives, Sexual Psychology, Identity & Preferences tables
+CREATE TABLE IF NOT EXISTS drive_profiles (
+	agent_id TEXT PRIMARY KEY,
+	world_time INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sexual_psychology (
+	agent_id TEXT PRIMARY KEY,
+	world_time INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS identity_profiles (
+	agent_id TEXT PRIMARY KEY,
+	world_time INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS attraction_preferences (
+	agent_id TEXT PRIMARY KEY,
+	world_time INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS drive_conflicts (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	agent_id TEXT NOT NULL,
+	drive_a TEXT NOT NULL,
+	drive_b TEXT NOT NULL,
+	intensity REAL NOT NULL,
+	world_time INTEGER NOT NULL
+);
+
+-- Phase 3.5B-2 Multi-Dimensional Attraction tables
+CREATE TABLE IF NOT EXISTS attraction_states (
+	observer_id TEXT NOT NULL,
+	target_id TEXT NOT NULL,
+	world_time INTEGER NOT NULL,
+	data_json TEXT NOT NULL,
+	PRIMARY KEY (observer_id, target_id)
+);
+CREATE TABLE IF NOT EXISTS perceived_agent_profiles (
+	observer_id TEXT NOT NULL,
+	target_id TEXT NOT NULL,
+	world_time INTEGER NOT NULL,
+	data_json TEXT NOT NULL,
+	PRIMARY KEY (observer_id, target_id)
+);
+
+-- Phase 3.5B-3 Metacognition, Dissonance & Self-Deception tables
+CREATE TABLE IF NOT EXISTS metacognition_states (
+	agent_id TEXT PRIMARY KEY,
+	world_time INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+
+-- Phase 3.5B-4 Experience Learning, Habits, Milestones & Preference Evolution
+CREATE TABLE IF NOT EXISTS experience_records (
+	experience_id TEXT PRIMARY KEY,
+	agent_id TEXT NOT NULL,
+	world_time INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS life_milestones (
+	milestone_id TEXT PRIMARY KEY,
+	agent_id TEXT NOT NULL,
+	occurred_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS habit_records (
+	agent_id TEXT NOT NULL,
+	habit_key TEXT NOT NULL,
+	strength REAL NOT NULL,
+	updated_at INTEGER NOT NULL,
+	PRIMARY KEY (agent_id, habit_key)
+);
+
+-- Phase 3.5C-1 Relationship Cognition tables
+CREATE TABLE IF NOT EXISTS relationship_pairs (
+	pair_id TEXT PRIMARY KEY,
+	agent_a TEXT NOT NULL,
+	agent_b TEXT NOT NULL,
+	updated_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS relationship_agreements (
+	agreement_id TEXT PRIMARY KEY,
+	pair_id TEXT NOT NULL,
+	status TEXT NOT NULL,
+	updated_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS relationship_boundaries (
+	owner_id TEXT NOT NULL,
+	target_id TEXT NOT NULL,
+	boundary_type TEXT NOT NULL,
+	data_json TEXT NOT NULL,
+	PRIMARY KEY (owner_id, target_id, boundary_type)
+);
+CREATE TABLE IF NOT EXISTS third_party_beliefs (
+	pair_id TEXT NOT NULL,
+	observer_id TEXT NOT NULL,
+	updated_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL,
+	PRIMARY KEY (pair_id, observer_id)
+);
+
+-- Phase 3.5C-2 Courtship & Romantic Signaling tables
+CREATE TABLE IF NOT EXISTS courtship_states (
+	actor_id TEXT NOT NULL,
+	target_id TEXT NOT NULL,
+	updated_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL,
+	PRIMARY KEY (actor_id, target_id)
+);
+CREATE TABLE IF NOT EXISTS courtship_invitations (
+	invitation_id TEXT PRIMARY KEY,
+	sender_id TEXT NOT NULL,
+	status TEXT NOT NULL,
+	proposed_time INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS courtship_rejections (
+	rejection_id TEXT PRIMARY KEY,
+	rejector_id TEXT NOT NULL,
+	target_id TEXT NOT NULL,
+	scope TEXT NOT NULL,
+	active INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS courtship_signals (
+	signal_id TEXT PRIMARY KEY,
+	actor_id TEXT NOT NULL,
+	recipient_id TEXT NOT NULL,
+	created_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+
+-- Phase 3.5C-3A Intimacy Psychology & Emotional Coupling tables
+CREATE TABLE IF NOT EXISTS intimacy_profiles (
+	agent_id TEXT PRIMARY KEY,
+	is_adult INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS target_intimacy_states (
+	actor_id TEXT NOT NULL,
+	target_id TEXT NOT NULL,
+	updated_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL,
+	PRIMARY KEY (actor_id, target_id)
+);
+CREATE TABLE IF NOT EXISTS coupling_traces (
+	actor_id TEXT NOT NULL,
+	target_id TEXT NOT NULL,
+	rule_name TEXT NOT NULL,
+	contribution REAL NOT NULL,
+	PRIMARY KEY (actor_id, target_id, rule_name)
+);
+
+-- Phase 3.5C-3B Autonomy, Willingness & Mutual Consent tables
+CREATE TABLE IF NOT EXISTS autonomy_profiles (
+	agent_id TEXT PRIMARY KEY,
+	is_adult INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS willingness_states (
+	agent_id TEXT NOT NULL,
+	counterparty_id TEXT NOT NULL,
+	scope TEXT NOT NULL,
+	evaluated_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL,
+	PRIMARY KEY (agent_id, counterparty_id, scope)
+);
+CREATE TABLE IF NOT EXISTS consent_contexts (
+	interaction_id TEXT PRIMARY KEY,
+	current_status TEXT NOT NULL,
+	context_version INTEGER NOT NULL,
+	valid_until INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS consent_revocations (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	interaction_id TEXT NOT NULL,
+	actor_id TEXT NOT NULL,
+	revoked_at INTEGER NOT NULL,
+	reason TEXT NOT NULL
+);
+
+-- Phase 3.5C-3C Intimate Relationship Forms & Timelines tables
+CREATE TABLE IF NOT EXISTS relationship_structures (
+	pair_id TEXT PRIMARY KEY,
+	partnership_status TEXT NOT NULL,
+	updated_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS intimate_experiences (
+	experience_id TEXT PRIMARY KEY,
+	experience_type TEXT NOT NULL,
+	current_status TEXT NOT NULL,
+	completed_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS relationship_timelines (
+	timeline_entry_id TEXT PRIMARY KEY,
+	pair_id TEXT NOT NULL,
+	timeline_kind TEXT NOT NULL,
+	occurred_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+
+-- Phase 3.5C-3D Relationship Structures & Multi-Partner Network tables
+CREATE TABLE IF NOT EXISTS network_agreements (
+	agreement_id TEXT PRIMARY KEY,
+	structure_type TEXT NOT NULL,
+	status TEXT NOT NULL,
+	version INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS structure_profiles (
+	agent_id TEXT PRIMARY KEY,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS resource_allocations (
+	agent_id TEXT PRIMARY KEY,
+	remaining_hours REAL NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS agreement_assessments (
+	assessment_id TEXT PRIMARY KEY,
+	event_id TEXT NOT NULL,
+	status TEXT NOT NULL,
+	occurred_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+
+-- Phase 3.5C-3E Post-Intimacy Psychology & Delayed Evaluation tables
+CREATE TABLE IF NOT EXISTS post_intimacy_states (
+	experience_id TEXT NOT NULL,
+	agent_id TEXT NOT NULL,
+	evaluation_stage TEXT NOT NULL,
+	last_evaluated_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL,
+	PRIMARY KEY (experience_id, agent_id)
+);
+CREATE TABLE IF NOT EXISTS delayed_eval_queue (
+	task_id TEXT PRIMARY KEY,
+	due_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+
+-- Phase 3.5C-3F Social Information, Secrets & Reputation tables
+CREATE TABLE IF NOT EXISTS social_propositions (
+	proposition_id TEXT PRIMARY KEY,
+	predicate TEXT NOT NULL,
+	visibility TEXT NOT NULL,
+	created_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS agent_beliefs (
+	agent_id TEXT NOT NULL,
+	proposition_id TEXT NOT NULL,
+	belief_strength REAL NOT NULL,
+	confidence REAL NOT NULL,
+	data_json TEXT NOT NULL,
+	PRIMARY KEY (agent_id, proposition_id)
+);
+CREATE TABLE IF NOT EXISTS secret_records (
+	secret_id TEXT PRIMARY KEY,
+	secret_type TEXT NOT NULL,
+	privacy_scope TEXT NOT NULL,
+	status TEXT NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reputation_records (
+	observer_id TEXT NOT NULL,
+	target_id TEXT NOT NULL,
+	group_id TEXT NOT NULL,
+	updated_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL,
+	PRIMARY KEY (observer_id, target_id, group_id)
+);
+
+CREATE TABLE IF NOT EXISTS memories (
+	memory_id TEXT PRIMARY KEY,
+	agent_id TEXT NOT NULL,
+	world_time INTEGER NOT NULL,
+	kind TEXT NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS interactions (
+	interaction_id TEXT PRIMARY KEY,
+	world_time INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS beliefs (
+	belief_id TEXT PRIMARY KEY,
+	agent_id TEXT NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS llm_requests (
+	request_id TEXT PRIMARY KEY,
+	agent_id TEXT NOT NULL,
+	world_time INTEGER NOT NULL,
+	status TEXT NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS token_usage (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	real_date TEXT NOT NULL,
+	world_day INTEGER NOT NULL,
+	input_tokens INTEGER NOT NULL,
+	output_tokens INTEGER NOT NULL,
+	cost REAL NOT NULL
+);
+`
+	if _, err := s.db.Exec(ddl); err != nil {
+		return fmt.Errorf("migrate schema: %w", err)
+	}
+	_, err := s.db.Exec(`INSERT OR REPLACE INTO metadata(key, value) VALUES('schema_version', ?)`, fmt.Sprintf("%d", SchemaVersion))
+	return err
+}
+
+func (s *SQLiteStore) SaveSnapshot(snap WorldSnapshot) error {
+	raw, err := json.Marshal(snap)
+	if err != nil {
+		return err
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	pausedInt := 0
+	if snap.Paused {
+		pausedInt = 1
+	}
+	if _, err := tx.Exec(`
+		INSERT OR REPLACE INTO worlds(world_id, name, seed, world_seconds, time_scale, paused, weather, updated_at)
+		VALUES(?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+		snap.WorldID, snap.WorldName, snap.Seed, snap.WorldSeconds, snap.TimeScale, pausedInt, snap.Weather,
+	); err != nil {
+		return err
+	}
+
+	if _, err := tx.Exec(`
+		INSERT INTO snapshots(world_id, world_seconds, event_seq, snapshot_json)
+		VALUES(?, ?, ?, ?)`,
+		snap.WorldID, snap.WorldSeconds, snap.EventSeq, string(raw),
+	); err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func (s *SQLiteStore) LoadLatestSnapshot(worldID string) (*WorldSnapshot, error) {
+	row := s.db.QueryRow(`
+		SELECT snapshot_json FROM snapshots
+		WHERE world_id = ?
+		ORDER BY id DESC LIMIT 1`, worldID)
+	var raw string
+	if err := row.Scan(&raw); err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var snap WorldSnapshot
+	if err := json.Unmarshal([]byte(raw), &snap); err != nil {
+		return nil, err
+	}
+	return &snap, nil
+}
+
+func (s *SQLiteStore) SaveEvents(events []event.Event) error {
+	if len(events) == 0 {
+		return nil
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	stmt, err := tx.Prepare(`
+		INSERT OR IGNORE INTO events(event_id, sequence, world_id, world_time, event_type, actor_ids_json, location_json, summary, payload_json, cause_ids_json)
+		VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+	if err != nil {
+		return err
+	}
+	defer stmt.Close()
+
+	for _, ev := range events {
+		actors, _ := json.Marshal(ev.ActorIDs)
+		loc, _ := json.Marshal(ev.Location)
+		payload, _ := json.Marshal(ev.Payload)
+		causes, _ := json.Marshal(ev.CauseEventIDs)
+		if _, err := stmt.Exec(
+			ev.EventID, ev.Sequence, ev.WorldID, ev.WorldTime, string(ev.EventType),
+			string(actors), string(loc), ev.Summary, string(payload), string(causes),
+		); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func (s *SQLiteStore) SaveDailyRelationshipSnapshots(snaps []relationship.DailySnapshot) error {
+	if len(snaps) == 0 {
+		return nil
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	stmt, err := tx.Prepare(`
+		INSERT OR REPLACE INTO relationship_daily_snapshots(day, source_id, target_id, affection, trust, respect, attraction, familiarity, jealousy)
+		VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+	if err != nil {
+		return err
+	}
+	defer stmt.Close()
+	for _, sn := range snaps {
+		if _, err := stmt.Exec(sn.Day, sn.SourceID, sn.TargetID, sn.Affection, sn.Trust, sn.Respect, sn.Attraction, sn.Familiarity, sn.Jealousy); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func (s *SQLiteStore) CountEvents() int64 {
+	var cnt int64
+	_ = s.db.QueryRow(`SELECT COUNT(*) FROM events`).Scan(&cnt)
+	return cnt
+}

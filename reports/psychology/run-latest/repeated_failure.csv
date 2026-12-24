@@ -1,0 +1,7 @@
+group,metric,samples,mean,median,std_dev,min,max
+After_5_Failures,helplessness,100,0.0000,0.0000,0.0000,0.0000,0.0000
+After_5_Failures,perceived_control,100,0.5601,0.5617,0.0261,0.5002,0.6131
+After_5_Failures,self_efficacy,100,0.7193,0.7177,0.0211,0.6794,0.7646
+After_Recovery,helplessness,100,0.0000,0.0000,0.0000,0.0000,0.0000
+After_Recovery,perceived_control,100,0.5945,0.5961,0.0263,0.5341,0.6480
+After_Recovery,self_efficacy,100,0.7546,0.7529,0.0213,0.7142,0.8003

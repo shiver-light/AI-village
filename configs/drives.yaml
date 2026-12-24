@@ -1,0 +1,67 @@
+drives:
+  enable_drive_system: true
+  enable_sexual_psychology: true
+  enable_identity_system: true
+  enable_preference_system: true
+  enable_drive_interactions: true
+  enable_drive_conflicts: true
+
+  defaults:
+    recovery_rate_per_hour: 0.08
+    decay_rate_per_hour: 0.14
+    satisfaction_decay_per_hour: 0.045
+    frustration_accumulation_per_hour: 0.055
+    frustration_relief_rate_per_hour: 0.18
+    adaptation_rate_per_day: 0.02
+    max_step_interaction_delta: 0.20
+
+  conflict:
+    threshold: 0.25
+    cooldown_minutes: 60
+
+  population_distribution:
+    gender_weights:
+      Male: 0.45
+      Female: 0.45
+      NonBinary: 0.07
+      Other: 0.02
+      Unspecified: 0.01
+    min_adult_age: 18
+
+  interactions:
+    - source: loneliness
+      target: CompanionshipNeed
+      weight: 0.35
+      enabled: true
+    - source: loneliness
+      target: IntimacyNeed
+      weight: 0.22
+      enabled: true
+    - source: low_self_esteem
+      target: ValidationNeed
+      weight: 0.28
+      enabled: true
+    - source: perceived_control_loss
+      target: AutonomyNeed
+      weight: 0.38
+      enabled: true
+    - source: boredom
+      target: NoveltySeeking
+      weight: 0.30
+      enabled: true
+    - source: emotional_safety
+      target: IntimacyNeed
+      weight: 0.18
+      enabled: true
+    - source: fatigue
+      target: Libido
+      weight: -0.25
+      enabled: true
+    - source: stress
+      target: SecurityNeed
+      weight: 0.30
+      enabled: true
+    - source: frustration_avg
+      target: ExplorationNeed
+      weight: -0.15
+      enabled: true

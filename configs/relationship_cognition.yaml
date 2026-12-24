@@ -1,0 +1,65 @@
+enabled: true
+
+modules:
+  evidence_inference: true
+  meta_perception: true
+  cognitive_biases: true
+  agreements: true
+  boundaries: true
+  third_party_beliefs: true
+  social_disclosure: true
+  discrepancy_tracking: true
+
+schema_defaults:
+  exclusivity_threshold: 0.65
+  commitment_threshold: 0.60
+  intimacy_threshold: 0.55
+  trust_threshold: 0.50
+  friend_threshold: 0.50
+  close_friend_threshold: 0.72
+  romance_threshold: 0.58
+  ambiguity_tolerance: 0.50
+  uncertainty_threshold: 0.35
+
+evidence:
+  max_events_per_pair: 64
+  recency_half_life_hours: 168.0
+  min_confidence_floor: 0.05
+  diagnosticity_weights:
+    direct_conversation: 0.25
+    explicit_expression: 0.65
+    shared_activity: 0.30
+    proactive_contact: 0.25
+    emotional_support: 0.50
+    proactive_help: 0.40
+    private_disclosure: 0.60
+    public_introduction: 0.55
+    explicit_agreement: 0.90
+    explicit_rejection: 0.85
+    avoidance_behavior: 0.45
+    boundary_respect: 0.55
+    boundary_violation: 0.85
+
+biases:
+  false_consensus_weight: 0.22
+  projection_weight: 0.20
+  wishful_thinking_weight: 0.18
+  pluralistic_ignorance_threshold: 0.45
+  rejection_sensitivity_weight: 0.28
+
+agreements:
+  proposal_expiry_hours: 72.0
+  require_mutual_version_match: true
+
+discrepancy:
+  significant_gap_threshold: 0.25
+  uncertainty_decay_per_hour: 0.01
+
+third_party:
+  max_observers_per_pair: 24
+  observation_confidence_gain: 0.18
+  decay_per_hour: 0.002
+
+performance:
+  max_active_pairs_per_agent: 64
+  evidence_retention_hours: 720.0

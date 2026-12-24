@@ -1,0 +1,10 @@
+event_id,world_time,type,level,actors,summary
+ev_00111550,2581950,InvitationAccepted,2,xia_he|xu_yan,夏禾接受了许言的闲聊。
+ev_00111554,2581960,ConversationStarted,2,xu_yan|xia_he,许言与夏禾开始闲聊。
+ev_00111594,2582450,ConversationEnded,2,xu_yan|xia_he,许言与夏禾在青瓦书屋围绕「饮食茶点」交谈（友善）。
+ev_00111866,2585460,InvitationAccepted,2,ye_qing|xu_yan,叶青接受了许言的闲聊。
+ev_00111872,2585470,ConversationStarted,2,xu_yan|ye_qing,许言与叶青开始闲聊。
+ev_00111914,2585960,ConversationEnded,2,xu_yan|ye_qing,许言与叶青在青瓦书屋围绕「未来打算」交谈（热情）。
+ev_00112239,2592000,DayStarted,4,,第 31 天开始了（第1年 2月1日）。
+ev_00112240,2592000,WeatherChanged,4,,天气由 晴 转为 多云。
+ev_00112298,2593830,PromiseBroken,3,ye_qing|lin_chuan,约定未按时成行：相约稍后在茶馆一叙（山间茶馆）。

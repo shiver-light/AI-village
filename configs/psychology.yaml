@@ -1,0 +1,75 @@
+psychology:
+  enabled: true
+  model_version: "3.5A"
+
+  self_concept:
+    enabled: true
+    discrepancy_enabled: true
+    dimension_count: 16
+    default_learning_rate: 0.03
+    ideal_ought_learning_rate: 0.008
+    max_daily_change: 0.10
+    max_single_change: 0.035
+
+  appraisal:
+    enabled: true
+    minimum_relevance: 0.05
+    enable_reappraisal: true
+
+  attribution:
+    enabled: true
+    allow_unknown_cause: true
+
+  emotion:
+    complex_emotions_enabled: true
+    meta_emotions_enabled: true
+    max_meta_depth: 2
+    minimum_intensity: 0.02
+    half_life_minutes:
+      embarrassment: 20
+      anger: 60
+      joy: 120
+      shame: 240
+      disappointment: 360
+      guilt: 720
+      resentment: 2880
+      pride: 180
+      hubristic_pride: 240
+      regret: 480
+      inferiority: 600
+      jealousy: 360
+      envy: 300
+      schadenfreude: 45
+      gratitude: 360
+      admiration: 480
+      humiliation: 480
+      helplessness: 720
+      hope: 360
+      relief: 90
+      nostalgia: 240
+      contentment: 360
+
+  mood:
+    enabled: true
+    smoothing_half_life_minutes: 240
+
+  memory_trigger:
+    enabled: true
+    cooldown_minutes: 120
+    minimum_similarity: 0.6
+
+  conflict:
+    enabled: true
+    max_hesitation_minutes: 30
+
+  self_learning:
+    enabled: true
+
+  trace:
+    enabled: true
+    minimum_importance: 0.2
+    retain_days: 90
+
+  experiment:
+    enable_interventions: true
+    seed: 20261224

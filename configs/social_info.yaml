@@ -1,0 +1,37 @@
+enabled: true
+
+modules:
+  social_information: true
+  individual_beliefs: true
+  information_evidence: true
+  information_provenance: true
+  information_transmission: true
+  rumor_dynamics: true
+  source_memory: true
+  belief_correction: true
+  social_identity: true
+  personal_secrets: true
+  shared_secrets: true
+  privacy_management: true
+  self_concealment: true
+  reputation_dynamics: true
+  collective_beliefs: true
+  pluralistic_ignorance: true
+  social_expression: true
+
+belief_update:
+  base_evidence_weight: 0.45
+  repeated_origin_discount: 0.10
+  familiarity_gain_per_hear: 0.12
+  decay_per_hour: 0.001
+
+rumor_dynamics:
+  detail_loss_prob: 0.25
+  interpretation_shift_prob: 0.20
+
+secrets:
+  max_secrets_per_agent: 32
+
+performance:
+  max_beliefs_per_agent: 128
+  max_transmissions_retained: 500

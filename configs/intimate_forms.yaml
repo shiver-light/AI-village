@@ -1,0 +1,23 @@
+enabled: true
+
+modules:
+  enable_intimate_relationships: true
+  enable_intimate_experience_events: true
+  enable_relationship_form_analysis: true
+  enable_relationship_history: true
+  enable_intimacy_expectation: true
+  enable_intimacy_learning: true
+  enable_relationship_timeline: true
+
+relationship_classification:
+  close_friend_intimacy_threshold: 0.65
+  unrequited_romantic_threshold: 0.50
+  situationship_intimacy_threshold: 0.50
+  asymmetry_gap_threshold: 0.30
+
+relationship_timeline:
+  max_entries_per_timeline: 64
+
+relationship_privacy:
+  default_private_intimacy: true
+  allow_auto_broadcast: false

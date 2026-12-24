@@ -1,0 +1,1469 @@
+{
+  "ablation": {
+    "scenario": "ablation",
+    "hypothesis": "逐项关闭各心理机制以验证其对情绪、冲突与自我学习的独立贡献",
+    "samples": 100,
+    "seed": 20261224,
+    "groups": [
+      {
+        "group_name": "Full",
+        "samples": 100,
+        "metrics": {
+          "conflicts": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "guilt": {
+            "mean": 0.3679,
+            "median": 0.367,
+            "std_dev": 0.0123,
+            "min": 0.3414,
+            "max": 0.4033
+          },
+          "self_change": {
+            "mean": 0.0057,
+            "median": 0.0057,
+            "std_dev": 0.0003,
+            "min": 0.0051,
+            "max": 0.0062
+          },
+          "shame": {
+            "mean": 0.1278,
+            "median": 0.1286,
+            "std_dev": 0.009,
+            "min": 0.1115,
+            "max": 0.1458
+          }
+        }
+      },
+      {
+        "group_name": "No_SelfDiscrepancy",
+        "samples": 100,
+        "metrics": {
+          "conflicts": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "guilt": {
+            "mean": 0.3679,
+            "median": 0.367,
+            "std_dev": 0.0123,
+            "min": 0.3414,
+            "max": 0.4033
+          },
+          "self_change": {
+            "mean": 0.0057,
+            "median": 0.0057,
+            "std_dev": 0.0003,
+            "min": 0.0051,
+            "max": 0.0062
+          },
+          "shame": {
+            "mean": 0.1218,
+            "median": 0.1227,
+            "std_dev": 0.0086,
+            "min": 0.106,
+            "max": 0.1388
+          }
+        }
+      },
+      {
+        "group_name": "No_Attribution",
+        "samples": 100,
+        "metrics": {
+          "conflicts": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "guilt": {
+            "mean": 0.2312,
+            "median": 0.2303,
+            "std_dev": 0.0113,
+            "min": 0.2098,
+            "max": 0.2626
+          },
+          "self_change": {
+            "mean": 0.0041,
+            "median": 0.0041,
+            "std_dev": 0.0002,
+            "min": 0.0037,
+            "max": 0.0045
+          },
+          "shame": {
+            "mean": 0.0418,
+            "median": 0.0419,
+            "std_dev": 0.0024,
+            "min": 0.0371,
+            "max": 0.0468
+          }
+        }
+      },
+      {
+        "group_name": "No_ComplexEmotion",
+        "samples": 100,
+        "metrics": {
+          "conflicts": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "guilt": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "self_change": {
+            "mean": 0.0057,
+            "median": 0.0057,
+            "std_dev": 0.0003,
+            "min": 0.0051,
+            "max": 0.0062
+          },
+          "shame": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          }
+        }
+      },
+      {
+        "group_name": "No_MetaEmotion",
+        "samples": 100,
+        "metrics": {
+          "conflicts": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "guilt": {
+            "mean": 0.1778,
+            "median": 0.1773,
+            "std_dev": 0.0093,
+            "min": 0.1614,
+            "max": 0.1979
+          },
+          "self_change": {
+            "mean": 0.0057,
+            "median": 0.0057,
+            "std_dev": 0.0003,
+            "min": 0.0051,
+            "max": 0.0062
+          },
+          "shame": {
+            "mean": 0.1278,
+            "median": 0.1286,
+            "std_dev": 0.009,
+            "min": 0.1115,
+            "max": 0.1458
+          }
+        }
+      },
+      {
+        "group_name": "No_Mood",
+        "samples": 100,
+        "metrics": {
+          "conflicts": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "guilt": {
+            "mean": 0.3679,
+            "median": 0.367,
+            "std_dev": 0.0123,
+            "min": 0.3414,
+            "max": 0.4033
+          },
+          "self_change": {
+            "mean": 0.0057,
+            "median": 0.0057,
+            "std_dev": 0.0003,
+            "min": 0.0051,
+            "max": 0.0062
+          },
+          "shame": {
+            "mean": 0.1278,
+            "median": 0.1286,
+            "std_dev": 0.009,
+            "min": 0.1115,
+            "max": 0.1458
+          }
+        }
+      },
+      {
+        "group_name": "No_Conflict",
+        "samples": 100,
+        "metrics": {
+          "conflicts": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "guilt": {
+            "mean": 0.3679,
+            "median": 0.367,
+            "std_dev": 0.0123,
+            "min": 0.3414,
+            "max": 0.4033
+          },
+          "self_change": {
+            "mean": 0.0057,
+            "median": 0.0057,
+            "std_dev": 0.0003,
+            "min": 0.0051,
+            "max": 0.0062
+          },
+          "shame": {
+            "mean": 0.1278,
+            "median": 0.1286,
+            "std_dev": 0.009,
+            "min": 0.1115,
+            "max": 0.1458
+          }
+        }
+      },
+      {
+        "group_name": "No_SelfLearning",
+        "samples": 100,
+        "metrics": {
+          "conflicts": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "guilt": {
+            "mean": 0.3679,
+            "median": 0.367,
+            "std_dev": 0.0123,
+            "min": 0.3414,
+            "max": 0.4033
+          },
+          "self_change": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0.1278,
+            "median": 0.1286,
+            "std_dev": 0.009,
+            "min": 0.1115,
+            "max": 0.1458
+          }
+        }
+      }
+    ],
+    "limitations": ""
+  },
+  "emotional_reactivation": {
+    "scenario": "emotional_reactivation",
+    "hypothesis": "线索触发可重新激活已衰减的羞耻情绪，且冷却机制阻止无限重复触发",
+    "samples": 100,
+    "seed": 20261224,
+    "groups": [
+      {
+        "group_name": "Cue_Reactivation",
+        "samples": 100,
+        "metrics": {
+          "cooldown_violation_rate": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame_after_cue": {
+            "mean": 0.3182,
+            "median": 0.3182,
+            "std_dev": 0.0014,
+            "min": 0.3156,
+            "max": 0.3213
+          }
+        }
+      }
+    ],
+    "limitations": ""
+  },
+  "feedback_source": {
+    "scenario": "feedback_source",
+    "hypothesis": "密友与重要人物的负面评价产生更强心理影响",
+    "samples": 100,
+    "seed": 20261224,
+    "groups": [
+      {
+        "group_name": "Stranger",
+        "samples": 100,
+        "metrics": {
+          "humiliation": {
+            "mean": 0.1716,
+            "median": 0.1715,
+            "std_dev": 0.0034,
+            "min": 0.165,
+            "max": 0.1794
+          },
+          "mood_valence": {
+            "mean": 0.0052,
+            "median": 0.0057,
+            "std_dev": 0.0144,
+            "min": -0.0226,
+            "max": 0.0372
+          }
+        }
+      },
+      {
+        "group_name": "Acquaintance",
+        "samples": 100,
+        "metrics": {
+          "humiliation": {
+            "mean": 0.1725,
+            "median": 0.1728,
+            "std_dev": 0.0033,
+            "min": 0.166,
+            "max": 0.1786
+          },
+          "mood_valence": {
+            "mean": 0.0042,
+            "median": 0.0036,
+            "std_dev": 0.0137,
+            "min": -0.0253,
+            "max": 0.0327
+          }
+        }
+      },
+      {
+        "group_name": "CloseFriend",
+        "samples": 100,
+        "metrics": {
+          "humiliation": {
+            "mean": 0.1723,
+            "median": 0.1723,
+            "std_dev": 0.0035,
+            "min": 0.165,
+            "max": 0.1793
+          },
+          "mood_valence": {
+            "mean": 0.0026,
+            "median": 0.0012,
+            "std_dev": 0.0148,
+            "min": -0.029,
+            "max": 0.0333
+          }
+        }
+      },
+      {
+        "group_name": "Distrusted",
+        "samples": 100,
+        "metrics": {
+          "humiliation": {
+            "mean": 0.1725,
+            "median": 0.1727,
+            "std_dev": 0.0035,
+            "min": 0.1656,
+            "max": 0.179
+          },
+          "mood_valence": {
+            "mean": 0.0011,
+            "median": 0.0013,
+            "std_dev": 0.0116,
+            "min": -0.0237,
+            "max": 0.03
+          }
+        }
+      }
+    ],
+    "limitations": ""
+  },
+  "global_specific_attribution": {
+    "scenario": "global_specific_attribution",
+    "hypothesis": "整体稳定负面归因产生较高羞耻与无助感，可控努力/策略归因保留希望",
+    "samples": 100,
+    "seed": 20261224,
+    "groups": [
+      {
+        "group_name": "Global_Stable_LowSE",
+        "samples": 100,
+        "metrics": {
+          "guilt": {
+            "mean": 0.1696,
+            "median": 0.1692,
+            "std_dev": 0.0099,
+            "min": 0.151,
+            "max": 0.1862
+          },
+          "helplessness": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "hope": {
+            "mean": 0.381,
+            "median": 0.3816,
+            "std_dev": 0.0065,
+            "min": 0.3656,
+            "max": 0.3973
+          },
+          "shame": {
+            "mean": 0.0515,
+            "median": 0.0513,
+            "std_dev": 0.0026,
+            "min": 0.0464,
+            "max": 0.057
+          }
+        }
+      },
+      {
+        "group_name": "Specific_Effort",
+        "samples": 100,
+        "metrics": {
+          "guilt": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "helplessness": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "hope": {
+            "mean": 0.3817,
+            "median": 0.3816,
+            "std_dev": 0.0064,
+            "min": 0.3634,
+            "max": 0.3977
+          },
+          "shame": {
+            "mean": 0.0328,
+            "median": 0.0326,
+            "std_dev": 0.0015,
+            "min": 0.0302,
+            "max": 0.0361
+          }
+        }
+      },
+      {
+        "group_name": "Specific_Strategy",
+        "samples": 100,
+        "metrics": {
+          "guilt": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "helplessness": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "hope": {
+            "mean": 0.3814,
+            "median": 0.3816,
+            "std_dev": 0.0064,
+            "min": 0.3656,
+            "max": 0.3958
+          },
+          "shame": {
+            "mean": 0.0331,
+            "median": 0.0329,
+            "std_dev": 0.0016,
+            "min": 0.0305,
+            "max": 0.0363
+          }
+        }
+      }
+    ],
+    "limitations": ""
+  },
+  "ideal_self_gap": {
+    "scenario": "ideal_self_gap",
+    "hypothesis": "理想自我差距越大，激活后的失望与自卑感越高",
+    "samples": 100,
+    "seed": 20261224,
+    "groups": [
+      {
+        "group_name": "Ideal_0.50",
+        "samples": 100,
+        "metrics": {
+          "disappointment": {
+            "mean": 0.4125,
+            "median": 0.4125,
+            "std_dev": 0,
+            "min": 0.4125,
+            "max": 0.4125
+          },
+          "inferiority": {
+            "mean": 0.0241,
+            "median": 0.0244,
+            "std_dev": 0.0033,
+            "min": 0,
+            "max": 0.0301
+          },
+          "self_esteem": {
+            "mean": 0.5595,
+            "median": 0.5646,
+            "std_dev": 0.0675,
+            "min": 0.4276,
+            "max": 0.6669
+          }
+        }
+      },
+      {
+        "group_name": "Ideal_0.70",
+        "samples": 100,
+        "metrics": {
+          "disappointment": {
+            "mean": 0.4125,
+            "median": 0.4125,
+            "std_dev": 0,
+            "min": 0.4125,
+            "max": 0.4125
+          },
+          "inferiority": {
+            "mean": 0.0394,
+            "median": 0.0389,
+            "std_dev": 0.0027,
+            "min": 0.0339,
+            "max": 0.045
+          },
+          "self_esteem": {
+            "mean": 0.5452,
+            "median": 0.5447,
+            "std_dev": 0.0655,
+            "min": 0.4301,
+            "max": 0.6634
+          }
+        }
+      },
+      {
+        "group_name": "Ideal_0.90",
+        "samples": 100,
+        "metrics": {
+          "disappointment": {
+            "mean": 0.4125,
+            "median": 0.4125,
+            "std_dev": 0,
+            "min": 0.4125,
+            "max": 0.4125
+          },
+          "inferiority": {
+            "mean": 0.0545,
+            "median": 0.0541,
+            "std_dev": 0.0032,
+            "min": 0.048,
+            "max": 0.062
+          },
+          "self_esteem": {
+            "mean": 0.5516,
+            "median": 0.5576,
+            "std_dev": 0.0739,
+            "min": 0.4277,
+            "max": 0.6587
+          }
+        }
+      },
+      {
+        "group_name": "Ideal_1.00",
+        "samples": 100,
+        "metrics": {
+          "disappointment": {
+            "mean": 0.4125,
+            "median": 0.4125,
+            "std_dev": 0,
+            "min": 0.4125,
+            "max": 0.4125
+          },
+          "inferiority": {
+            "mean": 0.0616,
+            "median": 0.0614,
+            "std_dev": 0.0037,
+            "min": 0.0538,
+            "max": 0.0702
+          },
+          "self_esteem": {
+            "mean": 0.5507,
+            "median": 0.546,
+            "std_dev": 0.0685,
+            "min": 0.4317,
+            "max": 0.6664
+          }
+        }
+      }
+    ],
+    "limitations": ""
+  },
+  "individual_difference": {
+    "scenario": "individual_difference",
+    "hypothesis": "同一客观事件在 12 名居民间产生差异化心理反应",
+    "samples": 12,
+    "seed": 20261224,
+    "groups": [
+      {
+        "group_name": "林川",
+        "samples": 1,
+        "metrics": {
+          "avoid": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "embarrassment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          }
+        }
+      },
+      {
+        "group_name": "陈雨",
+        "samples": 1,
+        "metrics": {
+          "avoid": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "embarrassment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          }
+        }
+      },
+      {
+        "group_name": "沈安",
+        "samples": 1,
+        "metrics": {
+          "avoid": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "embarrassment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          }
+        }
+      },
+      {
+        "group_name": "苏晴",
+        "samples": 1,
+        "metrics": {
+          "avoid": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "embarrassment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          }
+        }
+      },
+      {
+        "group_name": "周然",
+        "samples": 1,
+        "metrics": {
+          "avoid": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "embarrassment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          }
+        }
+      },
+      {
+        "group_name": "许言",
+        "samples": 1,
+        "metrics": {
+          "avoid": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "embarrassment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          }
+        }
+      },
+      {
+        "group_name": "李默",
+        "samples": 1,
+        "metrics": {
+          "avoid": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "embarrassment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0.0387,
+            "median": 0.0387,
+            "std_dev": 0,
+            "min": 0.0387,
+            "max": 0.0387
+          }
+        }
+      },
+      {
+        "group_name": "白露",
+        "samples": 1,
+        "metrics": {
+          "avoid": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "embarrassment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          }
+        }
+      },
+      {
+        "group_name": "江野",
+        "samples": 1,
+        "metrics": {
+          "avoid": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "embarrassment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          }
+        }
+      },
+      {
+        "group_name": "夏禾",
+        "samples": 1,
+        "metrics": {
+          "avoid": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "embarrassment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          }
+        }
+      },
+      {
+        "group_name": "方远",
+        "samples": 1,
+        "metrics": {
+          "avoid": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "embarrassment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          }
+        }
+      },
+      {
+        "group_name": "叶青",
+        "samples": 1,
+        "metrics": {
+          "avoid": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "embarrassment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          }
+        }
+      }
+    ],
+    "limitations": ""
+  },
+  "meta_emotion": {
+    "scenario": "meta_emotion",
+    "hypothesis": "竞争者失败可同时引发幸灾乐祸与二阶道德愧疚",
+    "samples": 100,
+    "seed": 20261224,
+    "groups": [
+      {
+        "group_name": "Rival_Failed_MetaEmotion",
+        "samples": 100,
+        "metrics": {
+          "coexistence_rate": {
+            "mean": 1,
+            "median": 1,
+            "std_dev": 0,
+            "min": 1,
+            "max": 1
+          },
+          "meta_guilt": {
+            "mean": 0.2629,
+            "median": 0.2629,
+            "std_dev": 0,
+            "min": 0.2629,
+            "max": 0.2629
+          },
+          "schadenfreude": {
+            "mean": 0.5052,
+            "median": 0.5052,
+            "std_dev": 0,
+            "min": 0.5052,
+            "max": 0.5052
+          }
+        }
+      }
+    ],
+    "limitations": ""
+  },
+  "public_failure": {
+    "scenario": "public_failure",
+    "hypothesis": "公开程度与重要评价者在场增强羞耻与尴尬反应",
+    "samples": 100,
+    "seed": 20261224,
+    "groups": [
+      {
+        "group_name": "A_Alone",
+        "samples": 100,
+        "metrics": {
+          "avoid_tendency": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "embarrassment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "guilt": {
+            "mean": 0.1707,
+            "median": 0.1716,
+            "std_dev": 0.0103,
+            "min": 0.1512,
+            "max": 0.1904
+          },
+          "repair_tendency": {
+            "mean": 0.1195,
+            "median": 0.1201,
+            "std_dev": 0.0072,
+            "min": 0.1058,
+            "max": 0.1333
+          },
+          "shame": {
+            "mean": 0.0514,
+            "median": 0.0513,
+            "std_dev": 0.0027,
+            "min": 0.046,
+            "max": 0.0574
+          }
+        }
+      },
+      {
+        "group_name": "B_Strangers",
+        "samples": 100,
+        "metrics": {
+          "avoid_tendency": {
+            "mean": 0.2857,
+            "median": 0.286,
+            "std_dev": 0.0138,
+            "min": 0.2607,
+            "max": 0.314
+          },
+          "embarrassment": {
+            "mean": 0.3401,
+            "median": 0.3405,
+            "std_dev": 0.0164,
+            "min": 0.3104,
+            "max": 0.3738
+          },
+          "guilt": {
+            "mean": 0.1691,
+            "median": 0.1682,
+            "std_dev": 0.0104,
+            "min": 0.1514,
+            "max": 0.1894
+          },
+          "repair_tendency": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0.1178,
+            "median": 0.1184,
+            "std_dev": 0.0085,
+            "min": 0.1036,
+            "max": 0.1344
+          }
+        }
+      },
+      {
+        "group_name": "C_CloseFriends",
+        "samples": 100,
+        "metrics": {
+          "avoid_tendency": {
+            "mean": 0.4124,
+            "median": 0.4141,
+            "std_dev": 0.018,
+            "min": 0.3737,
+            "max": 0.4488
+          },
+          "embarrassment": {
+            "mean": 0.4909,
+            "median": 0.493,
+            "std_dev": 0.0215,
+            "min": 0.4449,
+            "max": 0.5343
+          },
+          "guilt": {
+            "mean": 0.1694,
+            "median": 0.1696,
+            "std_dev": 0.0111,
+            "min": 0.151,
+            "max": 0.1907
+          },
+          "repair_tendency": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0.152,
+            "median": 0.1527,
+            "std_dev": 0.0101,
+            "min": 0.1329,
+            "max": 0.1733
+          }
+        }
+      },
+      {
+        "group_name": "D_ImportantEvaluators",
+        "samples": 100,
+        "metrics": {
+          "avoid_tendency": {
+            "mean": 0.5192,
+            "median": 0.5196,
+            "std_dev": 0.022,
+            "min": 0.4752,
+            "max": 0.5679
+          },
+          "embarrassment": {
+            "mean": 0.6181,
+            "median": 0.6186,
+            "std_dev": 0.0262,
+            "min": 0.5657,
+            "max": 0.676
+          },
+          "guilt": {
+            "mean": 0.1703,
+            "median": 0.1699,
+            "std_dev": 0.0106,
+            "min": 0.1505,
+            "max": 0.1886
+          },
+          "repair_tendency": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0.1819,
+            "median": 0.1825,
+            "std_dev": 0.0125,
+            "min": 0.1591,
+            "max": 0.2115
+          }
+        }
+      }
+    ],
+    "limitations": ""
+  },
+  "repeated_failure": {
+    "scenario": "repeated_failure",
+    "hypothesis": "连续不可控失败降低控制感并产生无助感，后续成功体验可逐步恢复",
+    "samples": 100,
+    "seed": 20261224,
+    "groups": [
+      {
+        "group_name": "After_5_Failures",
+        "samples": 100,
+        "metrics": {
+          "helplessness": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "perceived_control": {
+            "mean": 0.5601,
+            "median": 0.5617,
+            "std_dev": 0.0261,
+            "min": 0.5002,
+            "max": 0.6131
+          },
+          "self_efficacy": {
+            "mean": 0.7193,
+            "median": 0.7177,
+            "std_dev": 0.0211,
+            "min": 0.6794,
+            "max": 0.7646
+          }
+        }
+      },
+      {
+        "group_name": "After_Recovery",
+        "samples": 100,
+        "metrics": {
+          "helplessness": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "perceived_control": {
+            "mean": 0.5945,
+            "median": 0.5961,
+            "std_dev": 0.0263,
+            "min": 0.5341,
+            "max": 0.648
+          },
+          "self_efficacy": {
+            "mean": 0.7546,
+            "median": 0.7529,
+            "std_dev": 0.0213,
+            "min": 0.7142,
+            "max": 0.8003
+          }
+        }
+      }
+    ],
+    "limitations": ""
+  },
+  "responsibility_attribution": {
+    "scenario": "responsibility_attribution",
+    "hypothesis": "自身失误引发愧疚/羞耻，他人失误引发怨恨，环境归因责备较低",
+    "samples": 100,
+    "seed": 20261224,
+    "groups": [
+      {
+        "group_name": "self_mistake",
+        "samples": 100,
+        "metrics": {
+          "guilt": {
+            "mean": 0.1707,
+            "median": 0.1716,
+            "std_dev": 0.0099,
+            "min": 0.1531,
+            "max": 0.1885
+          },
+          "resentment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "self_resp": {
+            "mean": 0.8,
+            "median": 0.8,
+            "std_dev": 0,
+            "min": 0.8,
+            "max": 0.8
+          },
+          "shame": {
+            "mean": 0.0495,
+            "median": 0.049,
+            "std_dev": 0.0025,
+            "min": 0.0449,
+            "max": 0.0547
+          }
+        }
+      },
+      {
+        "group_name": "other_mistake",
+        "samples": 100,
+        "metrics": {
+          "guilt": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "resentment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "self_resp": {
+            "mean": 0.15,
+            "median": 0.15,
+            "std_dev": 0,
+            "min": 0.15,
+            "max": 0.15
+          },
+          "shame": {
+            "mean": 0.002,
+            "median": 0,
+            "std_dev": 0.0061,
+            "min": 0,
+            "max": 0.0206
+          }
+        }
+      },
+      {
+        "group_name": "env",
+        "samples": 100,
+        "metrics": {
+          "guilt": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "resentment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "self_resp": {
+            "mean": 0.15,
+            "median": 0.15,
+            "std_dev": 0,
+            "min": 0.15,
+            "max": 0.15
+          },
+          "shame": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          }
+        }
+      },
+      {
+        "group_name": "unknown",
+        "samples": 100,
+        "metrics": {
+          "guilt": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "resentment": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "self_resp": {
+            "mean": 0.562,
+            "median": 0.5619,
+            "std_dev": 0.0061,
+            "min": 0.5483,
+            "max": 0.5759
+          },
+          "shame": {
+            "mean": 0.0337,
+            "median": 0.0336,
+            "std_dev": 0.0019,
+            "min": 0.0305,
+            "max": 0.0377
+          }
+        }
+      }
+    ],
+    "limitations": ""
+  },
+  "shame_repairability": {
+    "scenario": "shame_repairability",
+    "hypothesis": "高可修复性使羞耻转向修复与改进，低可修复性转向回避",
+    "samples": 100,
+    "seed": 20261224,
+    "groups": [
+      {
+        "group_name": "A_ImmediateRepair",
+        "samples": 100,
+        "metrics": {
+          "avoid_tendency": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "repair_tendency": {
+            "mean": 0.3228,
+            "median": 0.3219,
+            "std_dev": 0.0138,
+            "min": 0.2947,
+            "max": 0.3551
+          },
+          "shame": {
+            "mean": 0.1179,
+            "median": 0.1178,
+            "std_dev": 0.0075,
+            "min": 0.1031,
+            "max": 0.133
+          }
+        }
+      },
+      {
+        "group_name": "B_EffortfulRepair",
+        "samples": 100,
+        "metrics": {
+          "avoid_tendency": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "repair_tendency": {
+            "mean": 0.2698,
+            "median": 0.2674,
+            "std_dev": 0.0124,
+            "min": 0.2478,
+            "max": 0.2937
+          },
+          "shame": {
+            "mean": 0.1163,
+            "median": 0.1149,
+            "std_dev": 0.008,
+            "min": 0.1008,
+            "max": 0.1342
+          }
+        }
+      },
+      {
+        "group_name": "C_Unrepairable",
+        "samples": 100,
+        "metrics": {
+          "avoid_tendency": {
+            "mean": 0.325,
+            "median": 0.3243,
+            "std_dev": 0.015,
+            "min": 0.2984,
+            "max": 0.359
+          },
+          "repair_tendency": {
+            "mean": 0,
+            "median": 0,
+            "std_dev": 0,
+            "min": 0,
+            "max": 0
+          },
+          "shame": {
+            "mean": 0.1172,
+            "median": 0.1165,
+            "std_dev": 0.0081,
+            "min": 0.1013,
+            "max": 0.1329
+          }
+        }
+      }
+    ],
+    "limitations": ""
+  }
+}

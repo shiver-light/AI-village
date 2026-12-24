@@ -1,0 +1,23 @@
+enabled: true
+
+modules:
+  relationship_structure: true
+  relationship_structure_profile: true
+  relationship_acceptance: true
+  exclusivity_dimensions: true
+  relationship_negotiation: true
+  multi_party_agreement: true
+  relationship_network: true
+  relationship_priority: true
+  relationship_resource_allocation: true
+  relationship_fairness: true
+  compersion: true
+  relationship_comparison: true
+  relationship_structure_learning: true
+
+defaults:
+  daily_available_social_hours: 8.0
+  attention_budget: 1.0
+  compersion_weight: 0.45
+  fairness_sensitivity: 0.50
+  max_timeline_entries: 64

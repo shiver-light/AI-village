@@ -1,0 +1,12 @@
+event_id,world_time,type,level,actors,summary
+ev_00096459,2581200,InvitationAccepted,2,fang_yuan|chen_yu,方远接受了陈雨的打招呼。
+ev_00096465,2581210,ConversationStarted,2,chen_yu|fang_yuan,陈雨与方远开始打招呼。
+ev_00096466,2581220,ConversationEnded,2,chen_yu|fang_yuan,陈雨与方远在青瓦书屋围绕「日常劳作」交谈（平静）。
+ev_00096759,2584710,InvitationAccepted,2,ye_qing|su_qing,叶青接受了苏晴的闲聊。
+ev_00096766,2584720,ConversationStarted,2,su_qing|ye_qing,苏晴与叶青开始闲聊。
+ev_00096799,2585090,ConversationEnded,2,su_qing|ye_qing,叶青与苏晴在青瓦书屋围绕「日常劳作」交谈（热情）。
+ev_00096825,2585350,InvitationAccepted,2,ye_qing|lin_chuan,叶青接受了林川的闲聊。
+ev_00096827,2585360,ConversationStarted,2,lin_chuan|ye_qing,林川与叶青开始闲聊。
+ev_00096857,2585850,ConversationEnded,2,lin_chuan|ye_qing,林川与叶青在山间茶馆围绕「村中日常」交谈（热情）。
+ev_00097056,2592000,DayStarted,4,,第 31 天开始了（第1年 2月1日）。
+ev_00097057,2592000,WeatherChanged,4,,天气由 晴 转为 多云。

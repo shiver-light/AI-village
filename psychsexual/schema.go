@@ -1,0 +1,71 @@
+package psychsexual
+
+// Action 表示智能体在单步决策中输出的性心理/行为动作枚举。
+type Action string
+
+const (
+	ActionIgnore   Action = "Ignore"
+	ActionFantasy  Action = "Fantasy"
+	ActionProbe    Action = "Probe"
+	ActionInitiate Action = "Initiate"
+	ActionWithdraw Action = "Withdraw"
+)
+
+// BlockReason 表示高幻想/唤起条件下，实际发起行动（Initiate）被硬门控拦截的原因。
+type BlockReason string
+
+const (
+	BlockNone       BlockReason = "None"
+	BlockHighRisk   BlockReason = "HighRisk"
+	BlockLowConsent BlockReason = "LowConsent"
+	BlockRefractory BlockReason = "Refractory"
+	BlockAlphaGap   BlockReason = "AlphaGapBlock"
+	BlockCooldown   BlockReason = "Cooldown"
+)
+
+// Traits 为慢变量特质参数（初始化后固定）。
+type Traits struct {
+	SES      float64 `json:"ses"`       // 性兴奋敏感度 (0~1)
+	SIS1     float64 `json:"sis1"`      // 表现焦虑/分心抑制 (0~1)
+	SIS2     float64 `json:"sis2"`      // 现实风险/后果抑制 (0~1)
+	Wet      float64 `json:"wet"`       // 唤起转移权重 (0~1)
+	Gamma    float64 `json:"gamma"`     // 同步泄漏率 (0~1)
+	AlphaGap float64 `json:"alpha_gap"` // 现实失控折价 (0~1.5, >=1.0 为纯幻想型)
+	LambdaP  float64 `json:"lambda_p"`  // 生理唤醒衰减率（慢轨，默认约 0.15）
+	LambdaC  float64 `json:"lambda_c"`  // 认知归因衰减率（快轨，默认约 0.60）
+	Tau      float64 `json:"tau"`       // Softmax 采样温度（默认 0.15）
+}
+
+// State 为快变量动态状态（每步更新）。
+type State struct {
+	APhys      float64 `json:"a_phys"`     // 残留生理唤醒
+	C1         float64 `json:"c1"`         // 对负面事件的认知归因权重 (0~1)
+	ECtrl      float64 `json:"e_ctrl"`     // 当前执行控制力 (0.2~1.0)
+	Refractory int     `json:"refractory"` // 不应期剩余步数
+	Cooldown   int     `json:"cooldown"`   // 被拒绝后的退缩冷却步数
+}
+
+// ContextSignal 为单步环境与情境输入。
+type ContextSignal struct {
+	Dt               float64 `json:"dt"`                // 距上一步的时间步长（分钟）
+	NegEvent         float64 `json:"neg_event"`         // 负面高唤醒刺激 (0~1)
+	SexCue           float64 `json:"sex_cue"`           // 外部性线索/吸引力刺激 (0~1)
+	Privacy          float64 `json:"privacy"`           // 环境私密性 (0~1)，Risk = 1 - Privacy
+	PerceivedConsent float64 `json:"perceived_consent"` // 感知到的对方意愿度 (0~1)
+	Disinhibition    float64 `json:"disinhibition"`     // 去抑制因子 (0~0.8)
+}
+
+// StepMetrics 记录单步计算得到的中间心理指标。
+type StepMetrics struct {
+	AFree           float64 `json:"a_free"`
+	UFan            float64 `json:"u_fan"`
+	UAct            float64 `json:"u_act"`
+	ActionThreshold float64 `json:"action_threshold"`
+}
+
+// ActionResult 为单步引擎输出。
+type ActionResult struct {
+	Action      Action      `json:"action"`
+	BlockReason BlockReason `json:"block_reason"`
+	Metrics     StepMetrics `json:"metrics"`
+}

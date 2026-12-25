@@ -53,6 +53,8 @@ type ContextSignal struct {
 	Privacy          float64 `json:"privacy"`           // 环境私密性 (0~1)，Risk = 1 - Privacy
 	PerceivedConsent float64 `json:"perceived_consent"` // 感知到的对方意愿度 (0~1)
 	Disinhibition    float64 `json:"disinhibition"`     // 去抑制因子 (0~0.8)
+	PerfAnxiety      float64 `json:"perf_anxiety"`      // 当前表现焦虑/自我审视压力 (0~1)
+	OffloadCue       float64 `json:"offload_cue"`       // 权力让渡/服从/安全语境信号 (0~1)
 }
 
 // StepMetrics 记录单步计算得到的中间心理指标。

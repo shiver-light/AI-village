@@ -180,3 +180,83 @@ func TestDeterminismWithSeed(t *testing.T) {
 		}
 	}
 }
+
+func TestFantasyActivationThreshold(t *testing.T) {
+	// 验证 UFan <= 0.30 时，Fantasy 不参与 Softmax 竞争，不会在低刺激下被选中
+	traits := Traits{
+		SES: 0.50, SIS1: 0.10, SIS2: 0.10, Wet: 0.20,
+		Gamma: 0.0, AlphaGap: 0.10, LambdaP: 0.15, LambdaC: 0.60, Tau: 0.05,
+	}
+	eng := NewEngine(traits, 2026)
+	res := eng.Step(ContextSignal{Dt: 1, SexCue: 0.50, Privacy: 0.90, PerceivedConsent: 0.40})
+	// UFan = 0.50 * 0.50 = 0.25 <= 0.30
+	if res.Metrics.UFan > 0.30 {
+		t.Fatalf("test setup expected UFan <= 0.30, got %v", res.Metrics.UFan)
+	}
+	if res.Action == ActionFantasy {
+		t.Fatalf("expected Fantasy NOT to be selected when UFan (%.3f) <= 0.30", res.Metrics.UFan)
+	}
+}
+
+func TestPerfAnxietyAndOffloadCue(t *testing.T) {
+	// 验证高 SIS1 + 高 PerfAnxiety 会抑制 UAct，而注入 OffloadCue 后能显著抬升 UAct
+	traits := BuiltinPresets()[3].Traits // SMCognitiveOffload (SIS1=0.85)
+	sigNoOffload := ContextSignal{
+		Dt: 1, SexCue: 0.90, Privacy: 0.95, PerceivedConsent: 0.90,
+		PerfAnxiety: 0.90, OffloadCue: 0.0,
+	}
+	sigWithOffload := sigNoOffload
+	sigWithOffload.OffloadCue = 1.0
+
+	eng1 := NewEngine(traits, 2026)
+	res1 := eng1.Step(sigNoOffload)
+
+	eng2 := NewEngine(traits, 2026)
+	res2 := eng2.Step(sigWithOffload)
+
+	if res1.Metrics.UAct >= res1.Metrics.ActionThreshold {
+		t.Fatalf("expected high SIS1 + high PerfAnxiety to suppress UAct (%.3f) below threshold (%.3f)",
+			res1.Metrics.UAct, res1.Metrics.ActionThreshold)
+	}
+	if res2.Metrics.UAct <= res1.Metrics.UAct+0.40 {
+		t.Fatalf("expected OffloadCue=1.0 to significantly lift UAct: without=%.3f with=%.3f",
+			res1.Metrics.UAct, res2.Metrics.UAct)
+	}
+}
+
+func TestDyadicPureFantasyRejectionCooldown(t *testing.T) {
+	// 验证双人交互中，A 向 PureFantasyHighInhibition 发起 Initiate 会被稳定拒绝并触发 Cooldown
+	presets := BuiltinPresets()
+	var disinhibited, pureFantasy Traits
+	for _, p := range presets {
+		if p.Name == "DisinhibitedSensitive" {
+			disinhibited = p.Traits
+		}
+		if p.Name == "PureFantasyHighInhibition" {
+			pureFantasy = p.Traits
+		}
+	}
+
+	engA := NewEngine(disinhibited, 2026)
+	engB := NewEngine(pureFantasy, 2027)
+
+	sigA := ContextSignal{Dt: 1, SexCue: 0.95, Privacy: 0.95, PerceivedConsent: 0.85}
+	resA := engA.Step(sigA)
+	if resA.Action != ActionInitiate {
+		t.Fatalf("expected DisinhibitedSensitive A to Initiate under high cue/consent, got %s", resA.Action)
+	}
+
+	sigB := sigA
+	sigB.SexCue = 1.0
+	resB := engB.Step(sigB)
+
+	accepted := resB.Action == ActionInitiate || resB.Metrics.UAct > 0.2
+	if accepted {
+		t.Fatalf("expected PureFantasyHighInhibition B to reject Initiate (B action=%s, UAct=%.3f)",
+			resB.Action, resB.Metrics.UAct)
+	}
+	engA.ApplyFeedback(accepted)
+	if engA.State.Cooldown != 3 {
+		t.Fatalf("expected A Cooldown == 3 after rejection, got %d", engA.State.Cooldown)
+	}
+}

@@ -8,6 +8,7 @@ import (
 // Telemetry 统计仿真过程中的动作分布、转化漏斗与各类拦截原因。
 type Telemetry struct {
 	PresetName       string              `json:"preset_name"`
+	Mode             string              `json:"mode"`
 	Runs             int                 `json:"runs"`
 	TotalSteps       int                 `json:"total_steps"`
 	ActionCounts     map[Action]int      `json:"action_counts"`
@@ -15,14 +16,17 @@ type Telemetry struct {
 	HighFantasySteps int                 `json:"high_fantasy_steps"` // UFan > 0.4 的步数
 	ProbeSteps       int                 `json:"probe_steps"`
 	InitiateSteps    int                 `json:"initiate_steps"`
-	FeedbackAccepted int                 `json:"feedback_accepted"`
-	FeedbackRejected int                 `json:"feedback_rejected"`
+	ProbeAccepted    int                 `json:"probe_accepted"`
+	ProbeRejected    int                 `json:"probe_rejected"`
+	InitiateAccepted int                 `json:"initiate_accepted"`
+	InitiateRejected int                 `json:"initiate_rejected"`
 }
 
 // NewTelemetry 初始化遥测统计器。
 func NewTelemetry(presetName string) *Telemetry {
 	return &Telemetry{
 		PresetName:   presetName,
+		Mode:         "single",
 		ActionCounts: make(map[Action]int),
 		BlockCounts:  make(map[BlockReason]int),
 	}
@@ -46,19 +50,28 @@ func (t *Telemetry) Record(res ActionResult) {
 	}
 }
 
-// RecordFeedback 记录外部反馈结果。
-func (t *Telemetry) RecordFeedback(accepted bool) {
-	if accepted {
-		t.FeedbackAccepted++
-	} else {
-		t.FeedbackRejected++
+// RecordActionFeedback 按动作类型分别记录接受/拒绝反馈。
+func (t *Telemetry) RecordActionFeedback(action Action, accepted bool) {
+	switch action {
+	case ActionProbe:
+		if accepted {
+			t.ProbeAccepted++
+		} else {
+			t.ProbeRejected++
+		}
+	case ActionInitiate:
+		if accepted {
+			t.InitiateAccepted++
+		} else {
+			t.InitiateRejected++
+		}
 	}
 }
 
 // FormatReport 生成结构化的终端遥测报告。
 func (t *Telemetry) FormatReport() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "=== Preset: %s (Runs=%d, Steps=%d) ===\n", t.PresetName, t.Runs, t.TotalSteps)
+	fmt.Fprintf(&b, "=== [%s] %s (Runs=%d, Steps=%d) ===\n", t.Mode, t.PresetName, t.Runs, t.TotalSteps)
 	fmt.Fprintf(&b, "  Actions : Ignore=%d, Fantasy=%d, Probe=%d, Initiate=%d, Withdraw=%d\n",
 		t.ActionCounts[ActionIgnore],
 		t.ActionCounts[ActionFantasy],
@@ -66,8 +79,10 @@ func (t *Telemetry) FormatReport() string {
 		t.ActionCounts[ActionInitiate],
 		t.ActionCounts[ActionWithdraw],
 	)
-	fmt.Fprintf(&b, "  Funnel  : HighUFan(>0.4)=%d -> Probe=%d -> Initiate=%d (Accepted=%d, Rejected=%d)\n",
-		t.HighFantasySteps, t.ProbeSteps, t.InitiateSteps, t.FeedbackAccepted, t.FeedbackRejected,
+	fmt.Fprintf(&b, "  Funnel  : HighUFan(>0.4)=%d -> Probe=%d (Acc=%d, Rej=%d) -> Initiate=%d (Acc=%d, Rej=%d)\n",
+		t.HighFantasySteps,
+		t.ProbeSteps, t.ProbeAccepted, t.ProbeRejected,
+		t.InitiateSteps, t.InitiateAccepted, t.InitiateRejected,
 	)
 	fmt.Fprintf(&b, "  Blocks  : HighRisk=%d, LowConsent=%d, Refractory=%d, AlphaGap=%d, Cooldown=%d\n",
 		t.BlockCounts[BlockHighRisk],

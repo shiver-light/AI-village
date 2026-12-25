@@ -57,13 +57,13 @@ func BuiltinPresets() []Preset {
 		},
 		{
 			Name:        "SMCognitiveOffload",
-			Description: "SM 认知卸载型：高 Gamma 同步泄漏率，痛苦/风险刺激无需等待脱钩即可直接转化",
+			Description: "SM 认知卸载型：高 SIS1 平时受表现焦虑抑制，存在 OffloadCue 时明显释放行为",
 			Traits: Traits{
-				SES:      0.68,
-				SIS1:     0.20,
-				SIS2:     0.20,
+				SES:      0.72,
+				SIS1:     0.85,
+				SIS2:     0.25,
 				Wet:      0.85,
-				Gamma:    0.85,
+				Gamma:    0.80,
 				AlphaGap: 0.10,
 				LambdaP:  0.14,
 				LambdaC:  0.50,

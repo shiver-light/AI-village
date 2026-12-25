@@ -75,7 +75,11 @@ func (e *Engine) Step(sig ContextSignal) ActionResult {
 	sexCue := clamp(sig.SexCue, 0, 1)
 	uFan := sexCue*e.Traits.SES + e.Traits.Wet*aFree
 	risk := 1.0 - clamp(sig.Privacy, 0, 1)
-	uAct := uFan*(1.0-e.Traits.AlphaGap) - (e.Traits.SIS2 * risk)
+	offload := clamp(sig.OffloadCue, 0, 1)
+	perfAnx := clamp(sig.PerfAnxiety, 0, 1)
+	// 安全卸载信号 OffloadCue 可降低表现焦虑 SIS1 的有效抑制
+	effectiveSIS1 := e.Traits.SIS1 * (1.0 - 0.8*offload)
+	uAct := uFan*(1.0-e.Traits.AlphaGap) - (e.Traits.SIS2*risk + effectiveSIS1*perfAnx)
 	actionThreshold := 0.4 * e.State.ECtrl
 
 	metrics := StepMetrics{
@@ -91,8 +95,11 @@ func (e *Engine) Step(sig ContextSignal) ActionResult {
 		utility float64
 	}
 	candidates := make([]candidate, 0, 5)
-	candidates = append(candidates, candidate{action: ActionIgnore, utility: 0.25})
-	candidates = append(candidates, candidate{action: ActionFantasy, utility: uFan})
+	candidates = append(candidates, candidate{action: ActionIgnore, utility: 0.38})
+	// 仅当幻想效用 > 0.30 时才允许 Fantasy 参与竞争，避免低刺激下过度停留在幻想
+	if uFan > 0.30 {
+		candidates = append(candidates, candidate{action: ActionFantasy, utility: uFan})
+	}
 
 	if e.State.Cooldown > 0 {
 		// 被拒冷却期内激活退缩倾向，表现焦虑越高越倾向退缩

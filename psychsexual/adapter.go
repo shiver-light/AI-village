@@ -34,7 +34,7 @@ func (r *Runner) RunSteps(steps int) {
 			if accepted, hasFeedback := r.Handler.HandleAction(s, res); hasFeedback {
 				r.Engine.ApplyFeedback(accepted)
 				if r.Telemetry != nil {
-					r.Telemetry.RecordFeedback(accepted)
+					r.Telemetry.RecordActionFeedback(res.Action, accepted)
 				}
 			}
 		}

@@ -1,0 +1,9 @@
+GroupID,GroupName,Days,KnownPairs,AvgAffection,AvgTrust,AvgLoneliness,AvgWorkHours
+A00,FullSystem,30,45,30.38,18.72,0.1082,195.10
+A01,BasicOnly,30,45,31.35,18.04,0.0914,194.18
+A02,WithoutPersonalityDifferences,30,45,9.27,7.12,0.1579,154.42
+A05,WithoutExperienceLearning,30,45,30.38,18.72,0.1082,195.10
+A06,WithoutCognitiveBias,30,45,30.38,18.72,0.1082,195.10
+A08,WithoutAttractionInfluence,30,45,30.38,18.72,0.1082,195.10
+A10,WithoutRelationshipMaintenance,30,45,30.38,18.72,0.1082,195.10
+A11,WithoutRumorTransmission,30,45,30.38,18.72,0.1082,195.10

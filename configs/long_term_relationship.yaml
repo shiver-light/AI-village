@@ -1,0 +1,43 @@
+enabled: true
+
+modules:
+  passion_dynamics: true
+  companionate_love: true
+  relationship_habituation: true
+  relationship_boredom: true
+  shared_growth: true
+  ideal_self_support: true
+  relationship_maintenance: true
+  partner_responsiveness: true
+  positive_event_sharing: true
+  shared_routines: true
+  relationship_effort: true
+  stress_transfer: true
+  dyadic_coping: true
+  relationship_satisfaction: true
+  relationship_phase_analysis: true
+  shared_milestones: true
+  relationship_identity: true
+
+passion:
+  recovery_rate_per_day: 0.12
+  habituation_rate_per_interaction: 0.04
+  novelty_recovery_per_new_activity: 0.18
+  stress_dampening_weight: 0.25
+
+satisfaction:
+  tau_daily_hours: 24.0
+  tau_weekly_hours: 168.0
+  tau_long_term_hours: 720.0
+
+maintenance:
+  effort_fatigue_per_interaction: 0.03
+  fatigue_recovery_per_day: 0.08
+
+phase_analysis:
+  hysteresis_margin: 0.08
+  min_phase_days: 3
+
+performance:
+  max_trajectory_points: 60
+  max_milestones: 32

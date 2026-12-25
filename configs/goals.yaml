@@ -1,0 +1,97 @@
+enabled: true
+goal_utility_weight: 0.65
+max_active_projects: 2
+reevaluate_interval_seconds: 300
+retry_blocked_after_seconds: 3600
+
+templates:
+  - id: tpl_env_doc
+    category: document_environment
+    semantics: achievement
+    title: 环境记录项目
+    description: 在不同地点进行实地观察、收集素材并整理成记录集合
+    supported_interests: ["摄影", "电影", "纪实", "山林", "光影", "户外", "徒步"]
+    supported_professions: ["摄影师", "纪录片剪辑师", "记者", "观察员"]
+    artifact_type: photograph_record
+    required_distinct_locations: 3
+    milestones:
+      - id: ms_observe
+        title: 多点实地观察与收集
+        required_tasks: 3
+      - id: ms_organize
+        title: 整理与完成记录集
+        required_tasks: 2
+
+  - id: tpl_writing
+    category: create_written_work
+    semantics: achievement
+    title: 个人写作项目
+    description: 收集阅读与观察素材，完成初稿撰写、检查与修订
+    supported_interests: ["文学", "写作", "阅读", "诗歌", "电影"]
+    supported_professions: ["图书编辑", "作家", "记者"]
+    artifact_type: written_draft
+    required_distinct_locations: 2
+    milestones:
+      - id: ms_research
+        title: 素材阅读与积累
+        required_tasks: 2
+      - id: ms_draft
+        title: 初稿撰写与持续写作
+        required_tasks: 2
+      - id: ms_revise
+        title: 审阅与修订定稿
+        required_tasks: 2
+
+  - id: tpl_design
+    category: design_project
+    semantics: achievement
+    title: 个人设计方案项目
+    description: 观察实际环境、记录需求、绘制草案并反复修订方案（当前世界不含建造执行）
+    supported_interests: ["建筑", "绘画", "编程", "园艺", "设计", "咖啡"]
+    supported_professions: ["建筑设计师", "产品设计师", "软件工程师", "插画师", "园艺师", "活动策划"]
+    artifact_type: design_draft
+    required_distinct_locations: 2
+    milestones:
+      - id: ms_survey
+        title: 环境调研与需求记录
+        required_tasks: 2
+      - id: ms_design
+        title: 方案起草与完善
+        required_tasks: 2
+      - id: ms_review
+        title: 检查与修改定稿
+        required_tasks: 2
+
+  - id: tpl_explore
+    category: explore_location
+    semantics: exploration
+    title: 区域探索项目
+    description: 前往未充分探索的区域观察并记录新发现，重复地点不重复计分
+    supported_interests: ["攀岩", "徒步", "骑行", "旅行", "探索"]
+    supported_professions: ["户外教练", "猎人", "探险者"]
+    artifact_type: observation_note
+    required_distinct_locations: 4
+    milestones:
+      - id: ms_explore
+        title: 探索未访区域
+        required_tasks: 4
+      - id: ms_summarize
+        title: 整理探索记录
+        required_tasks: 1
+
+  - id: tpl_learning
+    category: learn_topic
+    semantics: development
+    title: 主题学习与实践项目
+    description: 前往资料场所阅读、记录笔记并开展实践与复盘
+    supported_interests: ["编程", "桌游", "舞蹈", "阅读", "药草", "工艺"]
+    supported_professions: ["软件工程师", "学者", "医师", "木匠"]
+    artifact_type: research_note
+    required_distinct_locations: 2
+    milestones:
+      - id: ms_study
+        title: 资料阅读与笔记
+        required_tasks: 2
+      - id: ms_practice
+        title: 实践练习与复盘
+        required_tasks: 2

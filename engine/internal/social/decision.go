@@ -107,6 +107,10 @@ func (p *RuleBasedSocialDecisionProvider) Decide(_ context.Context, in SocialDec
 		if !c.IsVisible && c.Relation.FirstMetAt == 0 {
 			continue
 		}
+		// Avoid repeatedly walking to a home/workplace where the target was just not found
+		if !c.IsVisible && in.Memories != nil && in.Memories.HasRecentType(in.ObserverID, c.ID, "search_miss", in.WorldTime, 1800) {
+			continue
+		}
 
 		dist := 14.0
 		knownLoc := ""
@@ -125,7 +129,10 @@ func (p *RuleBasedSocialDecisionProvider) Decide(_ context.Context, in SocialDec
 			}
 		}
 
-		shared := countShared(in.ObserverLikes, c.Likes)
+		shared := 0
+		if c.Relation.FirstMetAt > 0 || c.Relation.Familiarity >= 5.0 {
+			shared = countShared(in.ObserverLikes, c.Likes)
+		}
 		affScore := c.Relation.Affection / 100.0 * 0.45
 		trustScore := c.Relation.Trust / 100.0 * 0.25
 		attrScore := c.Relation.Attraction / 100.0 * 0.35

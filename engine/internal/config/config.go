@@ -504,7 +504,129 @@ type Bundle struct {
 	RelStructures RelStructuresConfig
 	PostIntimacy  PostIntimacyConfig
 	SocialInfo    SocialInfoConfig
+	LongTerm      LongTermConfig
+	Conflict      ConflictConfig
+	Goals         GoalsConfig
+	Tasks         TasksConfig
 	Map           MapConfig
+}
+
+type GoalMilestoneTemplate struct {
+	ID            string `yaml:"id"`
+	Title         string `yaml:"title"`
+	RequiredTasks int    `yaml:"required_tasks"`
+}
+
+type GoalTemplateConfig struct {
+	ID                        string                  `yaml:"id"`
+	Category                  string                  `yaml:"category"`
+	Semantics                 string                  `yaml:"semantics"`
+	Title                     string                  `yaml:"title"`
+	Description               string                  `yaml:"description"`
+	SupportedInterests        []string                `yaml:"supported_interests"`
+	SupportedProfessions      []string                `yaml:"supported_professions"`
+	ArtifactType              string                  `yaml:"artifact_type"`
+	RequiredDistinctLocations int                     `yaml:"required_distinct_locations"`
+	Milestones                []GoalMilestoneTemplate `yaml:"milestones"`
+}
+
+type GoalsConfig struct {
+	Enabled                   bool                   `yaml:"enabled"`
+	GoalUtilityWeight         float64                `yaml:"goal_utility_weight"`
+	MaxActiveProjects         int                    `yaml:"max_active_projects"`
+	ReevaluateIntervalSeconds int64                  `yaml:"reevaluate_interval_seconds"`
+	RetryBlockedAfterSeconds  int64                  `yaml:"retry_blocked_after_seconds"`
+	Templates                 []GoalTemplateConfig   `yaml:"templates"`
+}
+
+type TaskTemplateConfig struct {
+	ID           string `yaml:"id"`
+	Action       string `yaml:"action"`
+	DurationSec  int64  `yaml:"duration_sec"`
+	EvidenceType string `yaml:"evidence_type"`
+}
+
+type TasksConfig struct {
+	TaskTemplates []TaskTemplateConfig `yaml:"task_templates"`
+}
+
+type ConflictConfig struct {
+	Enabled bool `yaml:"enabled"`
+	Modules struct {
+		ConflictTriggers        bool `yaml:"conflict_triggers"`
+		ConflictAppraisal       bool `yaml:"conflict_appraisal"`
+		ConflictAttribution     bool `yaml:"conflict_attribution"`
+		NegativeSentiment       bool `yaml:"negative_sentiment"`
+		EmotionalFlooding       bool `yaml:"emotional_flooding"`
+		ConflictHandling        bool `yaml:"conflict_handling"`
+		DemandWithdraw          bool `yaml:"demand_withdraw"`
+		GrievanceMemory         bool `yaml:"grievance_memory"`
+		Resentment              bool `yaml:"resentment"`
+		CommunicationWithdrawal bool `yaml:"communication_withdrawal"`
+		ConflictRepair          bool `yaml:"conflict_repair"`
+		Apology                 bool `yaml:"apology"`
+		Forgiveness             bool `yaml:"forgiveness"`
+		TrustRecovery           bool `yaml:"trust_recovery"`
+		RelationshipResilience  bool `yaml:"relationship_resilience"`
+	} `yaml:"modules"`
+	Dynamics struct {
+		ConflictMergeWindowHours            float64 `yaml:"conflict_merge_window_hours"`
+		FloodingDecayPerHour                float64 `yaml:"flooding_decay_per_hour"`
+		AngerDecayPerHour                   float64 `yaml:"anger_decay_per_hour"`
+		ResentmentDecayPerDay               float64 `yaml:"resentment_decay_per_day"`
+		RepairCooldownHours                 float64 `yaml:"repair_cooldown_hours"`
+		HostileAttributionWeight            float64 `yaml:"hostile_attribution_weight"`
+		NegativeSentimentWeight             float64 `yaml:"negative_sentiment_weight"`
+		TrustRecoveryPerFulfilledCommitment float64 `yaml:"trust_recovery_per_fulfilled_commitment"`
+		MaxGrievancesPerPair                int     `yaml:"max_grievances_per_pair"`
+		MaxEpisodesRetained                 int     `yaml:"max_episodes_retained"`
+	} `yaml:"dynamics"`
+}
+
+type LongTermConfig struct {
+	Enabled bool `yaml:"enabled"`
+	Modules struct {
+		PassionDynamics           bool `yaml:"passion_dynamics"`
+		CompanionateLove          bool `yaml:"companionate_love"`
+		RelationshipHabituation   bool `yaml:"relationship_habituation"`
+		RelationshipBoredom       bool `yaml:"relationship_boredom"`
+		SharedGrowth              bool `yaml:"shared_growth"`
+		IdealSelfSupport          bool `yaml:"ideal_self_support"`
+		RelationshipMaintenance   bool `yaml:"relationship_maintenance"`
+		PartnerResponsiveness     bool `yaml:"partner_responsiveness"`
+		PositiveEventSharing      bool `yaml:"positive_event_sharing"`
+		SharedRoutines            bool `yaml:"shared_routines"`
+		RelationshipEffort        bool `yaml:"relationship_effort"`
+		StressTransfer            bool `yaml:"stress_transfer"`
+		DyadicCoping              bool `yaml:"dyadic_coping"`
+		RelationshipSatisfaction  bool `yaml:"relationship_satisfaction"`
+		RelationshipPhaseAnalysis bool `yaml:"relationship_phase_analysis"`
+		SharedMilestones          bool `yaml:"shared_milestones"`
+		RelationshipIdentity      bool `yaml:"relationship_identity"`
+	} `yaml:"modules"`
+	Passion struct {
+		RecoveryRatePerDay            float64 `yaml:"recovery_rate_per_day"`
+		HabituationRatePerInteraction float64 `yaml:"habituation_rate_per_interaction"`
+		NoveltyRecoveryPerNewActivity float64 `yaml:"novelty_recovery_per_new_activity"`
+		StressDampeningWeight         float64 `yaml:"stress_dampening_weight"`
+	} `yaml:"passion"`
+	Satisfaction struct {
+		TauDailyHours    float64 `yaml:"tau_daily_hours"`
+		TauWeeklyHours   float64 `yaml:"tau_weekly_hours"`
+		TauLongTermHours float64 `yaml:"tau_long_term_hours"`
+	} `yaml:"satisfaction"`
+	Maintenance struct {
+		EffortFatiguePerInteraction float64 `yaml:"effort_fatigue_per_interaction"`
+		FatigueRecoveryPerDay       float64 `yaml:"fatigue_recovery_per_day"`
+	} `yaml:"maintenance"`
+	PhaseAnalysis struct {
+		HysteresisMargin float64 `yaml:"hysteresis_margin"`
+		MinPhaseDays     int     `yaml:"min_phase_days"`
+	} `yaml:"phase_analysis"`
+	Performance struct {
+		MaxTrajectoryPoints int `yaml:"max_trajectory_points"`
+		MaxMilestones       int `yaml:"max_milestones"`
+	} `yaml:"performance"`
 }
 
 type SocialInfoConfig struct {
@@ -936,6 +1058,18 @@ func LoadAll(rootDir string) (*Bundle, error) {
 	}
 	if err := loadYAML(filepath.Join(rootDir, "configs", "social_info.yaml"), &b.SocialInfo); err != nil {
 		return nil, fmt.Errorf("load social_info.yaml: %w", err)
+	}
+	if err := loadYAML(filepath.Join(rootDir, "configs", "long_term_relationship.yaml"), &b.LongTerm); err != nil {
+		return nil, fmt.Errorf("load long_term_relationship.yaml: %w", err)
+	}
+	if err := loadYAML(filepath.Join(rootDir, "configs", "conflict.yaml"), &b.Conflict); err != nil {
+		return nil, fmt.Errorf("load conflict.yaml: %w", err)
+	}
+	if err := loadYAML(filepath.Join(rootDir, "configs", "goals.yaml"), &b.Goals); err != nil {
+		return nil, fmt.Errorf("load goals.yaml: %w", err)
+	}
+	if err := loadYAML(filepath.Join(rootDir, "configs", "tasks.yaml"), &b.Tasks); err != nil {
+		return nil, fmt.Errorf("load tasks.yaml: %w", err)
 	}
 
 	mapPath := b.World.Map.File

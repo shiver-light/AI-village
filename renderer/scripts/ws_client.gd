@@ -33,6 +33,8 @@ func _ready() -> void:
 
 func _connect_ws() -> void:
 	_ws = WebSocketPeer.new()
+	_ws.inbound_buffer_size = 4 * 1024 * 1024
+	_ws.outbound_buffer_size = 1024 * 1024
 	var err := _ws.connect_to_url(ws_url)
 	if err != OK:
 		connection_state = "Retrying"

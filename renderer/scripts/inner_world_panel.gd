@@ -40,7 +40,7 @@ func _build_ui() -> void:
 	_tab_bar.add_theme_constant_override("separation", 6)
 	vbox.add_child(_tab_bar)
 
-	var tabs := ["当下", "自我画像", "镜中自我", "心理冲突", "心理轨迹", "行为背后", "基础驱力", "性心理", "身份偏好", "人际吸引", "四层认知", "经历成长", "关系认知", "追求决策", "亲密心理", "自主与同意", "关系形式", "多元网络", "亲密后效", "信息与秘密"]
+	var tabs := ["当下", "自我画像", "镜中自我", "心理冲突", "心理轨迹", "行为背后", "基础驱力", "性心理", "身份偏好", "人际吸引", "四层认知", "经历成长", "关系认知", "追求决策", "亲密心理", "自主与同意", "关系形式", "多元网络", "亲密后效", "信息与秘密", "长期关系", "冲突修复", "心理观察", "个人目标"]
 	for i in range(tabs.size()):
 		var btn := Button.new()
 		btn.text = tabs[i]
@@ -79,8 +79,12 @@ var _autonomy_data: Dictionary = {}
 var _network_data: Dictionary = {}
 var _post_intimacy_data: Dictionary = {}
 var _knowledge_data: Dictionary = {}
+var _longterm_data: Dictionary = {}
+var _conflict_data: Dictionary = {}
+var _mind_data: Dictionary = {}
+var _goals_data: Dictionary = {}
 
-func show_for_agent(agent_id: String, agent_name: String, data: Dictionary, attr_data: Array = [], meta_data: Dictionary = {}, dev_data: Dictionary = {}, relcog_data: Dictionary = {}, courtship_data: Dictionary = {}, intimacy_data: Dictionary = {}, autonomy_data: Dictionary = {}, network_data: Dictionary = {}, post_intimacy_data: Dictionary = {}, knowledge_data: Dictionary = {}) -> void:
+func show_for_agent(agent_id: String, agent_name: String, data: Dictionary, attr_data: Array = [], meta_data: Dictionary = {}, dev_data: Dictionary = {}, relcog_data: Dictionary = {}, courtship_data: Dictionary = {}, intimacy_data: Dictionary = {}, autonomy_data: Dictionary = {}, network_data: Dictionary = {}, post_intimacy_data: Dictionary = {}, knowledge_data: Dictionary = {}, longterm_data: Dictionary = {}, conflict_data: Dictionary = {}, mind_data: Dictionary = {}, goals_data: Dictionary = {}) -> void:
 	_agent_id = agent_id
 	_agent_name = agent_name
 	_psych_data = data
@@ -94,7 +98,11 @@ func show_for_agent(agent_id: String, agent_name: String, data: Dictionary, attr
 	_network_data = network_data
 	_post_intimacy_data = post_intimacy_data
 	_knowledge_data = knowledge_data
-	_title_lbl.text = "%s · 内心世界 (Phase 3.5A-C3F)" % agent_name
+	_longterm_data = longterm_data
+	_conflict_data = conflict_data
+	_mind_data = mind_data
+	_goals_data = goals_data
+	_title_lbl.text = "%s · 内心世界 & 个人目标 (Phase 3.6A)" % agent_name
 	visible = true
 	_render_tab()
 
@@ -183,6 +191,26 @@ func _render_tab() -> void:
 							float(re.get("value", 0))*100, float(re.get("confidence", 0))*100
 						])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -214,6 +242,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -244,6 +292,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -275,6 +343,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -298,6 +386,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -329,6 +437,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -359,6 +487,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -390,6 +538,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -408,6 +576,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -439,6 +627,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -469,6 +677,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -500,6 +728,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -523,6 +771,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -554,6 +822,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -584,6 +872,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -615,6 +923,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		15: # 自主与同意 (Autonomy, Willingness, Boundaries & Mutual Consent)
@@ -649,6 +977,26 @@ func _render_tab() -> void:
 						str(c.get("current_status", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -680,6 +1028,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -710,6 +1078,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -741,6 +1129,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -764,6 +1172,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -795,6 +1223,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -825,6 +1273,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -856,6 +1324,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -874,6 +1362,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -905,6 +1413,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -935,6 +1463,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -966,6 +1514,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -989,6 +1557,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1020,6 +1608,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -1050,6 +1658,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1081,6 +1709,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		11: # 经历成长 (5-Layer Preferences, Self-Discovery, Habits, Life Milestones & Narrative)
@@ -1110,6 +1758,26 @@ func _render_tab() -> void:
 					for nline in nar:
 						lines.append("  • " + str(nline))
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1141,6 +1809,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -1171,6 +1859,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1202,6 +1910,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -1225,6 +1953,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1256,6 +2004,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -1286,6 +2054,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1317,6 +2105,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -1335,6 +2143,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1366,6 +2194,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -1396,6 +2244,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1427,6 +2295,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -1450,6 +2338,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1481,6 +2389,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -1511,6 +2439,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1542,6 +2490,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		15: # 自主与同意 (Autonomy, Willingness, Boundaries & Mutual Consent)
@@ -1576,6 +2544,26 @@ func _render_tab() -> void:
 						str(c.get("current_status", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1607,6 +2595,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -1637,6 +2645,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1668,6 +2696,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -1691,6 +2739,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1722,6 +2790,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -1752,6 +2840,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1783,6 +2891,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -1801,6 +2929,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1832,6 +2980,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -1862,6 +3030,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1893,6 +3081,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -1916,6 +3124,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -1947,6 +3175,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -1977,6 +3225,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2008,6 +3276,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		12: # 关系认知 (Bidirectional Perception, Meta-Perception, Discrepancy, Agreements & Boundaries)
@@ -2041,6 +3329,26 @@ func _render_tab() -> void:
 					for bd in bounds:
 						lines.append("  • 对 %s: %s (%s, 强度%.0f%%)" % [str(bd.get("target_id", "")), str(bd.get("boundary_type", "")), str(bd.get("visibility", "")), float(bd.get("severity", 0.0)) * 100.0])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2072,6 +3380,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -2102,6 +3430,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2133,6 +3481,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -2156,6 +3524,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2187,6 +3575,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -2217,6 +3625,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2248,6 +3676,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -2266,6 +3714,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2297,6 +3765,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -2327,6 +3815,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2358,6 +3866,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -2381,6 +3909,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2412,6 +3960,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -2442,6 +4010,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2473,6 +4061,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		15: # 自主与同意 (Autonomy, Willingness, Boundaries & Mutual Consent)
@@ -2507,6 +4115,26 @@ func _render_tab() -> void:
 						str(c.get("current_status", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2538,6 +4166,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -2568,6 +4216,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2599,6 +4267,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -2622,6 +4310,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2653,6 +4361,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -2683,6 +4411,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2714,6 +4462,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -2732,6 +4500,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2763,6 +4551,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -2793,6 +4601,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2824,6 +4652,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -2847,6 +4695,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2878,6 +4746,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -2908,6 +4796,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -2939,6 +4847,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		13: # 追求决策 (Courtship & Romantic Decision Inspector)
@@ -2969,6 +4897,26 @@ func _render_tab() -> void:
 					for inv in invs:
 						lines.append("  • [%s] %s (%s -> %s)" % [str(inv.get("status", "")), str(inv.get("activity", "")), str(inv.get("sender_id", "")), str(inv.get("proposed_location", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3000,6 +4948,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -3030,6 +4998,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3061,6 +5049,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -3084,6 +5092,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3115,6 +5143,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -3145,6 +5193,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3176,6 +5244,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -3194,6 +5282,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3225,6 +5333,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -3255,6 +5383,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3286,6 +5434,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -3309,6 +5477,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3340,6 +5528,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -3370,6 +5578,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3401,6 +5629,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		15: # 自主与同意 (Autonomy, Willingness, Boundaries & Mutual Consent)
@@ -3435,6 +5683,26 @@ func _render_tab() -> void:
 						str(c.get("current_status", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3466,6 +5734,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -3496,6 +5784,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3527,6 +5835,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -3550,6 +5878,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3581,6 +5929,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -3611,6 +5979,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3642,6 +6030,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -3660,6 +6068,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3691,6 +6119,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -3721,6 +6169,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3752,6 +6220,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -3775,6 +6263,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3806,6 +6314,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -3836,6 +6364,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3867,6 +6415,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		14: # 亲密心理 (Intimacy Psychology, Emotional Coupling, Dual Control & Attachment)
@@ -3890,6 +6458,26 @@ func _render_tab() -> void:
 						str(cf.get("current_mode", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3921,6 +6509,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -3951,6 +6559,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -3982,6 +6610,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -4005,6 +6653,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4036,6 +6704,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -4066,6 +6754,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4097,6 +6805,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -4115,6 +6843,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4146,6 +6894,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -4176,6 +6944,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4207,6 +6995,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -4230,6 +7038,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4261,6 +7089,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -4291,6 +7139,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4322,6 +7190,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		15: # 自主与同意 (Autonomy, Willingness, Boundaries & Mutual Consent)
@@ -4356,6 +7244,26 @@ func _render_tab() -> void:
 						str(c.get("current_status", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4387,6 +7295,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -4417,6 +7345,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4448,6 +7396,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -4471,6 +7439,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4502,6 +7490,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -4532,6 +7540,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4563,6 +7591,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -4581,6 +7629,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4612,6 +7680,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -4642,6 +7730,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4673,6 +7781,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -4696,6 +7824,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4727,6 +7875,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -4757,6 +7925,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4788,6 +7976,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		3: # 心理冲突
@@ -4817,6 +8025,26 @@ func _render_tab() -> void:
 						str(tr.get("summary", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4848,6 +8076,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -4878,6 +8126,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4909,6 +8177,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -4932,6 +8220,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -4963,6 +8271,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -4993,6 +8321,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5024,6 +8372,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -5042,6 +8410,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5073,6 +8461,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -5103,6 +8511,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5134,6 +8562,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -5157,6 +8605,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5188,6 +8656,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -5218,6 +8706,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5249,6 +8757,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		15: # 自主与同意 (Autonomy, Willingness, Boundaries & Mutual Consent)
@@ -5283,6 +8811,26 @@ func _render_tab() -> void:
 						str(c.get("current_status", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5314,6 +8862,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -5344,6 +8912,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5375,6 +8963,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -5398,6 +9006,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5429,6 +9057,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -5459,6 +9107,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5490,6 +9158,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -5508,6 +9196,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5539,6 +9247,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -5569,6 +9297,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5600,6 +9348,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -5623,6 +9391,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5654,6 +9442,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -5684,6 +9492,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5715,6 +9543,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		11: # 经历成长 (5-Layer Preferences, Self-Discovery, Habits, Life Milestones & Narrative)
@@ -5744,6 +9592,26 @@ func _render_tab() -> void:
 					for nline in nar:
 						lines.append("  • " + str(nline))
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5775,6 +9643,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -5805,6 +9693,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5836,6 +9744,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -5859,6 +9787,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5890,6 +9838,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -5920,6 +9888,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -5951,6 +9939,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -5969,6 +9977,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6000,6 +10028,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -6030,6 +10078,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6061,6 +10129,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -6084,6 +10172,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6115,6 +10223,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -6145,6 +10273,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6176,6 +10324,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		15: # 自主与同意 (Autonomy, Willingness, Boundaries & Mutual Consent)
@@ -6210,6 +10378,26 @@ func _render_tab() -> void:
 						str(c.get("current_status", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6241,6 +10429,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -6271,6 +10479,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6302,6 +10530,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -6325,6 +10573,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6356,6 +10624,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -6386,6 +10674,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6417,6 +10725,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -6435,6 +10763,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6466,6 +10814,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -6496,6 +10864,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6527,6 +10915,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -6550,6 +10958,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6581,6 +11009,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -6611,6 +11059,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6642,6 +11110,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		12: # 关系认知 (Bidirectional Perception, Meta-Perception, Discrepancy, Agreements & Boundaries)
@@ -6675,6 +11163,26 @@ func _render_tab() -> void:
 					for bd in bounds:
 						lines.append("  • 对 %s: %s (%s, 强度%.0f%%)" % [str(bd.get("target_id", "")), str(bd.get("boundary_type", "")), str(bd.get("visibility", "")), float(bd.get("severity", 0.0)) * 100.0])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6706,6 +11214,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -6736,6 +11264,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6767,6 +11315,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -6790,6 +11358,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6821,6 +11409,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -6851,6 +11459,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6882,6 +11510,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -6900,6 +11548,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6931,6 +11599,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -6961,6 +11649,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -6992,6 +11700,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -7015,6 +11743,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7046,6 +11794,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -7076,6 +11844,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7107,6 +11895,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		15: # 自主与同意 (Autonomy, Willingness, Boundaries & Mutual Consent)
@@ -7141,6 +11949,26 @@ func _render_tab() -> void:
 						str(c.get("current_status", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7172,6 +12000,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -7202,6 +12050,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7233,6 +12101,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -7256,6 +12144,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7287,6 +12195,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -7317,6 +12245,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7348,6 +12296,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -7366,6 +12334,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7397,6 +12385,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -7427,6 +12435,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7458,6 +12486,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -7481,6 +12529,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7512,6 +12580,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -7542,6 +12630,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7573,6 +12681,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		13: # 追求决策 (Courtship & Romantic Decision Inspector)
@@ -7603,6 +12731,26 @@ func _render_tab() -> void:
 					for inv in invs:
 						lines.append("  • [%s] %s (%s -> %s)" % [str(inv.get("status", "")), str(inv.get("activity", "")), str(inv.get("sender_id", "")), str(inv.get("proposed_location", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7634,6 +12782,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -7664,6 +12832,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7695,6 +12883,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -7718,6 +12926,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7749,6 +12977,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -7779,6 +13027,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7810,6 +13078,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -7828,6 +13116,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7859,6 +13167,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -7889,6 +13217,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7920,6 +13268,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -7943,6 +13311,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -7974,6 +13362,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -8004,6 +13412,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8035,6 +13463,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		15: # 自主与同意 (Autonomy, Willingness, Boundaries & Mutual Consent)
@@ -8069,6 +13517,26 @@ func _render_tab() -> void:
 						str(c.get("current_status", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8100,6 +13568,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -8130,6 +13618,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8161,6 +13669,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -8184,6 +13712,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8215,6 +13763,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -8245,6 +13813,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8276,6 +13864,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -8294,6 +13902,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8325,6 +13953,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -8355,6 +14003,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8386,6 +14054,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -8409,6 +14097,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8440,6 +14148,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -8470,6 +14198,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8501,6 +14249,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		14: # 亲密心理 (Intimacy Psychology, Emotional Coupling, Dual Control & Attachment)
@@ -8524,6 +14292,26 @@ func _render_tab() -> void:
 						str(cf.get("current_mode", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8555,6 +14343,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -8585,6 +14393,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8616,6 +14444,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -8639,6 +14487,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8670,6 +14538,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -8700,6 +14588,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8731,6 +14639,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -8749,6 +14677,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8780,6 +14728,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -8810,6 +14778,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8841,6 +14829,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -8864,6 +14872,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8895,6 +14923,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -8925,6 +14973,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -8956,6 +15024,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		15: # 自主与同意 (Autonomy, Willingness, Boundaries & Mutual Consent)
@@ -8990,6 +15078,26 @@ func _render_tab() -> void:
 						str(c.get("current_status", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -9021,6 +15129,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -9051,6 +15179,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -9082,6 +15230,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -9105,6 +15273,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -9136,6 +15324,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -9166,6 +15374,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -9197,6 +15425,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -9215,6 +15463,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -9246,6 +15514,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -9276,6 +15564,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -9307,6 +15615,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -9330,6 +15658,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -9361,6 +15709,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -9391,6 +15759,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -9422,6 +15810,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		5: # 行为背后
@@ -9542,6 +15950,26 @@ func _render_tab() -> void:
 						var sd: Dictionary = sds[tid]
 						lines.append("  • %s: [%s] 偏好解释=%s (代价%.0f%%)" % [tid, str(sd.get("state", "")), str(sd.get("preferred_interpretation", "")), float(sd.get("maintenance_cost", 0))*100])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -9573,6 +16001,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -9603,6 +16051,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -9634,6 +16102,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -9657,6 +16145,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -9688,6 +16196,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -9718,6 +16246,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -9749,6 +16297,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -9767,6 +16335,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -9798,6 +16386,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -9828,6 +16436,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -9859,6 +16487,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -9882,6 +16530,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -9913,6 +16581,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -9943,6 +16631,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -9974,6 +16682,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		15: # 自主与同意 (Autonomy, Willingness, Boundaries & Mutual Consent)
@@ -10008,6 +16736,26 @@ func _render_tab() -> void:
 						str(c.get("current_status", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10039,6 +16787,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -10069,6 +16837,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10100,6 +16888,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -10123,6 +16931,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10154,6 +16982,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -10184,6 +17032,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10215,6 +17083,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -10233,6 +17121,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10264,6 +17172,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -10294,6 +17222,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10325,6 +17273,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -10348,6 +17316,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10379,6 +17367,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -10409,6 +17417,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10440,6 +17468,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		11: # 经历成长 (5-Layer Preferences, Self-Discovery, Habits, Life Milestones & Narrative)
@@ -10469,6 +17517,26 @@ func _render_tab() -> void:
 					for nline in nar:
 						lines.append("  • " + str(nline))
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10500,6 +17568,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -10530,6 +17618,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10561,6 +17669,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -10584,6 +17712,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10615,6 +17763,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -10645,6 +17813,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10676,6 +17864,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -10694,6 +17902,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10725,6 +17953,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -10755,6 +18003,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10786,6 +18054,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -10809,6 +18097,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10840,6 +18148,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -10870,6 +18198,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10901,6 +18249,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		15: # 自主与同意 (Autonomy, Willingness, Boundaries & Mutual Consent)
@@ -10935,6 +18303,26 @@ func _render_tab() -> void:
 						str(c.get("current_status", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -10966,6 +18354,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -10996,6 +18404,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11027,6 +18455,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -11050,6 +18498,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11081,6 +18549,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -11111,6 +18599,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11142,6 +18650,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -11160,6 +18688,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11191,6 +18739,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -11221,6 +18789,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11252,6 +18840,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -11275,6 +18883,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11306,6 +18934,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -11336,6 +18984,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11367,6 +19035,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		12: # 关系认知 (Bidirectional Perception, Meta-Perception, Discrepancy, Agreements & Boundaries)
@@ -11400,6 +19088,26 @@ func _render_tab() -> void:
 					for bd in bounds:
 						lines.append("  • 对 %s: %s (%s, 强度%.0f%%)" % [str(bd.get("target_id", "")), str(bd.get("boundary_type", "")), str(bd.get("visibility", "")), float(bd.get("severity", 0.0)) * 100.0])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11431,6 +19139,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -11461,6 +19189,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11492,6 +19240,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -11515,6 +19283,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11546,6 +19334,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -11576,6 +19384,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11607,6 +19435,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -11625,6 +19473,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11656,6 +19524,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -11686,6 +19574,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11717,6 +19625,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -11740,6 +19668,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11771,6 +19719,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -11801,6 +19769,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11832,6 +19820,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		15: # 自主与同意 (Autonomy, Willingness, Boundaries & Mutual Consent)
@@ -11866,6 +19874,26 @@ func _render_tab() -> void:
 						str(c.get("current_status", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11897,6 +19925,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -11927,6 +19975,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -11958,6 +20026,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -11981,6 +20069,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12012,6 +20120,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -12042,6 +20170,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12073,6 +20221,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -12091,6 +20259,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12122,6 +20310,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -12152,6 +20360,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12183,6 +20411,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -12206,6 +20454,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12237,6 +20505,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -12267,6 +20555,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12298,6 +20606,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		13: # 追求决策 (Courtship & Romantic Decision Inspector)
@@ -12328,6 +20656,26 @@ func _render_tab() -> void:
 					for inv in invs:
 						lines.append("  • [%s] %s (%s -> %s)" % [str(inv.get("status", "")), str(inv.get("activity", "")), str(inv.get("sender_id", "")), str(inv.get("proposed_location", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12359,6 +20707,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -12389,6 +20757,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12420,6 +20808,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -12443,6 +20851,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12474,6 +20902,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -12504,6 +20952,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12535,6 +21003,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -12553,6 +21041,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12584,6 +21092,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -12614,6 +21142,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12645,6 +21193,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -12668,6 +21236,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12699,6 +21287,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -12729,6 +21337,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12760,6 +21388,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		15: # 自主与同意 (Autonomy, Willingness, Boundaries & Mutual Consent)
@@ -12794,6 +21442,26 @@ func _render_tab() -> void:
 						str(c.get("current_status", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12825,6 +21493,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -12855,6 +21543,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12886,6 +21594,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -12909,6 +21637,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -12940,6 +21688,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -12970,6 +21738,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13001,6 +21789,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -13019,6 +21827,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13050,6 +21878,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -13080,6 +21928,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13111,6 +21979,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -13134,6 +22022,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13165,6 +22073,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -13195,6 +22123,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13226,6 +22174,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		14: # 亲密心理 (Intimacy Psychology, Emotional Coupling, Dual Control & Attachment)
@@ -13249,6 +22217,26 @@ func _render_tab() -> void:
 						str(cf.get("current_mode", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13280,6 +22268,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -13310,6 +22318,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13341,6 +22369,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -13364,6 +22412,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13395,6 +22463,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -13425,6 +22513,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13456,6 +22564,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -13474,6 +22602,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13505,6 +22653,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -13535,6 +22703,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13566,6 +22754,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -13589,6 +22797,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13620,6 +22848,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -13650,6 +22898,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13681,6 +22949,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		15: # 自主与同意 (Autonomy, Willingness, Boundaries & Mutual Consent)
@@ -13715,6 +23003,26 @@ func _render_tab() -> void:
 						str(c.get("current_status", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13746,6 +23054,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -13776,6 +23104,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13807,6 +23155,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -13830,6 +23198,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13861,6 +23249,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -13891,6 +23299,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13922,6 +23350,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		16: # 关系形式 (Independent Relationship Structure, Forms & 4 Timelines)
@@ -13940,6 +23388,26 @@ func _render_tab() -> void:
 						status = str(ags[ags.size()-1].get("agreement_type", "")) + " (" + str(ags[ags.size()-1].get("status", "")) + ")"
 					lines.append("  • 与 %s: 共同协议=%s | 共享事件=%d" % [other_id, status, int(p.get("shared_events", []).size())])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -13971,6 +23439,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -14001,6 +23489,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -14032,6 +23540,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		17: # 多元网络 (Relationship Structure, Multi-Party Agreements & Resource Allocation)
@@ -14055,6 +23583,26 @@ func _render_tab() -> void:
 				for ag in ags:
 					lines.append("  • 协议 %s [%s v%s]: %s" % [str(ag.get("agreement_id", "")), str(ag.get("structure_type", "")), str(ag.get("version", 1)), str(ag.get("status", ""))])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -14086,6 +23634,26 @@ func _render_tab() -> void:
 						float(r.get("honesty", 0.5)),
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
+					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
 					])
 				_content.text = "\n".join(lines)
 		18: # 亲密后效 (Post-Intimacy Emotional Aftereffects, Longing & Reappraisal)
@@ -14116,6 +23684,26 @@ func _render_tab() -> void:
 						str(st.get("current_interpretation", ""))
 					])
 				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
 		19: # 信息与秘密 (Knowledge Base, Secrets, Social Identities & Reputation)
 			if _knowledge_data.is_empty():
 				_content.text = "暂无个体知识库、秘密与声誉数据。"
@@ -14148,4 +23736,153 @@ func _render_tab() -> void:
 						float(r.get("reliability", 0.5)),
 						float(r.get("kindness", 0.5))
 					])
+				_content.text = "\n".join(lines)
+		20: # 长期关系 (Passion, Companionate Love, Love Triangle, Fatigue & Phase)
+			var rels: Array = _longterm_data.get("relations", [])
+			if rels.is_empty():
+				_content.text = "暂无长期关系维护与激情演化数据。"
+			else:
+				var lines := PackedStringArray(["长期关系演化、爱情三角与维护统计："])
+				for r in rels:
+					var tri: Dictionary = r.get("triangle", {})
+					lines.append("  • 对 %s [%s / %s]: 激情%.2f | 陪伴%.2f | 满意度%.2f | 无聊%.2f | 疲劳%.2f | 共同成长%.2f" % [
+						str(r.get("target_id", "")),
+						str(r.get("phase", "")),
+						str(tri.get("label", "")),
+						float(r.get("passion", 0.0)),
+						float(r.get("companionate_love", 0.0)),
+						float(r.get("long_term_satisfaction", 0.5)),
+						float(r.get("relationship_boredom", 0.0)),
+						float(r.get("relationship_fatigue", 0.0)),
+						float(r.get("shared_growth", 0.0))
+					])
+				_content.text = "\n".join(lines)
+		21: # 冲突修复 (Conflict Episodes, Grievances, Withdrawals, Apologies & Commitments)
+			var eps: Array = _conflict_data.get("episodes", [])
+			var grvs: Array = _conflict_data.get("grievances", [])
+			var wds: Array = _conflict_data.get("withdrawals", [])
+			var aps: Array = _conflict_data.get("apologies", [])
+			var cms: Array = _conflict_data.get("commitments", [])
+			if eps.is_empty() and grvs.is_empty() and wds.is_empty():
+				_content.text = "暂无冲突、怨恨或修复记录。"
+			else:
+				var lines := PackedStringArray(["冲突事件、未解怨恨、退缩边界与道歉修复："])
+				for ep in eps:
+					lines.append("  • 冲突 [%s] (%s <-> %s) | 阶段:%s | 议题:%s | 表面和解:%s | 已解决:%s" % [
+						str(ep.get("trigger_type", "")),
+						str(ep.get("agent_a", "")),
+						str(ep.get("agent_b", "")),
+						str(ep.get("stage", "")),
+						str(ep.get("surface_issue", "")),
+						str(ep.get("surface_reconciliation", false)),
+						str(ep.get("resolved", false))
+					])
+				for g in grvs:
+					lines.append("  • 怨恨 (%s -> %s): 权重%.2f | 反刍%d次 | 复发%d次" % [
+						str(g.get("holder_id", "")),
+						str(g.get("target_id", "")),
+						float(g.get("current_weight", 0.0)),
+						int(g.get("rumination_count", 0)),
+						int(g.get("recurrence_count", 0))
+					])
+				for w in wds:
+					if bool(w.get("active", false)):
+						lines.append("  • 退缩 (%s -> %s): %s | 边界请求距离:%s" % [
+							str(w.get("withdrawer_id", "")),
+							str(w.get("target_id", "")),
+							str(w.get("reason", "")),
+							str(w.get("boundary_requested_distance", false))
+						])
+				for a in aps:
+					lines.append("  • 道歉 (%s -> %s): 感知真诚%.2f | 接受:%s | 有条件:%s | 拒绝:%s" % [
+						str(a.get("sender_id", "")),
+						str(a.get("receiver_id", "")),
+						float(a.get("perceived_sincerity", 0.0)),
+						str(a.get("accepted", false)),
+						str(a.get("conditional", false)),
+						str(a.get("rejected", false))
+					])
+				for c in cms:
+					lines.append("  • 修复承诺 (%s -> %s): %s | 已兑现:%s | 违约:%s" % [
+						str(c.get("promiser_id", "")),
+						str(c.get("beneficiary_id", "")),
+						str(c.get("description", "")),
+						str(c.get("fulfilled", false)),
+						str(c.get("broken", false))
+					])
+				_content.text = "\n".join(lines)
+		22: # 心理观察 (Mind Inspector: Decision Breakdown, Known Relations & Causal Traces)
+			var bds: Array = _mind_data.get("decision_breakdown", [])
+			var krels: Array = _mind_data.get("known_relations", [])
+			var traces: Array = _mind_data.get("causal_traces", [])
+			if bds.is_empty() and krels.is_empty() and traces.is_empty():
+				_content.text = "暂无 Mind Inspector 决策分解与因果追踪数据。"
+			else:
+				var lines := PackedStringArray(["=== 为什么这么做 (最近一次 Utility AI 效用分解) ==="])
+				for b in bds:
+					var mark := "★" if bool(b.get("selected", false)) else " "
+					lines.append("  %s %s -> %s | 总分%.2f (需求%.2f 人格%.2f 情绪%.2f 心理%.2f 习惯%.2f 环境%.2f)" % [
+						mark,
+						str(b.get("action_type", "")),
+						str(b.get("target", "")),
+						float(b.get("final_utility", 0.0)),
+						float(b.get("need_contribution", 0.0)),
+						float(b.get("personality_contribution", 0.0)),
+						float(b.get("emotion_contribution", 0.0)),
+						float(b.get("psychology_contribution", 0.0)),
+						float(b.get("habit_contribution", 0.0)),
+						float(b.get("context_contribution", 0.0))
+					])
+				lines.append("\n=== 我知道什么 (受限观察视角已认识关系) ===")
+				for r in krels:
+					lines.append("  • %s: 好感%.1f | 信任%.1f | 熟悉%.1f" % [
+						str(r.get("target_id", "")),
+						float(r.get("affection", 0.0)),
+						float(r.get("trust", 0.0)),
+						float(r.get("familiarity", 0.0))
+					])
+				lines.append("\n=== 心理因果链 (最近记录) ===")
+				for tr in traces:
+					lines.append("  • [t=%s] 选择:%s (%s)" % [
+						str(tr.get("simulated_at", 0)),
+						str(tr.get("selected_action", "")),
+						str(tr.get("execution_result", ""))
+					])
+				_content.text = "\n".join(lines)
+		23: # 个人目标 (Phase 3.6A: Life Goals, Projects, Tasks, Artifacts & History)
+			var lgs: Array = _goals_data.get("life_goals", [])
+			var prjs: Array = _goals_data.get("projects", [])
+			var tsks: Array = _goals_data.get("tasks", [])
+			var arts: Array = _goals_data.get("artifacts", [])
+			var hist: Array = _goals_data.get("history", [])
+			if lgs.is_empty() and prjs.is_empty():
+				_content.text = "暂无个人目标与项目数据。"
+			else:
+				var lines := PackedStringArray(["=== 长期目标 ==="])
+				for lg in lgs:
+					lines.append("  • %s [%s] | 重要度%.2f | 投入%.2f | 进度%.0f%%" % [
+						str(lg.get("title", "")), str(lg.get("status", "")),
+						float(lg.get("base_importance", 0.0)), float(lg.get("commitment", 0.0)),
+						float(lg.get("progress", 0.0)) * 100.0
+					])
+				lines.append("\n=== 当前项目 ===" )
+				for pr in prjs:
+					lines.append("  • %s [%s] | %.0f%% | 受阻:%s" % [
+						str(pr.get("title", "")), str(pr.get("status", "")),
+						float(pr.get("progress", 0.0)) * 100.0, str(pr.get("blocked_reason", "无"))
+					])
+				lines.append("\n=== 任务清单 ===" )
+				for tk in tsks:
+					var st := str(tk.get("status", ""))
+					var mark := "✓" if st == "completed" else ("▶" if st == "executing" else "○")
+					lines.append("  %s %s -> %s [%s]" % [mark, str(tk.get("title", "")), str(tk.get("target_location_id", "")), st])
+				lines.append("\n=== 个人成果 ===" )
+				for ar in arts:
+					lines.append("  • %s (%s) [%s] | 工作%d次 修订%d次 质量%.2f" % [
+						str(ar.get("title", "")), str(ar.get("artifact_type", "")), str(ar.get("status", "")),
+						int(ar.get("work_sessions", 0)), int(ar.get("revision_count", 0)), float(ar.get("quality_score", 0.0))
+					])
+				lines.append("\n=== 目标历史 ===" )
+				for h in hist:
+					lines.append("  • [t=%s] %s: %s" % [str(h.get("world_time", 0)), str(h.get("event", "")), str(h.get("detail", ""))])
 				_content.text = "\n".join(lines)

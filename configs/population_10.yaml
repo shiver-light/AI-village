@@ -1,0 +1,340 @@
+characters:
+  - id: A001
+    name: 林澈
+    age: 28
+    occupation: 自由职业者
+    home: house_01
+    workplace: tea_house
+    schedule:
+      wake_hour: 7
+      sleep_hour: 23
+      work_start: 9
+      work_end: 17
+    personality:
+      openness: 0.82
+      conscientiousness: 0.54
+      extraversion: 0.58
+      agreeableness: 0.62
+      neuroticism: 0.24
+      empathy: 0.66
+      jealousy: 0.22
+      honesty: 0.78
+      ambition: 0.48
+      self_esteem: 0.74
+      curiosity: 0.76
+      independence: 0.80
+    likes: ["山林", "阅读", "深度交谈"]
+    dislikes: ["束缚", "形式主义"]
+    appearance:
+      clothing_color: "#5C7A6E"
+      hair_color: "#262825"
+      hair_style: "short_loose"
+      height: 1.02
+      accessory: "satchel"
+      walk_speed: 1.85
+
+  - id: A002
+    name: 许宁
+    age: 26
+    occupation: 医师
+    home: house_02
+    workplace: clinic
+    schedule:
+      wake_hour: 6
+      sleep_hour: 22
+      work_start: 8
+      work_end: 16
+    personality:
+      openness: 0.62
+      conscientiousness: 0.68
+      extraversion: 0.52
+      agreeableness: 0.80
+      neuroticism: 0.66
+      empathy: 0.85
+      jealousy: 0.48
+      honesty: 0.74
+      ambition: 0.42
+      self_esteem: 0.44
+      curiosity: 0.56
+      independence: 0.34
+    likes: ["草药", "倾听", "安静陪伴"]
+    dislikes: ["冷漠", "被误解"]
+    appearance:
+      clothing_color: "#7E948A"
+      hair_color: "#2D2724"
+      hair_style: "soft_bun"
+      height: 0.98
+      accessory: "herb_pouch"
+      walk_speed: 1.80
+
+  - id: A003
+    name: 周衡
+    age: 34
+    occupation: 木匠
+    home: house_03
+    workplace: carpenter_shop
+    schedule:
+      wake_hour: 6
+      sleep_hour: 22
+      work_start: 8
+      work_end: 17
+    personality:
+      openness: 0.34
+      conscientiousness: 0.86
+      extraversion: 0.44
+      agreeableness: 0.64
+      neuroticism: 0.38
+      empathy: 0.56
+      jealousy: 0.30
+      honesty: 0.84
+      ambition: 0.52
+      self_esteem: 0.66
+      curiosity: 0.36
+      independence: 0.62
+    likes: ["木工", "秩序", "晴日"]
+    dislikes: ["失约", "突如其来的变化"]
+    appearance:
+      clothing_color: "#7C6A55"
+      hair_color: "#242220"
+      hair_style: "short_neat"
+      height: 1.04
+      accessory: "tool_belt"
+      walk_speed: 1.82
+
+  - id: A004
+    name: 沈知夏
+    age: 25
+    occupation: 采药人
+    home: house_04
+    workplace: forest_north
+    schedule:
+      wake_hour: 7
+      sleep_hour: 23
+      work_start: 9
+      work_end: 17
+    personality:
+      openness: 0.80
+      conscientiousness: 0.40
+      extraversion: 0.68
+      agreeableness: 0.58
+      neuroticism: 0.42
+      empathy: 0.60
+      jealousy: 0.28
+      honesty: 0.68
+      ambition: 0.54
+      self_esteem: 0.64
+      curiosity: 0.86
+      independence: 0.70
+    likes: ["探险", "新鲜事物", "溪流"]
+    dislikes: ["单调重复", "久坐"]
+    appearance:
+      clothing_color: "#A27C5A"
+      hair_color: "#332924"
+      hair_style: "ponytail"
+      height: 0.99
+      accessory: "bamboo_basket"
+      walk_speed: 1.92
+
+  - id: A005
+    name: 陈默
+    age: 31
+    occupation: 书屋管理员
+    home: house_05
+    workplace: library
+    schedule:
+      wake_hour: 6
+      sleep_hour: 22
+      work_start: 8
+      work_end: 16
+    personality:
+      openness: 0.72
+      conscientiousness: 0.74
+      extraversion: 0.26
+      agreeableness: 0.56
+      neuroticism: 0.46
+      empathy: 0.64
+      jealousy: 0.24
+      honesty: 0.82
+      ambition: 0.38
+      self_esteem: 0.58
+      curiosity: 0.70
+      independence: 0.76
+    likes: ["独处", "旧书", "细雨"]
+    dislikes: ["被打探隐私", "喧嚣聚会"]
+    appearance:
+      clothing_color: "#525D6B"
+      hair_color: "#222428"
+      hair_style: "side_part"
+      height: 1.01
+      accessory: "glasses"
+      walk_speed: 1.76
+
+  - id: A006
+    name: 江晚
+    age: 29
+    occupation: 商人
+    home: house_06
+    workplace: market
+    schedule:
+      wake_hour: 6
+      sleep_hour: 22
+      work_start: 8
+      work_end: 17
+    personality:
+      openness: 0.64
+      conscientiousness: 0.72
+      extraversion: 0.62
+      agreeableness: 0.42
+      neuroticism: 0.36
+      empathy: 0.48
+      jealousy: 0.40
+      honesty: 0.70
+      ambition: 0.78
+      self_esteem: 0.76
+      curiosity: 0.60
+      independence: 0.82
+    likes: ["公平交易", "独立决策", "挑战"]
+    dislikes: ["越界试探", "低效妥协"]
+    appearance:
+      clothing_color: "#8B5A5A"
+      hair_color: "#252020"
+      hair_style: "high_bun"
+      height: 1.00
+      accessory: "ledger"
+      walk_speed: 1.88
+
+  - id: A007
+    name: 顾言
+    age: 24
+    occupation: 渔夫
+    home: house_07
+    workplace: riverside_rest
+    schedule:
+      wake_hour: 7
+      sleep_hour: 23
+      work_start: 9
+      work_end: 17
+    personality:
+      openness: 0.60
+      conscientiousness: 0.48
+      extraversion: 0.78
+      agreeableness: 0.72
+      neuroticism: 0.62
+      empathy: 0.70
+      jealousy: 0.52
+      honesty: 0.64
+      ambition: 0.56
+      self_esteem: 0.42
+      curiosity: 0.62
+      independence: 0.36
+    likes: ["热闹", "被认可", "河畔"]
+    dislikes: ["被忽视", "孤立"]
+    appearance:
+      clothing_color: "#6C8296"
+      hair_color: "#2A2B2E"
+      hair_style: "short_wavy"
+      height: 1.01
+      accessory: "scarf"
+      walk_speed: 1.86
+
+  - id: A008
+    name: 苏禾
+    age: 33
+    occupation: 农夫
+    home: house_08
+    workplace: farm_east_1
+    schedule:
+      wake_hour: 6
+      sleep_hour: 22
+      work_start: 8
+      work_end: 16
+    personality:
+      openness: 0.50
+      conscientiousness: 0.76
+      extraversion: 0.54
+      agreeableness: 0.84
+      neuroticism: 0.44
+      empathy: 0.78
+      jealousy: 0.26
+      honesty: 0.76
+      ambition: 0.36
+      self_esteem: 0.56
+      curiosity: 0.46
+      independence: 0.44
+    likes: ["协作", "茶点", "温和交谈"]
+    dislikes: ["正面冲突", "苛责"]
+    appearance:
+      clothing_color: "#899A72"
+      hair_color: "#2B2622"
+      hair_style: "braid"
+      height: 0.98
+      accessory: "straw_hat"
+      walk_speed: 1.80
+
+  - id: A009
+    name: 陆远
+    age: 37
+    occupation: 工匠
+    home: house_09
+    workplace: farm_east_2
+    schedule:
+      wake_hour: 6
+      sleep_hour: 22
+      work_start: 8
+      work_end: 17
+    personality:
+      openness: 0.48
+      conscientiousness: 0.80
+      extraversion: 0.40
+      agreeableness: 0.48
+      neuroticism: 0.34
+      empathy: 0.44
+      jealousy: 0.44
+      honesty: 0.72
+      ambition: 0.84
+      self_esteem: 0.72
+      curiosity: 0.50
+      independence: 0.68
+    likes: ["完成目标", "被尊重", "专研技艺"]
+    dislikes: ["情绪化", "无序"]
+    appearance:
+      clothing_color: "#4F555A"
+      hair_color: "#232527"
+      hair_style: "short_neat"
+      height: 1.05
+      accessory: "watch"
+      walk_speed: 1.84
+
+  - id: A010
+    name: 温岚
+    age: 30
+    occupation: 画师
+    home: house_10
+    workplace: square
+    schedule:
+      wake_hour: 7
+      sleep_hour: 23
+      work_start: 9
+      work_end: 17
+    personality:
+      openness: 0.84
+      conscientiousness: 0.58
+      extraversion: 0.46
+      agreeableness: 0.54
+      neuroticism: 0.40
+      empathy: 0.68
+      jealousy: 0.24
+      honesty: 0.86
+      ambition: 0.50
+      self_esteem: 0.70
+      curiosity: 0.74
+      independence: 0.84
+    likes: ["写生", "独立思考", "清晨微风"]
+    dislikes: ["盲从", "随大流"]
+    appearance:
+      clothing_color: "#8E7A94"
+      hair_color: "#28232A"
+      hair_style: "long_loose"
+      height: 0.99
+      accessory: "sketchbook"
+      walk_speed: 1.82

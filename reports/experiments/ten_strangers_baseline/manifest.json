@@ -1,0 +1,9 @@
+{
+  "days": 365,
+  "days_per_sec": 6.482828462282412,
+  "elapsed_sec": 56.302584917,
+  "heap_alloc_mb": 282.76890563964844,
+  "scenario": "ten_strangers_baseline",
+  "seed": 35104,
+  "step_seconds": 900
+}

@@ -464,6 +464,11 @@ func _on_snapshot(snap: Dictionary) -> void:
 			entities_layer.add_child(av)
 			agent_nodes[id] = av
 		agent_nodes[id].update_from_snapshot(ag)
+		var home_id := str(ag.get("home_id", ""))
+		var ag_name := str(ag.get("name", ""))
+		if home_id != "" and ag_name != "" and building_nodes.has(home_id):
+			building_nodes[home_id].building_data["name"] = ag_name + "宅"
+			building_nodes[home_id].queue_redraw()
 
 	var events: Array = snap.get("recent_events", [])
 	ui.set_events(events)
@@ -488,6 +493,11 @@ func _on_agents_sync(agents: Array, _wt: int) -> void:
 		var id := str(ag.get("id", ""))
 		if id != "" and agent_nodes.has(id):
 			agent_nodes[id].update_from_snapshot(ag)
+		var home_id := str(ag.get("home_id", ""))
+		var ag_name := str(ag.get("name", ""))
+		if home_id != "" and ag_name != "" and building_nodes.has(home_id):
+			building_nodes[home_id].building_data["name"] = ag_name + "宅"
+			building_nodes[home_id].queue_redraw()
 	if selected_agent_id != "" and agent_nodes.has(selected_agent_id):
 		ui.show_agent_inspector(agent_nodes[selected_agent_id].agent_data)
 

@@ -1,0 +1,240 @@
+characters:
+  - id: P01
+    name: 林澈
+    age: 28
+    occupation: 摄影师
+    home: house_01
+    workplace: square
+    schedule: { wake_hour: 7, sleep_hour: 23, work_start: 9, work_end: 17 }
+    personality:
+      openness: 0.80
+      conscientiousness: 0.80
+      extraversion: 0.60
+      agreeableness: 0.50
+      neuroticism: 0.70
+      empathy: 0.65
+      jealousy: 0.55
+      honesty: 0.80
+      ambition: 0.70
+      self_esteem: 0.55
+      curiosity: 0.85
+      independence: 0.65
+    likes: ["摄影", "徒步", "电影"]
+    dislikes: ["敷衍"]
+    appearance: { clothing_color: "#5C7A6E", hair_color: "#262825", hair_style: "soft_bun", height: 1.00, accessory: "camera", walk_speed: 1.85 }
+
+  - id: P02
+    name: 陈屿
+    age: 32
+    occupation: 软件工程师
+    home: house_02
+    workplace: library
+    schedule: { wake_hour: 7, sleep_hour: 23, work_start: 9, work_end: 18 }
+    personality:
+      openness: 0.70
+      conscientiousness: 0.80
+      extraversion: 0.40
+      agreeableness: 0.60
+      neuroticism: 0.30
+      empathy: 0.60
+      jealousy: 0.30
+      honesty: 0.90
+      ambition: 0.80
+      self_esteem: 0.70
+      curiosity: 0.75
+      independence: 0.90
+    likes: ["编程", "骑行", "咖啡"]
+    dislikes: ["打断"]
+    appearance: { clothing_color: "#4E6178", hair_color: "#202226", hair_style: "short", height: 1.04, accessory: "glasses", walk_speed: 1.80 }
+
+  - id: P03
+    name: 许夏
+    age: 26
+    occupation: 活动策划
+    home: house_03
+    workplace: tea_house
+    schedule: { wake_hour: 8, sleep_hour: 23, work_start: 10, work_end: 18 }
+    personality:
+      openness: 0.90
+      conscientiousness: 0.60
+      extraversion: 0.90
+      agreeableness: 0.80
+      neuroticism: 0.40
+      empathy: 0.80
+      jealousy: 0.45
+      honesty: 0.75
+      ambition: 0.75
+      self_esteem: 0.85
+      curiosity: 0.95
+      independence: 0.65
+    likes: ["舞蹈", "桌游", "徒步"]
+    dislikes: ["冷场"]
+    appearance: { clothing_color: "#B97C56", hair_color: "#2D2522", hair_style: "ponytail", height: 0.98, accessory: "scarf", walk_speed: 1.95 }
+
+  - id: P04
+    name: 陆舟
+    age: 30
+    occupation: 建筑设计师
+    home: house_04
+    workplace: carpenter_shop
+    schedule: { wake_hour: 7, sleep_hour: 23, work_start: 9, work_end: 18 }
+    personality:
+      openness: 0.80
+      conscientiousness: 0.70
+      extraversion: 0.50
+      agreeableness: 0.40
+      neuroticism: 0.60
+      empathy: 0.55
+      jealousy: 0.60
+      honesty: 0.80
+      ambition: 0.85
+      self_esteem: 0.65
+      curiosity: 0.80
+      independence: 0.95
+    likes: ["摄影", "建筑", "攀岩"]
+    dislikes: ["平庸"]
+    appearance: { clothing_color: "#7C6E63", hair_color: "#1F1D1B", hair_style: "short", height: 1.06, accessory: "sketchbook", walk_speed: 1.85 }
+
+  - id: P05
+    name: 唐宁
+    age: 34
+    occupation: 图书编辑
+    home: house_05
+    workplace: library
+    schedule: { wake_hour: 7, sleep_hour: 22, work_start: 9, work_end: 17 }
+    personality:
+      openness: 0.80
+      conscientiousness: 0.90
+      extraversion: 0.30
+      agreeableness: 0.80
+      neuroticism: 0.50
+      empathy: 0.95
+      jealousy: 0.25
+      honesty: 0.95
+      ambition: 0.55
+      self_esteem: 0.65
+      curiosity: 0.85
+      independence: 0.75
+    likes: ["文学", "电影", "园艺"]
+    dislikes: ["失信"]
+    appearance: { clothing_color: "#6B7C6A", hair_color: "#292725", hair_style: "bob", height: 0.99, accessory: "book", walk_speed: 1.75 }
+
+  - id: P06
+    name: 周野
+    age: 27
+    occupation: 户外教练
+    home: house_06
+    workplace: forest_north
+    schedule: { wake_hour: 6, sleep_hour: 22, work_start: 8, work_end: 16 }
+    personality:
+      openness: 0.70
+      conscientiousness: 0.50
+      extraversion: 0.80
+      agreeableness: 0.70
+      neuroticism: 0.20
+      empathy: 0.65
+      jealousy: 0.20
+      honesty: 0.75
+      ambition: 0.80
+      self_esteem: 0.90
+      curiosity: 0.90
+      independence: 0.90
+    likes: ["攀岩", "徒步", "骑行"]
+    dislikes: ["封闭"]
+    appearance: { clothing_color: "#8E6F4E", hair_color: "#22201E", hair_style: "short", height: 1.05, accessory: "backpack", walk_speed: 2.00 }
+
+  - id: P07
+    name: 顾言
+    age: 31
+    occupation: 插画师
+    home: house_07
+    workplace: market
+    schedule: { wake_hour: 8, sleep_hour: 23, work_start: 10, work_end: 18 }
+    personality:
+      openness: 0.90
+      conscientiousness: 0.60
+      extraversion: 0.40
+      agreeableness: 0.70
+      neuroticism: 0.60
+      empathy: 0.85
+      jealousy: 0.45
+      honesty: 0.85
+      ambition: 0.60
+      self_esteem: 0.50
+      curiosity: 0.95
+      independence: 0.80
+    likes: ["绘画", "文学", "桌游"]
+    dislikes: ["刻薄"]
+    appearance: { clothing_color: "#7B6D8D", hair_color: "#2A262D", hair_style: "wavy", height: 1.01, accessory: "satchel", walk_speed: 1.80 }
+
+  - id: P08
+    name: 方晴
+    age: 29
+    occupation: 园艺师
+    home: house_08
+    workplace: farm_east_1
+    schedule: { wake_hour: 6, sleep_hour: 22, work_start: 8, work_end: 16 }
+    personality:
+      openness: 0.60
+      conscientiousness: 0.80
+      extraversion: 0.60
+      agreeableness: 0.90
+      neuroticism: 0.20
+      empathy: 0.90
+      jealousy: 0.35
+      honesty: 0.90
+      ambition: 0.50
+      self_esteem: 0.80
+      curiosity: 0.60
+      independence: 0.60
+    likes: ["园艺", "咖啡", "骑行"]
+    dislikes: ["粗暴"]
+    appearance: { clothing_color: "#6C8A67", hair_color: "#24211E", hair_style: "braid", height: 1.00, accessory: "straw_hat", walk_speed: 1.85 }
+
+  - id: P09
+    name: 沈砚
+    age: 35
+    occupation: 纪录片剪辑师
+    home: house_09
+    workplace: clinic
+    schedule: { wake_hour: 8, sleep_hour: 23, work_start: 10, work_end: 18 }
+    personality:
+      openness: 0.80
+      conscientiousness: 0.80
+      extraversion: 0.20
+      agreeableness: 0.60
+      neuroticism: 0.80
+      empathy: 0.75
+      jealousy: 0.70
+      honesty: 0.85
+      ambition: 0.75
+      self_esteem: 0.40
+      curiosity: 0.85
+      independence: 0.65
+    likes: ["电影", "摄影", "文学"]
+    dislikes: ["背叛"]
+    appearance: { clothing_color: "#4F5B66", hair_color: "#1B1D20", hair_style: "short", height: 1.03, accessory: "watch", walk_speed: 1.75 }
+
+  - id: P10
+    name: 叶遥
+    age: 25
+    occupation: 产品设计师
+    home: house_10
+    workplace: square
+    schedule: { wake_hour: 8, sleep_hour: 23, work_start: 9, work_end: 17 }
+    personality:
+      openness: 0.90
+      conscientiousness: 0.70
+      extraversion: 0.70
+      agreeableness: 0.50
+      neuroticism: 0.50
+      empathy: 0.60
+      jealousy: 0.30
+      honesty: 0.80
+      ambition: 0.90
+      self_esteem: 0.75
+      curiosity: 0.95
+      independence: 0.95
+    likes: ["绘画", "编程", "舞蹈"]
+    dislikes: ["拖延"]
+    appearance: { clothing_color: "#8D6B5D", hair_color: "#221E1D", hair_style: "bob", height: 0.99, accessory: "tablet", walk_speed: 1.90 }

@@ -142,6 +142,13 @@ func (m *Map) TileType(x, y int) string {
 	return m.Tiles[y][x]
 }
 
+func (m *Map) RenameBuilding(id, name string) {
+	if b, ok := m.Buildings[id]; ok {
+		b.Name = name
+		m.Buildings[id] = b
+	}
+}
+
 func (m *Map) GetTarget(id string) (LocationTarget, bool) {
 	if b, ok := m.Buildings[id]; ok {
 		return LocationTarget{

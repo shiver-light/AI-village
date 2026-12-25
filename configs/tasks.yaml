@@ -1,0 +1,45 @@
+task_templates:
+  - id: task_observe_site
+    action: Observe
+    duration_sec: 1800
+    evidence_type: observation_completed
+  - id: task_collect_material
+    action: CollectMaterial
+    duration_sec: 1800
+    evidence_type: material_collected
+  - id: task_record_observation
+    action: RecordObservation
+    duration_sec: 1500
+    evidence_type: observation_completed
+  - id: task_explore_area
+    action: Explore
+    duration_sec: 2100
+    evidence_type: new_location_discovered
+  - id: task_read_material
+    action: Read
+    duration_sec: 2100
+    evidence_type: reading_session_completed
+  - id: task_create_draft
+    action: CreateDraft
+    duration_sec: 2400
+    evidence_type: draft_created
+  - id: task_continue_project
+    action: ContinueProject
+    duration_sec: 2400
+    evidence_type: productive_time_recorded
+  - id: task_revise_artifact
+    action: ReviseArtifact
+    duration_sec: 1800
+    evidence_type: draft_revised
+  - id: task_organize_material
+    action: OrganizeMaterial
+    duration_sec: 1800
+    evidence_type: artifact_created
+  - id: task_review_project
+    action: ReviewProject
+    duration_sec: 1500
+    evidence_type: project_reviewed
+  - id: task_practice_activity
+    action: PracticeActivity
+    duration_sec: 1800
+    evidence_type: productive_time_recorded

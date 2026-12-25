@@ -13,9 +13,12 @@ import (
 	"syscall"
 	"time"
 
+	"gopkg.in/yaml.v3"
+
 	"between-mountains/engine/internal/app"
 	"between-mountains/engine/internal/config"
 	"between-mountains/engine/internal/experiment"
+	"between-mountains/engine/internal/population"
 	"between-mountains/engine/internal/storage"
 	"between-mountains/engine/internal/transport"
 )
@@ -32,6 +35,8 @@ func main() {
 	scenario := flag.String("scenario", "", "Specific psychology experiment scenario (empty = all)")
 	samples := flag.Int("samples", 100, "Paired sample count per group in psychology experiments")
 	psychFlag := flag.Bool("psychology", true, "Enable Phase 3.5A psychology engine")
+	charactersFlag := flag.String("characters", "", "Optional custom characters YAML file (e.g. configs/population_10.yaml)")
+	popSizeFlag := flag.Int("population-size", 0, "Optional generated population size (6-12) using population generator")
 	flag.Parse()
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
@@ -49,6 +54,52 @@ func main() {
 	}
 	if *seedFlag != 0 {
 		cfg.World.World.Seed = *seedFlag
+	} else if !*psychExp && *scenario == "ten_strangers_baseline" {
+		cfg.World.World.Seed = 35104
+	}
+	if *charactersFlag == "" && !*psychExp && *scenario == "ten_strangers_baseline" {
+		*charactersFlag = filepath.Join("configs", "ten_strangers_baseline.yaml")
+	}
+	if *charactersFlag != "" {
+		cPath := *charactersFlag
+		if !filepath.IsAbs(cPath) {
+			cPath = filepath.Join(rootDir, cPath)
+		}
+		rawChars, err := os.ReadFile(cPath)
+		if err != nil {
+			slog.Error("failed to read custom characters file", "path", cPath, "err", err)
+			os.Exit(1)
+		}
+		var cf config.CharactersFile
+		if err := yaml.Unmarshal(rawChars, &cf); err != nil {
+			slog.Error("failed to parse custom characters file", "path", cPath, "err", err)
+			os.Exit(1)
+		}
+		if err := population.ValidatePopulation(cf.Characters, cfg.Map); err != nil {
+			slog.Error("invalid custom characters population", "err", err)
+			os.Exit(1)
+		}
+		cfg.Characters = cf.Characters
+		cfg.World.World.Population = len(cf.Characters)
+	} else if *popSizeFlag != 0 {
+		chars, err := population.GeneratePopulation(rootDir, population.PopulationSpec{
+			PopulationSize:             *popSizeFlag,
+			RandomSeed:                 cfg.World.World.Seed,
+			RelationshipInitialization: "strangers",
+			MemoryInitialization:       "empty",
+			ResourceDistribution:       "balanced",
+			PersonalityDistribution:    "diverse",
+		})
+		if err != nil {
+			slog.Error("failed to generate population", "err", err)
+			os.Exit(1)
+		}
+		if err := population.ValidatePopulation(chars, cfg.Map); err != nil {
+			slog.Error("invalid generated population", "err", err)
+			os.Exit(1)
+		}
+		cfg.Characters = chars
+		cfg.World.World.Population = len(chars)
 	}
 	if !*psychFlag {
 		cfg.Psychology.Psychology.Enabled = false

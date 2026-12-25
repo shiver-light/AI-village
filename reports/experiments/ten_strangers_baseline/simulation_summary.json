@@ -1,0 +1,14 @@
+{
+  "action_distribution": {
+    "Approach": 2,
+    "Explore": 4,
+    "Sleep": 4
+  },
+  "agent_count": 10,
+  "day": 366,
+  "invariant_violations": 0,
+  "isolates": [],
+  "met_pairs": 45,
+  "network_density": 1,
+  "total_pairs": 45
+}

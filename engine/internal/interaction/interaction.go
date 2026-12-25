@@ -157,7 +157,12 @@ func (m *Manager) ActiveList() []*Interaction {
 	for _, in := range m.active {
 		out = append(out, in)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt < out[j].CreatedAt })
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].CreatedAt != out[j].CreatedAt {
+			return out[i].CreatedAt < out[j].CreatedAt
+		}
+		return out[i].ID < out[j].ID
+	})
 	return out
 }
 
@@ -398,7 +403,12 @@ func (m *Manager) AllCommitments() []*Commitment {
 	for _, c := range m.commitments {
 		out = append(out, c)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ScheduledTime < out[j].ScheduledTime })
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].ScheduledTime != out[j].ScheduledTime {
+			return out[i].ScheduledTime < out[j].ScheduledTime
+		}
+		return out[i].CommitmentID < out[j].CommitmentID
+	})
 	return out
 }
 
@@ -417,6 +427,12 @@ func (m *Manager) PendingCommitmentsFor(agentID string) []*Commitment {
 			}
 		}
 	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].ScheduledTime != out[j].ScheduledTime {
+			return out[i].ScheduledTime < out[j].ScheduledTime
+		}
+		return out[i].CommitmentID < out[j].CommitmentID
+	})
 	sort.Slice(out, func(i, j int) bool { return out[i].ScheduledTime < out[j].ScheduledTime })
 	return out
 }

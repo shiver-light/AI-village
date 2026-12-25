@@ -40,6 +40,16 @@ const (
 	ActionWait          ActionType = "Wait"
 	ActionSeekShelter   ActionType = "SeekShelter"
 
+	// Phase 3.6A Goal & Artifact Actions
+	ActionCollectMaterial   ActionType = "CollectMaterial"
+	ActionRecordObservation ActionType = "RecordObservation"
+	ActionCreateDraft       ActionType = "CreateDraft"
+	ActionContinueProject   ActionType = "ContinueProject"
+	ActionReviseArtifact    ActionType = "ReviseArtifact"
+	ActionOrganizeMaterial  ActionType = "OrganizeMaterial"
+	ActionReviewProject     ActionType = "ReviewProject"
+	ActionPracticeActivity  ActionType = "PracticeActivity"
+
 	// Phase 3 Social Actions
 	ActionApproach         ActionType = "Approach"
 	ActionGreet            ActionType = "Greet"
@@ -82,6 +92,8 @@ type Action struct {
 	Speed             float64        `json:"speed"`
 	EntersBuilding    bool           `json:"enters_building"`
 	BuildingID        string         `json:"building_id,omitempty"`
+	TaskID            string         `json:"task_id,omitempty"`
+	GoalID            string         `json:"goal_id,omitempty"`
 }
 
 type EvalContext struct {
@@ -116,6 +128,8 @@ type Candidate struct {
 	Reason         string
 	EntersBuilding bool
 	BuildingID     string
+	TaskID         string
+	GoalID         string
 }
 
 func dist(a, b config.Point) float64 {
@@ -517,6 +531,59 @@ func ChooseBest(candidates []Candidate) (Candidate, bool) {
 		}
 	}
 	return best, true
+}
+
+// DecisionBreakdown records the Utility AI contribution breakdown for an evaluated candidate.
+type DecisionBreakdown struct {
+	ActionType              ActionType `json:"action_type"`
+	Target                  string     `json:"target"`
+	Feasible                bool       `json:"feasible"`
+	NeedContribution        float64    `json:"need_contribution"`
+	PersonalityContribution float64    `json:"personality_contribution"`
+	EmotionContribution     float64    `json:"emotion_contribution"`
+	PsychologyContribution  float64    `json:"psychology_contribution"`
+	HabitContribution       float64    `json:"habit_contribution"`
+	ContextContribution     float64    `json:"context_contribution"`
+	FinalUtility            float64    `json:"final_utility"`
+	Selected                bool       `json:"selected"`
+	Reason                  string     `json:"reason"`
+}
+
+// BuildDecisionBreakdown computes an interpretable breakdown for candidates without consuming RNG.
+func BuildDecisionBreakdown(ctx EvalContext, candidates []Candidate, selected ActionType, psychBiases, habitBiases map[ActionType]float64) []DecisionBreakdown {
+	out := make([]DecisionBreakdown, 0, len(candidates))
+	for _, c := range candidates {
+		pb := psychBiases[c.Type]
+		hb := habitBiases[c.Type]
+		needC := (1.0 - ctx.Needs.Energy) * 0.25
+		if c.Type == ActionEat || c.Type == ActionDrink {
+			needC = (1.0 - ctx.Needs.Hunger) * 0.85
+		} else if c.Type == ActionSleep {
+			needC = (1.0 - ctx.Needs.Energy) * 0.85
+		} else if c.Type == ActionVisitTeaHouse || c.Type == ActionVisitMarket || c.Type == ActionVisitSquare {
+			needC = (1.0 - ctx.Needs.Social) * 0.65
+		} else if c.Type == ActionWork || c.Type == ActionFarm || c.Type == ActionFish || c.Type == ActionGoToWork {
+			needC = (1.0 - ctx.Needs.Achievement) * 0.45
+		}
+		persC := (ctx.Personality.Conscientiousness*0.15 + ctx.Personality.Extraversion*0.10 + ctx.Personality.Curiosity*0.10)
+		emoC := (ctx.Emotions.Loneliness*0.15 + ctx.Emotions.Curiosity*0.10 - ctx.Emotions.Anxiety*0.10)
+		ctxC := c.Score - pb - hb - needC - persC - emoC
+		out = append(out, DecisionBreakdown{
+			ActionType:              c.Type,
+			Target:                  c.Target,
+			Feasible:                true,
+			NeedContribution:        needC,
+			PersonalityContribution: persC,
+			EmotionContribution:     emoC,
+			PsychologyContribution:  pb,
+			HabitContribution:       hb,
+			ContextContribution:     ctxC,
+			FinalUtility:            c.Score,
+			Selected:                c.Type == selected,
+			Reason:                  c.Reason,
+		})
+	}
+	return out
 }
 
 // ApplyCompletionEffects updates needs and emotions when an action finishes.

@@ -40,3 +40,4 @@ Three decoupled modules:
 - Any change to the WebSocket/HTTP protocol must update `docs/PROTOCOL.md`.
 - Any SQLite schema change must maintain migration compatibility and never auto-wipe existing worlds on startup.
 - Update `docs/ROADMAP.md` at the end of each phase, clearly distinguishing implemented features from future plans.
+- **Commit after every verified modification**: After completing and verifying any code, config, or documentation change, create a clean Git commit with a clear message (never commit `.env`, API keys, or local runtime databases).

@@ -96,6 +96,18 @@ func (s *Server) Handler() http.Handler {
 	// Phase 3.5C-3F Social Information, Secrets & Reputation HTTP APIs
 	mux.HandleFunc("/social-info/statistics", s.handleSocialInfoStats)
 
+	// Phase 3.5C-4A Long-Term Relationship Maintenance HTTP APIs
+	mux.HandleFunc("/long-term/statistics", s.handleLongTermStats)
+
+	// Phase 3.5C-4B Relationship Conflict & Repair HTTP APIs
+	mux.HandleFunc("/conflicts/statistics", s.handleConflictStats)
+
+	// Phase 3.5Z Mind Inspector HTTP APIs
+	mux.HandleFunc("/mind/group-overview", s.handleMindGroupOverview)
+
+	// Phase 3.6A Life Goals & Artifacts HTTP APIs
+	mux.HandleFunc("/goals/statistics", s.handleGoalsStats)
+
 	mux.HandleFunc("/ws", s.handleWS)
 	return mux
 }
@@ -499,9 +511,83 @@ func (s *Server) handleAgentByID(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, http.StatusOK, s.engine.SocialInfo.AgentKnowledgeSummary(id))
+	case "long-term":
+		if s.engine.LongTerm == nil {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "long-term relationship disabled"})
+			return
+		}
+		pref, _ := s.engine.LongTerm.GetPreference(id)
+		writeJSON(w, http.StatusOK, map[string]any{
+			"agent_id":   id,
+			"preference": pref,
+			"relations":  s.engine.LongTerm.ForActor(id),
+		})
+	case "relationship-conflicts":
+		if s.engine.Conflict == nil {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "conflict system disabled"})
+			return
+		}
+		writeJSON(w, http.StatusOK, s.engine.Conflict.ForAgent(id))
+	case "mind-inspector":
+		res, ok := s.engine.MindInspectorForAgent(id)
+		if !ok {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "agent not found"})
+			return
+		}
+		writeJSON(w, http.StatusOK, res)
+	case "goals":
+		if s.engine.Goals == nil {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "goals system disabled"})
+			return
+		}
+		writeJSON(w, http.StatusOK, s.engine.Goals.ForAgent(id))
 	default:
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "unknown agent subresource"})
 	}
+}
+
+func (s *Server) handleLongTermStats(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	if s.engine.LongTerm == nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "long-term relationship disabled"})
+		return
+	}
+	writeJSON(w, http.StatusOK, s.engine.LongTerm.Stats())
+}
+
+func (s *Server) handleConflictStats(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	if s.engine.Conflict == nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "conflict system disabled"})
+		return
+	}
+	writeJSON(w, http.StatusOK, s.engine.Conflict.Stats())
+}
+
+func (s *Server) handleMindGroupOverview(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	writeJSON(w, http.StatusOK, s.engine.MindGroupOverview())
+}
+
+func (s *Server) handleGoalsStats(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	if s.engine.Goals == nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "goals system disabled"})
+		return
+	}
+	writeJSON(w, http.StatusOK, s.engine.Goals.WorldStats())
 }
 
 func (s *Server) handleSocialInfoStats(w http.ResponseWriter, r *http.Request) {

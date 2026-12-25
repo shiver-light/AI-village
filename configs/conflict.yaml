@@ -1,0 +1,30 @@
+enabled: true
+
+modules:
+  conflict_triggers: true
+  conflict_appraisal: true
+  conflict_attribution: true
+  negative_sentiment: true
+  emotional_flooding: true
+  conflict_handling: true
+  demand_withdraw: true
+  grievance_memory: true
+  resentment: true
+  communication_withdrawal: true
+  conflict_repair: true
+  apology: true
+  forgiveness: true
+  trust_recovery: true
+  relationship_resilience: true
+
+dynamics:
+  conflict_merge_window_hours: 48.0
+  flooding_decay_per_hour: 0.25
+  anger_decay_per_hour: 0.12
+  resentment_decay_per_day: 0.015
+  repair_cooldown_hours: 4.0
+  hostile_attribution_weight: 0.30
+  negative_sentiment_weight: 0.25
+  trust_recovery_per_fulfilled_commitment: 0.08
+  max_grievances_per_pair: 24
+  max_episodes_retained: 200

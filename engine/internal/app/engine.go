@@ -23,6 +23,10 @@ import (
 	"between-mountains/engine/internal/interaction"
 	"between-mountains/engine/internal/intimacy"
 	"between-mountains/engine/internal/llm"
+	"between-mountains/engine/internal/longterm"
+	"between-mountains/engine/internal/conflict"
+	"between-mountains/engine/internal/audit"
+	"between-mountains/engine/internal/goals"
 	"between-mountains/engine/internal/memory"
 	"between-mountains/engine/internal/metacognition"
 	"between-mountains/engine/internal/pathfinding"
@@ -116,6 +120,20 @@ type Engine struct {
 	// Phase 3.5C-3F Privacy, Secrets, Social Identity & Information Diffusion
 	SocialInfo *socialinfo.Manager
 
+	// Phase 3.5C-4A Relationship Maintenance, Passion Dynamics & Companionate Love
+	LongTerm *longterm.Manager
+
+	// Phase 3.5C-4B Relationship Conflict, Escalation, Apology, Forgiveness & Repair
+	Conflict *conflict.Manager
+
+	// Phase 3.5Z Causal Audit, Decision Breakdown & Invariant Checker
+	Causal         *audit.CausalRecorder
+	Invariants     *audit.SimulationInvariantChecker
+	LastBreakdowns map[string][]behavior.DecisionBreakdown
+
+	// Phase 3.6A Life Goals, Goal Hierarchy, Tasks, Evidence & Artifacts
+	Goals *goals.Manager
+
 	TodayInteractions      int
 	TodayFirstMeetings     int
 	TodayPositiveEvents    int
@@ -179,7 +197,13 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 		RelForms:      relforms.NewManager(cfg.IntimateForms),
 		RelStructs:    relstructures.NewManager(cfg.RelStructures),
 		PostIntimacy:  postintimacy.NewManager(cfg.PostIntimacy),
-		SocialInfo:    socialinfo.NewManager(cfg.SocialInfo),
+		SocialInfo:     socialinfo.NewManager(cfg.SocialInfo),
+		LongTerm:       longterm.NewManager(cfg.LongTerm),
+		Conflict:       conflict.NewManager(cfg.Conflict),
+		Causal:         audit.NewCausalRecorder(true, 1000),
+		Invariants:     audit.NewInvariantChecker(audit.InvariantObserve, cfg.World.World.Seed),
+		LastBreakdowns: make(map[string][]behavior.DecisionBreakdown),
+		Goals:          goals.NewManager(cfg.Goals),
 	}
 
 	eng.Bus.Subscribe(func(ev event.Event) {
@@ -217,6 +241,7 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 			startPt = target.Entrance
 		}
 		ag := agent.NewFromConfig(ch, startPt)
+		m.RenameBuilding(ch.Home, ch.Name+"宅")
 		eng.Agents[ag.ID] = ag
 		eng.AgentOrder = append(eng.AgentOrder, ag.ID)
 		pst := eng.Psych.InitAgent(ag.ID, ag.Personality, ag.Age)
@@ -231,6 +256,9 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 		eng.Consent.InitAgent(ag.ID, ag.Age, ag.Age > 0, ag.Personality)
 		eng.RelStructs.InitAgent(ag.ID, ag.Personality)
 		eng.SocialInfo.InitAgent(ag.ID, ag.Personality)
+		eng.LongTerm.InitAgent(ag.ID, ag.Personality)
+		eng.Conflict.InitAgent(ag.ID, ag.Personality)
+		eng.Goals.InitAgent(ag.ID, ag.Occupation, ag.Likes, ag.Personality, ag.HomeID, ag.WorkplaceID, eng.validGoalLocations(), "", eng.Clock.WorldSeconds)
 		eng.Bus.Emit(
 			eng.Clock.WorldSeconds,
 			event.AgentCreated,
@@ -306,6 +334,7 @@ func (e *Engine) restoreSnapshot(snap *storage.WorldSnapshot) error {
 		if ag.Stats.VisitedLocations == nil {
 			ag.Stats.VisitedLocations = make(map[string]int)
 		}
+		e.Map.RenameBuilding(ag.HomeID, ag.Name+"宅")
 		e.Agents[ag.ID] = ag
 		e.AgentOrder = append(e.AgentOrder, ag.ID)
 	}
@@ -441,6 +470,38 @@ func (e *Engine) restoreSnapshot(snap *storage.WorldSnapshot) error {
 	} else if e.SocialInfo != nil {
 		for _, id := range e.AgentOrder {
 			e.SocialInfo.InitAgent(id, e.Agents[id].Personality)
+		}
+	}
+	if len(snap.LongTermJSON) > 0 && e.LongTerm != nil {
+		var ltState longterm.PersistedState
+		if err := json.Unmarshal(snap.LongTermJSON, &ltState); err == nil {
+			e.LongTerm.RestoreState(ltState)
+		}
+	} else if e.LongTerm != nil {
+		for _, id := range e.AgentOrder {
+			e.LongTerm.InitAgent(id, e.Agents[id].Personality)
+		}
+	}
+	if len(snap.ConflictJSON) > 0 && e.Conflict != nil {
+		var cState conflict.SnapshotPayload
+		if err := json.Unmarshal(snap.ConflictJSON, &cState); err == nil {
+			e.Conflict.RestoreState(cState)
+		}
+	} else if e.Conflict != nil {
+		for _, id := range e.AgentOrder {
+			e.Conflict.InitAgent(id, e.Agents[id].Personality)
+		}
+	}
+	if len(snap.GoalsJSON) > 0 && e.Goals != nil {
+		var gState goals.SnapshotPayload
+		if err := json.Unmarshal(snap.GoalsJSON, &gState); err == nil {
+			e.Goals.RestoreState(gState)
+		}
+	} else if e.Goals != nil {
+		locs := e.validGoalLocations()
+		for _, id := range e.AgentOrder {
+			ag := e.Agents[id]
+			e.Goals.InitAgent(id, ag.Occupation, ag.Likes, ag.Personality, ag.HomeID, ag.WorkplaceID, locs, "", e.Clock.WorldSeconds)
 		}
 	}
 	return nil
@@ -582,16 +643,43 @@ func (e *Engine) stepSimLocked(simDt float64, dayChanged bool) {
 					Reason:    act.Reason,
 					Status:    behavior.StatusCompleted,
 				})
-				e.Bus.Emit(now, event.ActionCompleted, []string{ag.ID},
+				evDone := e.Bus.Emit(now, event.ActionCompleted, []string{ag.ID},
 					event.Location{X: ag.X, Y: ag.Y, Target: act.Target},
 					fmt.Sprintf("%s完成了%s。", ag.Name, actionLabel(act.Type)),
 					map[string]any{"action_id": act.ActionID, "action_type": act.Type}, nil)
+				if act.TaskID != "" && e.Goals != nil {
+					effDur := now - act.ArriveTime
+					if effDur < 0 {
+						effDur = 0
+					}
+					gres := e.Goals.OnActionProgressOrComplete(ag.ID, act.TaskID, act.ActionID, evDone.EventID, act.Target, effDur, false, now)
+					if gres.ProjectCompleted && gres.RewardDelta > 0 {
+						e.Psych.ProcessPerceivedEvent(psychology.PerceivedEvent{
+							EventID:         act.ActionID + "_proj_done",
+							EventType:       "GoalProjectCompleted",
+							AgentID:         ag.ID,
+							ExpectedOutcome: 0.70,
+							ActualOutcome:   0.70 + gres.RewardDelta,
+							Importance:      0.70,
+							Repairability:   0.90,
+							Summary:         fmt.Sprintf("完成项目：%s", gres.CompletedTitle),
+							WorldTime:       now,
+						}, ag.Personality, ag.Needs, nil, 1)
+					}
+				}
 				e.broadcastMsg("ACTION_COMPLETE", now, act)
 				ag.Cooldowns[act.Type] = now + 300
 				ag.CurrentAction = nil
 			} else if act.Interruptible && e.needsUrgentInterruption(ag) && now-ag.LastDecisionAt >= int64(e.Cfg.Behaviors.Decision.MinReevaluateSeconds) {
 				// Urgent need interrupts low-priority action
 				act.Status = behavior.StatusCancelled
+				if act.TaskID != "" && e.Goals != nil {
+					effDur := now - act.ArriveTime
+					if effDur < 0 {
+						effDur = 0
+					}
+					e.Goals.OnActionProgressOrComplete(ag.ID, act.TaskID, act.ActionID, "", act.Target, effDur, true, now)
+				}
 				ag.RecordHistory(agent.HistoryEntry{
 					WorldTime: now,
 					Action:    act.Type,
@@ -620,6 +708,18 @@ func (e *Engine) stepSimLocked(simDt float64, dayChanged bool) {
 	e.stepSocialLocked(simDt, now, dayChanged)
 	// Step Phase 3.5A psychology dynamics
 	e.Psych.StepDynamics(simDt, now)
+
+	// Phase 3.5Z runtime invariant checks (finite & [0,1] bounds)
+	if e.Invariants != nil {
+		for _, id := range e.AgentOrder {
+			ag := e.Agents[id]
+			e.Invariants.CheckRange01(now, id, "Needs.Hunger", ag.Needs.Hunger)
+			e.Invariants.CheckRange01(now, id, "Needs.Energy", ag.Needs.Energy)
+			e.Invariants.CheckRange01(now, id, "Needs.Social", ag.Needs.Social)
+			e.Invariants.CheckRange01(now, id, "Emotions.Anxiety", ag.Emotions.Anxiety)
+			e.Invariants.CheckRange01(now, id, "Emotions.Loneliness", ag.Emotions.Loneliness)
+		}
+	}
 
 	// Flush pending events periodically
 	if e.Store != nil && len(e.pendingEvents) >= 50 {
@@ -673,15 +773,81 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 		RNG:          e.randSource(),
 	}
 	candidates := behavior.EvaluateCandidates(ctx)
+	if e.Goals != nil {
+		gcands := e.Goals.CandidateActionsForAgent(ag.ID, ag.Needs.Energy, ag.Needs.Hunger, ag.Cooldowns, func(locID string) bool {
+			_, ok := e.Map.GetTarget(locID)
+			return ok
+		}, now)
+		for _, gc := range gcands {
+			if tgt, ok := e.Map.GetTarget(gc.TargetLocationID); ok {
+				dx := float64(tgt.Entrance.X - ag.GridPos().X)
+				dy := float64(tgt.Entrance.Y - ag.GridPos().Y)
+				distPen := math.Min(0.35, math.Sqrt(dx*dx+dy*dy)/120.0)
+				enters := tgt.Kind == "building"
+				bID := ""
+				if enters {
+					bID = tgt.ID
+				}
+				candidates = append(candidates, behavior.Candidate{
+					Type:           gc.ActionType,
+					Target:         tgt.ID,
+					TargetPoint:    tgt.Entrance,
+					DurationSec:    gc.DurationSec,
+					Priority:       0.68,
+					Score:          gc.GoalContribution - distPen,
+					Interruptible:  true,
+					Reason:         gc.Reason,
+					EntersBuilding: enters,
+					BuildingID:     bID,
+					TaskID:         gc.TaskID,
+					GoalID:         gc.ProjectID,
+				})
+			}
+		}
+	}
+	psychBiases := make(map[behavior.ActionType]float64, len(candidates))
+	habitBiases := make(map[behavior.ActionType]float64, len(candidates))
 	for i := range candidates {
-		candidates[i].Score += e.Psych.TendencyBiasForBehavior(ag.ID, string(candidates[i].Type))
+		pb := e.Psych.TendencyBiasForBehavior(ag.ID, string(candidates[i].Type))
+		psychBiases[candidates[i].Type] = pb
+		candidates[i].Score += pb
 		if e.ExpMgr != nil {
-			candidates[i].Score += e.ExpMgr.HabitBonusForBehavior(ag.ID, string(e.Clock.Phase()), string(candidates[i].Type))
+			hb := e.ExpMgr.HabitBonusForBehavior(ag.ID, string(e.Clock.Phase()), string(candidates[i].Type))
+			habitBiases[candidates[i].Type] = hb
+			candidates[i].Score += hb
 		}
 	}
 	best, ok := behavior.ChooseBest(candidates)
 	if !ok {
 		return
+	}
+	e.LastBreakdowns[ag.ID] = behavior.BuildDecisionBreakdown(ctx, candidates, best.Type, psychBiases, habitBiases)
+	if e.Causal != nil && e.Causal.Enabled() {
+		candNames := make([]string, 0, len(candidates))
+		contrib := make(map[string]float64, len(candidates))
+		for _, c := range candidates {
+			candNames = append(candNames, string(c.Type))
+			contrib[string(c.Type)] = c.Score
+		}
+		e.Causal.Record(audit.CausalTrace{
+			WorldTick:            now,
+			SimulatedAt:          now,
+			AgentID:              ag.ID,
+			CandidateActions:     candNames,
+			UtilityContributions: contrib,
+			SelectedAction:       string(best.Type),
+			ExecutionResult:      best.Reason,
+			NeedChanges: map[string]float64{
+				"hunger": ag.Needs.Hunger,
+				"energy": ag.Needs.Energy,
+				"social": ag.Needs.Social,
+			},
+			EmotionChanges: map[string]float64{
+				"loneliness": ag.Emotions.Loneliness,
+				"anxiety":    ag.Emotions.Anxiety,
+				"joy":        ag.Emotions.Joy,
+			},
+		})
 	}
 	if pst, ok := e.Psych.GetState(ag.ID); ok {
 		var expEmos []string
@@ -731,6 +897,9 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 		e.PathFails++
 		ag.Stats.FailedActions++
 		ag.Cooldowns[best.Type] = now + 120
+		if best.TaskID != "" && e.Goals != nil {
+			e.Goals.MarkLocationBlocked(ag.ID, best.Target, goals.BlockUnreachable, now)
+		}
 		return
 	}
 
@@ -771,6 +940,11 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 		Speed:            speed,
 		EntersBuilding:   best.EntersBuilding,
 		BuildingID:       best.BuildingID,
+		TaskID:           best.TaskID,
+		GoalID:           best.GoalID,
+	}
+	if best.TaskID != "" && e.Goals != nil {
+		e.Goals.MarkTaskStarted(best.TaskID, now)
 	}
 	ag.CurrentAction = act
 	ag.NextPlan = best.Reason
@@ -884,6 +1058,18 @@ func (e *Engine) saveSnapshotLocked() error {
 	if e.SocialInfo != nil {
 		rawSocialInfo, _ = json.Marshal(e.SocialInfo.SnapshotState())
 	}
+	var rawLongTerm json.RawMessage
+	if e.LongTerm != nil {
+		rawLongTerm, _ = json.Marshal(e.LongTerm.SnapshotState())
+	}
+	var rawConflict json.RawMessage
+	if e.Conflict != nil {
+		rawConflict, _ = json.Marshal(e.Conflict.SnapshotState())
+	}
+	var rawGoals json.RawMessage
+	if e.Goals != nil {
+		rawGoals, _ = json.Marshal(e.Goals.SnapshotState())
+	}
 	snap := storage.WorldSnapshot{
 		WorldID:           e.Cfg.World.World.ID,
 		WorldName:         e.Cfg.World.World.Name,
@@ -912,6 +1098,9 @@ func (e *Engine) saveSnapshotLocked() error {
 		RelStructuresJSON: rawRelStructs,
 		PostIntimacyJSON:  rawPostIntimacy,
 		SocialInfoJSON:    rawSocialInfo,
+		LongTermJSON:      rawLongTerm,
+		ConflictJSON:      rawConflict,
+		GoalsJSON:         rawGoals,
 	}
 	return e.Store.SaveSnapshot(snap)
 }
@@ -1175,6 +1364,8 @@ func actionLabel(t behavior.ActionType) string {
 		return "河边放松"
 	case behavior.ActionExplore:
 		return "山林探幽"
+	case behavior.ActionApproach:
+		return "前往寻人"
 	case behavior.ActionSeekShelter:
 		return "避雨"
 	default:
@@ -1199,3 +1390,121 @@ func weatherLabel(w world.Weather) string {
 
 // Keep unused emotion import satisfied if needed
 var _ = emotion.State{}
+
+// MindInspectorForAgent returns a unified, observer-isolated Mind Inspector view for one agent.
+func (e *Engine) MindInspectorForAgent(agentID string) (map[string]any, bool) {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	ag, ok := e.Agents[agentID]
+	if !ok {
+		return nil, false
+	}
+	pst, _ := e.Psych.GetState(agentID)
+	var traces []audit.CausalTrace
+	if e.Causal != nil {
+		traces = e.Causal.QueryByAgent(agentID, 12)
+	}
+	var knownRels []map[string]any
+	for _, oid := range e.AgentOrder {
+		if oid == agentID {
+			continue
+		}
+		if r, ok := e.RelMgr.Get(agentID, oid); ok && r.FirstMetAt > 0 {
+			knownRels = append(knownRels, map[string]any{
+				"target_id":   oid,
+				"affection":   r.Affection,
+				"trust":       r.Trust,
+				"familiarity": r.Familiarity,
+			})
+		}
+	}
+	var beliefs any
+	if e.SocialInfo != nil {
+		beliefs = e.SocialInfo.AgentKnowledgeSummary(agentID)
+	}
+	var experiences any
+	if e.ExpMgr != nil {
+		if st, ok := e.ExpMgr.GetState(agentID); ok {
+			experiences = st
+		}
+	}
+	return map[string]any{
+		"agent_id":           ag.ID,
+		"name":               ag.Name,
+		"personality":        ag.Personality,
+		"needs":              ag.Needs,
+		"emotions":           ag.Emotions,
+		"psych_state":        pst,
+		"decision_breakdown": e.LastBreakdowns[agentID],
+		"known_relations":    knownRels,
+		"knowledge":          beliefs,
+		"experiences":        experiences,
+		"recent_memories":    e.MemStore.ForAgent(agentID, 10),
+		"causal_traces":      traces,
+	}, true
+}
+
+// MindGroupOverview returns population-level social network, action distribution, and invariant health.
+func (e *Engine) MindGroupOverview() map[string]any {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	actionCounts := make(map[string]int)
+	isolates := make([]string, 0)
+	metPairs := 0
+	totalPairs := 0
+	for i, idA := range e.AgentOrder {
+		ag := e.Agents[idA]
+		if ag.CurrentAction != nil {
+			actionCounts[string(ag.CurrentAction.Type)]++
+		} else {
+			actionCounts["Idle"]++
+		}
+		deg := 0
+		for j, idB := range e.AgentOrder {
+			if idA == idB {
+				continue
+			}
+			if r, ok := e.RelMgr.Get(idA, idB); ok && r.FirstMetAt > 0 {
+				deg++
+				if j > i {
+					metPairs++
+				}
+			}
+			if j > i {
+				totalPairs++
+			}
+		}
+		if deg == 0 {
+			isolates = append(isolates, idA)
+		}
+	}
+	density := 0.0
+	if totalPairs > 0 {
+		density = float64(metPairs) / float64(totalPairs)
+	}
+	invCount := 0
+	if e.Invariants != nil {
+		invCount = e.Invariants.Count()
+	}
+	return map[string]any{
+		"day":                  e.Clock.Day(),
+		"agent_count":          len(e.AgentOrder),
+		"network_density":      density,
+		"met_pairs":            metPairs,
+		"total_pairs":          totalPairs,
+		"isolates":             isolates,
+		"action_distribution":  actionCounts,
+		"invariant_violations": invCount,
+	}
+}
+
+func (e *Engine) validGoalLocations() []string {
+	cands := []string{"square", "library", "market", "tea_house", "forest_north", "farm_east_1", "carpenter_shop", "clinic"}
+	var out []string
+	for _, id := range cands {
+		if _, ok := e.Map.GetTarget(id); ok {
+			out = append(out, id)
+		}
+	}
+	return out
+}

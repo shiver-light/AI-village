@@ -1,0 +1,2 @@
+Scenario,Agents,SimulatedDays,StepSec,ElapsedSec,DaysPerSec,HeapAllocMB,NumGC,InvariantViolations
+ten_strangers_baseline,10,365,900,56.303,6.48,282.77,7951,0

@@ -14,6 +14,8 @@ import (
 	"between-mountains/engine/internal/drives"
 	"between-mountains/engine/internal/event"
 	"between-mountains/engine/internal/interaction"
+	"between-mountains/engine/internal/longterm"
+	"between-mountains/engine/internal/conflict"
 	"between-mountains/engine/internal/memory"
 	"between-mountains/engine/internal/perception"
 	"between-mountains/engine/internal/psychology"
@@ -73,6 +75,12 @@ func (e *Engine) stepSocialLocked(simDt float64, now int64, dayChanged bool) {
 	if e.RelStructs != nil && dayChanged {
 		e.RelStructs.ResetDailyResources()
 		e.RelStructs.RefreshStructureStats()
+	}
+	if e.LongTerm != nil && dayChanged {
+		e.LongTerm.StepDaily(e.Clock.Day()-1, 1.0, now)
+	}
+	if e.Conflict != nil && dayChanged {
+		e.Conflict.StepDecay(24.0, now)
 	}
 
 	if dayChanged {
@@ -269,11 +277,38 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 		}
 		return false
 	}
+	if e.Conflict != nil && out.TargetID != "" {
+		if bonus := e.Conflict.UtilityBonusForConflictAction(ag.ID, out.TargetID); bonus < -0.45 {
+			ag.SocialGoal = "尊重距离边界，暂不主动打扰"
+			return false
+		}
+	}
 
 	ag.SocialGoal = out.Reason
 	if out.UseKnownLocID != "" {
 		// Target is not currently visible; head to their known home/workplace
 		if t, ok := e.Map.GetTarget(out.UseKnownLocID); ok {
+			pos := ag.GridPos()
+			dx := pos.X - t.Entrance.X
+			if dx < 0 {
+				dx = -dx
+			}
+			dy := pos.Y - t.Entrance.Y
+			if dy < 0 {
+				dy = -dy
+			}
+			if dx+dy <= 2 {
+				// Already at their known location and didn't see them: record short-term miss so we don't loop
+				e.MemStore.Add(memory.SocialMemory{
+					OwnerID:       ag.ID,
+					OtherAgentIDs: []string{out.TargetID},
+					Type:          "search_miss",
+					Summary:       fmt.Sprintf("在%s未见到%s", t.Name, out.TargetName),
+					Importance:    0.20,
+					CreatedAt:     now,
+				})
+				return false
+			}
 			e.startWalkActionLocked(ag, behavior.ActionApproach, t.ID, t.Entrance, fmt.Sprintf("前往%s寻找%s", t.Name, out.TargetName), now, occupied)
 			return true
 		}
@@ -871,6 +906,37 @@ func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64)
 						if e.RelForms != nil && srcID < dstID {
 							e.RelForms.GetOrCreateStructure(srcID, dstID, now)
 						}
+						if e.LongTerm != nil {
+							respQ := 0.55
+							if isConflict {
+								respQ = -0.50
+							}
+							durHrs := float64(in.EndTime-in.StartTime) / 3600.0
+							e.LongTerm.RecordMaintenanceInteraction(srcID, dstID, longterm.StyleSharedTime, respQ, durHrs, false, in.Type == interaction.TypeHelp, longterm.CapActiveConstructive, src.Emotions.Anxiety, now)
+							if !isConflict && srcID < dstID {
+								e.LongTerm.RecordRoutineActivity(srcID, dstID, string(in.Type), now)
+							}
+						}
+						if e.Conflict != nil && isConflict && srcID < dstID {
+							rSD, _ := e.RelMgr.Get(srcID, dstID)
+							rDS, _ := e.RelMgr.Get(dstID, srcID)
+							e.Conflict.TriggerOrMergeConflict(conflict.TriggerInput{
+								InitiatorID:       srcID,
+								ResponderID:       dstID,
+								TriggerType:       conflict.TriggerToneMisinterpretation,
+								SurfaceIssue:      in.Reason,
+								ObjectiveSeverity: 0.45,
+								Ambiguity:         0.50,
+								UnderlyingNeeds:   []conflict.UnderlyingNeed{conflict.NeedRespect, conflict.NeedMutualCare},
+								TrustAtoB:         rSD.Trust / 100.0,
+								TrustBtoA:         rDS.Trust / 100.0,
+								SentimentAtoB:     rSD.Affection / 100.0,
+								SentimentBtoA:     rDS.Affection / 100.0,
+								StressA:           src.Emotions.Anxiety,
+								StressB:           dst.Emotions.Anxiety,
+								Now:               now,
+							})
+						}
 						if in.Type == interaction.TypeComfort || in.Type == interaction.TypeHelp {
 							respQ := 0.65
 							if isConflict {
@@ -1070,6 +1136,26 @@ func (e *Engine) stepCommitmentsLocked(now int64) {
 					if oag != nil && distPoints(oag.GridPos(), c.TargetPoint) > 3 {
 						e.applyAndEmitDelta(ev.EventID, waitingID, otherID, "trust", e.Cfg.Social.Social.Commitments.MissedTrustPenalty, false, "对方未按约定到达", now)
 						e.applyAndEmitDelta(ev.EventID, waitingID, otherID, "affection", e.Cfg.Social.Social.Commitments.MissedAffectionPenalty, false, "对方未按约定到达", now)
+						if e.Conflict != nil {
+							rWO, _ := e.RelMgr.Get(waitingID, otherID)
+							rOW, _ := e.RelMgr.Get(otherID, waitingID)
+							e.Conflict.TriggerOrMergeConflict(conflict.TriggerInput{
+								InitiatorID:       otherID,
+								ResponderID:       waitingID,
+								TriggerType:       conflict.TriggerMissedPromise,
+								SurfaceIssue:      fmt.Sprintf("未按约在%s相聚", c.LocationName),
+								ObjectiveSeverity: 0.55,
+								Ambiguity:         0.40,
+								UnderlyingNeeds:   []conflict.UnderlyingNeed{conflict.NeedTrust, conflict.NeedPredictability},
+								TrustAtoB:         rOW.Trust / 100.0,
+								TrustBtoA:         rWO.Trust / 100.0,
+								SentimentAtoB:     rOW.Affection / 100.0,
+								SentimentBtoA:     rWO.Affection / 100.0,
+								StressA:           oag.Emotions.Anxiety,
+								StressB:           wag.Emotions.Anxiety,
+								Now:               now,
+							})
+						}
 						e.MemStore.Add(memory.SocialMemory{
 							OwnerID:       waitingID,
 							EventID:       ev.EventID,

@@ -43,6 +43,9 @@ type WorldSnapshot struct {
 	RelStructuresJSON json.RawMessage `json:"rel_structures,omitempty"`
 	PostIntimacyJSON  json.RawMessage `json:"post_intimacy,omitempty"`
 	SocialInfoJSON    json.RawMessage `json:"social_info,omitempty"`
+	LongTermJSON      json.RawMessage `json:"long_term,omitempty"`
+	ConflictJSON      json.RawMessage `json:"conflict,omitempty"`
+	GoalsJSON         json.RawMessage `json:"goals,omitempty"`
 }
 
 type SQLiteStore struct {
@@ -632,6 +635,85 @@ CREATE TABLE IF NOT EXISTS reputation_records (
 	updated_at INTEGER NOT NULL,
 	data_json TEXT NOT NULL,
 	PRIMARY KEY (observer_id, target_id, group_id)
+);
+
+-- Phase 3.5C-4A Long-Term Relationship Maintenance & Passion Dynamics tables
+CREATE TABLE IF NOT EXISTS long_term_relations (
+	actor_id TEXT NOT NULL,
+	target_id TEXT NOT NULL,
+	phase TEXT NOT NULL,
+	updated_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL,
+	PRIMARY KEY (actor_id, target_id)
+);
+CREATE TABLE IF NOT EXISTS shared_routines (
+	routine_id TEXT PRIMARY KEY,
+	activity_type TEXT NOT NULL,
+	repetition_count INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS shared_milestones (
+	milestone_id TEXT PRIMARY KEY,
+	category TEXT NOT NULL,
+	occurred_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS conflict_episodes (
+	episode_id TEXT PRIMARY KEY,
+	pair_key TEXT NOT NULL,
+	stage TEXT NOT NULL,
+	created_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS grievance_memories (
+	grievance_id TEXT PRIMARY KEY,
+	pair_key TEXT NOT NULL,
+	holder_id TEXT NOT NULL,
+	created_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS apology_records (
+	apology_id TEXT PRIMARY KEY,
+	episode_id TEXT NOT NULL,
+	sender_id TEXT NOT NULL,
+	receiver_id TEXT NOT NULL,
+	created_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS repair_commitments (
+	commitment_id TEXT PRIMARY KEY,
+	episode_id TEXT NOT NULL,
+	promiser_id TEXT NOT NULL,
+	due_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS life_goals (
+	goal_id TEXT PRIMARY KEY,
+	owner_id TEXT NOT NULL,
+	goal_level INTEGER NOT NULL,
+	status TEXT NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS goal_tasks (
+	task_id TEXT PRIMARY KEY,
+	owner_id TEXT NOT NULL,
+	project_id TEXT NOT NULL,
+	status TEXT NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS goal_evidence (
+	evidence_id TEXT PRIMARY KEY,
+	owner_id TEXT NOT NULL,
+	goal_id TEXT NOT NULL,
+	created_at INTEGER NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS goal_artifacts (
+	artifact_id TEXT PRIMARY KEY,
+	owner_id TEXT NOT NULL,
+	project_id TEXT NOT NULL,
+	status TEXT NOT NULL,
+	data_json TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS memories (

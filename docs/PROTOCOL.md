@@ -78,5 +78,21 @@
 - `GET /agents/{id}/knowledge`：返回 `{id}` 的情境身份、个人信念库、持有秘密及他人对其声誉评价。
 - `GET /social-info/statistics`：返回客观事实、信念记录、传播次数、循环去重、失真、更正、秘密及未授权访问（恒为 0）统计。
 
+### Phase 3.5C-4A HTTP 长期关系接口
+- `GET /agents/{id}/long-term`：返回 `{id}` 的维护偏好、各对象长期关系状态（激情、陪伴式爱情、爱情三角、阶段、习惯、疲劳、多时间尺度满意度及采样轨迹）。
+- `GET /long-term/statistics`：返回活跃长期关系数、维护次数、习惯数、均值统计及激情重燃次数。
+
+### Phase 3.5C-4B HTTP 冲突与修复接口
+- `GET /agents/{id}/relationship-conflicts`：返回 `{id}` 的冲突处理画像、冲突事件列表、未解怨恨记忆、沟通退缩与距离边界状态、道歉记录及修复承诺。
+- `GET /conflicts/statistics`：返回冲突事件总数、活跃/已解决/表面和解计数、怨恨数、活跃退缩与边界距离请求数、道歉与修复承诺履行统计及阶段/触发分布。
+
+### Phase 3.5Z 心理观察与因果审计接口
+- `GET /agents/{id}/mind-inspector`：返回 `{id}` 的受限观察视角 Mind Inspector 汇总（人格、需求、情绪、心理状态、最近一次 Utility AI 效用分解、已认识关系、知识/信念、经历、记忆与 `CausalTrace`）。
+- `GET /mind/group-overview`：返回群体社交网络密度、已认识对数、孤立个体、当前行为分布与运行时不变量违规计数。
+
+### Phase 3.6A 个人目标与成果接口
+- `GET /agents/{id}/goals`：返回 `{id}` 的 6 层目标树（长期目标、项目、里程碑、任务）、`Artifact` 成果列表、目标历史、因果追踪与个人统计。
+- `GET /goals/statistics`：返回世界级目标、任务、成果、唯一证据、重复证据拦截与无效进度统计。
+
 ## 4. 断线重连
 Godot 断线后按指数退避重连，收到 `WORLD_SNAPSHOT` 后校验 `map_version` 与 `sequence`，过滤过期/重复序列号并恢复全部人物与移动插值。

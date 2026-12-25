@@ -81,6 +81,10 @@ func main() {
 		}
 		cfg.Characters = cf.Characters
 		cfg.World.World.Population = len(cf.Characters)
+		if err := config.ValidatePsychSexualConfig(&cfg.PsychSexual, cfg.Characters); err != nil {
+			slog.Error("invalid custom characters psychsexual config", "err", err)
+			os.Exit(1)
+		}
 	} else if *popSizeFlag != 0 {
 		chars, err := population.GeneratePopulation(rootDir, population.PopulationSpec{
 			PopulationSize:             *popSizeFlag,

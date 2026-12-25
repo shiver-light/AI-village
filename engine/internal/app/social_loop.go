@@ -21,6 +21,7 @@ import (
 	"between-mountains/engine/internal/memory"
 	"between-mountains/engine/internal/perception"
 	"between-mountains/engine/internal/psychology"
+	"between-mountains/engine/internal/psychsexualadapter"
 	"between-mountains/engine/internal/relcognition"
 	"between-mountains/engine/internal/social"
 	"between-mountains/engine/internal/socialinfo"
@@ -105,6 +106,10 @@ func (e *Engine) stepSocialLocked(simDt float64, now int64, dayChanged bool) {
 			_ = e.Store.SaveDailyRelationshipSnapshots(snaps)
 		}
 		e.resetDailySocialCounters()
+	}
+
+	if e.PsychSexual != nil && e.PsychSexual.Enabled {
+		e.stepPsychSexualShadowLocked(now, dayChanged)
 	}
 
 	// Refresh perceptions every ~10 simulated seconds
@@ -1668,5 +1673,129 @@ func mapInteractionToAction(t interaction.InteractionType) behavior.ActionType {
 		return behavior.ActionExpressInterest
 	default:
 		return behavior.ActionSmallTalk
+	}
+}
+
+// stepPsychSexualShadowLocked advances the Phase 3.7A-1 Psychosexual Runtime in Shadow Mode
+// using strictly observable / actor-owned inputs without altering Utility AI or RNG.
+func (e *Engine) stepPsychSexualShadowLocked(now int64, dayChanged bool) {
+	if dayChanged {
+		day := e.Clock.Day() - 1
+		if day < 1 {
+			day = 1
+		}
+		e.PsychSexual.RecordDailySnapshot(day, now)
+	}
+
+	negByAgent := make(map[string][]psychsexualadapter.NegativeStimulusEvent)
+	for _, ev := range e.Bus.Recent(30) {
+		var intensity float64
+		switch ev.EventType {
+		case event.ConflictStarted, event.PromiseBroken:
+			intensity = 0.45
+		case event.InvitationRejected:
+			intensity = 0.30
+		default:
+			continue
+		}
+		for _, aid := range ev.ActorIDs {
+			negByAgent[aid] = append(negByAgent[aid], psychsexualadapter.NegativeStimulusEvent{
+				EventID:     ev.EventID,
+				Intensity:   intensity,
+				InputSource: "WorldEvent:" + string(ev.EventType),
+			})
+		}
+	}
+
+	for _, id := range e.AgentOrder {
+		ag := e.Agents[id]
+		if ag == nil || ag.Age < e.PsychSexual.MinAdultAge {
+			continue
+		}
+
+		p := e.Perceptions[id]
+		nearby := len(p.VisibleAgents)
+		privacy := 0.25
+		privSrc := "Environment:Outdoors"
+		if ag.Indoors {
+			privacy = 0.70
+			privSrc = "Environment:IndoorsPublic"
+			if ag.BuildingID == ag.HomeID {
+				privacy = 0.90
+				privSrc = "Environment:OwnHome"
+			}
+		}
+		if nearby > 0 {
+			adj := 0.08 * float64(nearby)
+			if adj > 0.40 {
+				adj = 0.40
+			}
+			privacy -= adj
+			if privacy < 0.05 {
+				privacy = 0.05
+			}
+		}
+
+		seenTargets := make(map[string]bool)
+		var targets []psychsexualadapter.TargetObservation
+		addTarget := func(tgtID string, srcTag string) {
+			if len(targets) >= 3 || seenTargets[tgtID] || tgtID == id {
+				return
+			}
+			tgtAg := e.Agents[tgtID]
+			if tgtAg == nil || tgtAg.Age < e.PsychSexual.MinAdultAge {
+				return
+			}
+			seenTargets[tgtID] = true
+
+			sexCue := 0.25
+			cueSrc := "Default"
+			if e.AttrGraph != nil {
+				if attr, ok := e.AttrGraph.GetAttraction(id, tgtID); ok && attr != nil {
+					if dim, exists := attr.Dimensions["sexual"]; exists && dim != nil {
+						sexCue = dim.Current
+						cueSrc = "Attraction"
+					}
+				}
+			}
+
+			reciprocity := 0.35
+			recSrc := "Default"
+			if e.RelCog != nil {
+				if rc, ok := e.RelCog.GetDirection(id, tgtID); ok && rc != nil {
+					reciprocity = rc.MetaPerception.BelievedTargetAffection
+					recSrc = "RelCog"
+				}
+			}
+
+			targets = append(targets, psychsexualadapter.TargetObservation{
+				TargetID:             tgtID,
+				TargetAge:            tgtAg.Age,
+				SexCue:               sexCue,
+				PerceivedReciprocity: reciprocity,
+				OffloadCue:           0.0,
+				InputSource:          fmt.Sprintf("%s+%s+%s", srcTag, cueSrc, recSrc),
+			})
+		}
+
+		for _, tgtID := range p.VisibleAgents {
+			addTarget(tgtID, "Perception")
+		}
+		if len(targets) < 3 && e.RelMgr != nil {
+			for _, r := range e.RelMgr.ForAgent(id) {
+				if r.Familiarity > 0.2 || r.Affection > 0.1 {
+					addTarget(r.TargetID, "Relationship")
+				}
+			}
+		}
+
+		e.PsychSexual.StepAgent(psychsexualadapter.WorldAgentContext{
+			Agent:         ag,
+			WorldTime:     now,
+			Privacy:       privacy,
+			PrivacySource: privSrc,
+			NegEvents:     negByAgent[id],
+			Targets:       targets,
+		})
 	}
 }

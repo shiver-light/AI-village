@@ -8,9 +8,12 @@ import (
 // Engine 为“性心理状态 -> 性行动决策”正向仿真核心引擎。
 // 使用独立 *rand.Rand 实例以保证严格可复现。
 type Engine struct {
-	Traits Traits
-	State  State
-	rng    *rand.Rand
+	Traits          Traits
+	State           State
+	EnableEvolution bool
+	rng             *rand.Rand
+	rngSeed         int64
+	rngCalls        int64
 }
 
 // NewEngine 创建并初始化仿真引擎实例。
@@ -24,13 +27,95 @@ func NewEngine(traits Traits, seed int64) *Engine {
 	if traits.Tau <= 0 {
 		traits.Tau = 0.15
 	}
+	if traits.MinSIS1 <= 0 {
+		traits.MinSIS1 = math.Min(0.15, traits.SIS1)
+	}
+	if traits.MinSIS2 <= 0 {
+		traits.MinSIS2 = 0.15
+	}
+	if traits.MinAlphaGap <= 0 && traits.AlphaGap > 0 {
+		traits.MinAlphaGap = traits.AlphaGap
+	}
+	if traits.MinGroupSIS2 <= 0 {
+		traits.MinGroupSIS2 = traits.MinSIS2
+	}
+	if traits.Plasticity <= 0 {
+		traits.Plasticity = 0.50
+	}
+	if traits.Preferences != nil {
+		prefs := make(map[PrefType]float64, len(traits.Preferences))
+		for k, v := range traits.Preferences {
+			prefs[k] = v
+		}
+		traits.Preferences = prefs
+	}
+	if traits.HardLimits != nil {
+		limits := make(map[PrefType]bool, len(traits.HardLimits))
+		for k, v := range traits.HardLimits {
+			limits[k] = v
+		}
+		traits.HardLimits = limits
+	}
+	exhPref := traits.Preferences[PrefExhibitionism]
+	ntrPref := traits.Preferences[PrefNTR]
+	groupPref := traits.Preferences[PrefGroup]
 	return &Engine{
 		Traits: traits,
 		State: State{
-			ECtrl: 1.0,
+			ECtrl:         1.0,
+			CurrSIS1:      traits.SIS1,
+			CurrSIS2:      traits.SIS2,
+			CurrAlphaGap:  traits.AlphaGap,
+			CurrExhPref:   exhPref,
+			CurrNTRPref:   ntrPref,
+			CurrGroupPref: groupPref,
+			Stage:         EvalStage(traits.SIS1, traits.SIS2, exhPref),
+			NTRStage:      EvalNTRStage(traits.AlphaGap),
+			GroupStage:    EvalGroupStage(traits.SIS2, groupPref),
 		},
-		rng: rand.New(rand.NewSource(seed)),
+		rng:     rand.New(rand.NewSource(seed)),
+		rngSeed: seed,
 	}
+}
+
+func (e *Engine) activeSIS() (float64, float64) {
+	if e.EnableEvolution {
+		return e.State.CurrSIS1, e.State.CurrSIS2
+	}
+	return e.Traits.SIS1, e.Traits.SIS2
+}
+
+func (e *Engine) activeAlphaGap() float64 {
+	if e.EnableEvolution {
+		return e.State.CurrAlphaGap
+	}
+	return e.Traits.AlphaGap
+}
+
+// RestoreEngine 从持久化快照确定性恢复引擎实例。
+func RestoreEngine(ps PersistedEngineState) *Engine {
+	eng := NewEngine(ps.Traits, ps.RNGSeed)
+	eng.State = ps.State
+	eng.rngCalls = ps.RNGCalls
+	for i := int64(0); i < ps.RNGCalls; i++ {
+		_ = eng.rng.Float64()
+	}
+	return eng
+}
+
+// ExportState 导出可确定性恢复的引擎状态快照。
+func (e *Engine) ExportState() PersistedEngineState {
+	return PersistedEngineState{
+		Traits:   e.Traits,
+		State:    e.State,
+		RNGSeed:  e.rngSeed,
+		RNGCalls: e.rngCalls,
+	}
+}
+
+func (e *Engine) nextRand() float64 {
+	e.rngCalls++
+	return e.rng.Float64()
 }
 
 func clamp(v, lo, hi float64) float64 {
@@ -46,94 +131,79 @@ func clamp(v, lo, hi float64) float64 {
 	return v
 }
 
-// Step 执行单步正向仿真：双轨衰减 -> 输入注入 -> 游离唤醒与双阶段效用 -> 硬门控 -> Softmax 采样 -> 状态反馈。
-func (e *Engine) Step(sig ContextSignal) ActionResult {
-	dt := math.Max(0, sig.Dt)
+// AdvanceState 按模拟时间 dtMinutes 推进一次全局心理状态（双轨衰减、时间冷却、刺激注入、控制力更新）。
+// 每个模拟时间步只应调用一次，不得因遍历多个对象而重复调用。
+func (e *Engine) AdvanceState(dtMinutes float64, negEvent float64, disinhibition float64) {
+	dt := math.Max(0, dtMinutes)
 
 	// 1. 双轨自然衰减：生理唤醒（慢轨）与认知归因（快轨）分离衰减
 	e.State.APhys = e.State.APhys * math.Exp(-e.Traits.LambdaP*dt)
 	e.State.C1 = e.State.C1 * math.Exp(-e.Traits.LambdaC*dt)
-	if e.State.Refractory > 0 {
-		e.State.Refractory--
+
+	dtSec := dt * 60.0
+	if e.State.RefractorySec > 0 {
+		e.State.RefractorySec = math.Max(0, e.State.RefractorySec-dtSec)
+		e.State.Refractory = int(math.Ceil(e.State.RefractorySec / 60.0))
 	}
-	if e.State.Cooldown > 0 {
-		e.State.Cooldown--
+	if e.State.CooldownSec > 0 {
+		e.State.CooldownSec = math.Max(0, e.State.CooldownSec-dtSec)
+		e.State.Cooldown = int(math.Ceil(e.State.CooldownSec / 60.0))
 	}
 
 	// 2. 输入注入与执行控制力更新
-	neg := clamp(sig.NegEvent, 0, 1)
+	neg := clamp(negEvent, 0, 1)
 	if neg > 0 {
 		e.State.APhys = math.Min(1.5, e.State.APhys+neg)
 		e.State.C1 = math.Min(1.0, e.State.C1+neg)
 	}
-	disinhib := clamp(sig.Disinhibition, 0, 0.8)
+	disinhib := clamp(disinhibition, 0, 0.8)
 	e.State.ECtrl = math.Max(0.2, 1.0-disinhib)
+}
 
-	// 3. 游离唤醒与双阶段效用计算
-	// 游离唤醒 = 残留生理唤醒 * (1 - (1 - 同步泄漏率) * 负面认知归因)
+// EvaluateDrive 为只读驱力评估：基于当前全局心理状态快照与对象情境信号计算精确分项，不修改任何状态。
+func (e *Engine) EvaluateDrive(sig ContextSignal) DriveEvaluation {
 	aFree := e.State.APhys * (1.0 - (1.0-e.Traits.Gamma)*e.State.C1)
 	sexCue := clamp(sig.SexCue, 0, 1)
-	uFan := sexCue*e.Traits.SES + e.Traits.Wet*aFree
+	sesContrib := sexCue * e.Traits.SES
+	wetContrib := e.Traits.Wet * aFree
+	uFan := sesContrib + wetContrib
+
+	sis1, sis2 := e.activeSIS()
 	risk := 1.0 - clamp(sig.Privacy, 0, 1)
 	offload := clamp(sig.OffloadCue, 0, 1)
 	perfAnx := clamp(sig.PerfAnxiety, 0, 1)
-	// 安全卸载信号 OffloadCue 可降低表现焦虑 SIS1 的有效抑制
-	effectiveSIS1 := e.Traits.SIS1 * (1.0 - 0.8*offload)
-	uAct := uFan*(1.0-e.Traits.AlphaGap) - (e.Traits.SIS2*risk + effectiveSIS1*perfAnx)
+	effectiveSIS1 := sis1 * (1.0 - 0.8*offload)
+
+	sis1Penalty := effectiveSIS1 * perfAnx
+	sis2Penalty := sis2 * risk
+	alphaGap := e.activeAlphaGap()
+	consent := clamp(sig.PerceivedConsent, 0, 1)
+	if e.EnableEvolution && e.Traits.MinAlphaGap < 0.50 && sig.Privacy >= 0.50 {
+		alphaGap = math.Max(e.Traits.MinAlphaGap, alphaGap-1.25*consent)
+	}
+	alphaGapContrib := -uFan * alphaGap
+
+	uAct := uFan + alphaGapContrib - (sis2Penalty + sis1Penalty)
 	actionThreshold := 0.4 * e.State.ECtrl
 
-	metrics := StepMetrics{
-		AFree:           aFree,
-		UFan:            uFan,
-		UAct:            uAct,
-		ActionThreshold: actionThreshold,
-	}
+	inCooldown := e.State.Cooldown > 0 || e.State.CooldownSec > 0
+	inRefractory := e.State.Refractory > 0 || e.State.RefractorySec > 0
 
-	// 4. 硬性门控与候选动作打分
-	type candidate struct {
-		action  Action
-		utility float64
-	}
-	candidates := make([]candidate, 0, 5)
-	candidates = append(candidates, candidate{action: ActionIgnore, utility: 0.38})
-	// 仅当幻想效用 > 0.30 时才允许 Fantasy 参与竞争，避免低刺激下过度停留在幻想
-	if uFan > 0.30 {
-		candidates = append(candidates, candidate{action: ActionFantasy, utility: uFan})
-	}
+	canFantasy := uFan > 0.30
+	canProbe := uAct > 0 && !inCooldown
+	canInitiate := uAct > actionThreshold && consent >= 0.5 && !inRefractory && !inCooldown
 
-	if e.State.Cooldown > 0 {
-		// 被拒冷却期内激活退缩倾向，表现焦虑越高越倾向退缩
-		candidates = append(candidates, candidate{action: ActionWithdraw, utility: 0.35 + 0.15*e.Traits.SIS1})
-	}
-
-	if uAct > 0 && e.State.Cooldown == 0 {
-		candidates = append(candidates, candidate{action: ActionProbe, utility: uAct - 0.05*e.Traits.SIS1})
-	}
-
-	consent := clamp(sig.PerceivedConsent, 0, 1)
-	canInitiate := uAct > actionThreshold &&
-		consent >= 0.5 &&
-		e.State.Refractory == 0 &&
-		e.State.Cooldown == 0
-
-	if canInitiate {
-		candidates = append(candidates, candidate{action: ActionInitiate, utility: uAct + 0.10 - 0.10*e.Traits.SIS1})
-	}
-
-	// 若幻想效用 > 0.4 但 Initiate 被阻断，按因果优先级记录精确拦截原因
 	blockReason := BlockNone
 	if uFan > 0.4 && !canInitiate {
-		riskPenalty := e.Traits.SIS2 * risk
-		perfPenalty := effectiveSIS1 * perfAnx
 		switch {
-		case e.State.Refractory > 0:
+		case inRefractory:
 			blockReason = BlockRefractory
-		case e.State.Cooldown > 0:
+		case inCooldown:
 			blockReason = BlockCooldown
-		case e.Traits.AlphaGap >= 1.0:
+		case alphaGap >= 1.0:
 			blockReason = BlockAlphaGap
 		case uAct <= actionThreshold:
-			if perfPenalty > riskPenalty {
+			if sis1Penalty > sis2Penalty {
 				blockReason = BlockPerfAnxiety
 			} else {
 				blockReason = BlockHighRisk
@@ -143,54 +213,178 @@ func (e *Engine) Step(sig ContextSignal) ActionResult {
 		}
 	}
 
-	// 5. 数值稳定的 Softmax 采样（减去最大效用防止 exp 溢出）
-	maxU := candidates[0].utility
-	for i := 1; i < len(candidates); i++ {
-		if candidates[i].utility > maxU {
-			maxU = candidates[i].utility
+	return DriveEvaluation{
+		Metrics: StepMetrics{
+			AFree:           aFree,
+			UFan:            uFan,
+			UAct:            uAct,
+			ActionThreshold: actionThreshold,
+		},
+		SESContribution:      sesContrib,
+		WetContribution:      wetContrib,
+		SIS1Penalty:          sis1Penalty,
+		SIS2Penalty:          sis2Penalty,
+		AlphaGapContribution: alphaGapContrib,
+		BlockReason:          blockReason,
+		CanFantasy:           canFantasy,
+		CanProbe:             canProbe,
+		CanInitiate:          canInitiate,
+	}
+}
+
+// EvaluateIntent 基于 EvaluateDrive 生成全部候选动作、合法性、效用及（可选）影子意图采样。
+// 绝不修改 APhys、Refractory 或 Cooldown（仅在 sample=true 时消耗内部 RNG）。
+func (e *Engine) EvaluateIntent(sig ContextSignal, sample bool) IntentEvaluation {
+	drv := e.EvaluateDrive(sig)
+	inCooldown := e.State.Cooldown > 0 || e.State.CooldownSec > 0
+
+	allActions := []Action{ActionIgnore, ActionFantasy, ActionWithdraw, ActionProbe, ActionInitiate}
+	allElig := []bool{
+		true,
+		drv.CanFantasy,
+		inCooldown,
+		drv.CanProbe,
+		drv.CanInitiate,
+	}
+	sis1, _ := e.activeSIS()
+	fanUtil := drv.Metrics.UFan
+	if e.EnableEvolution {
+		if drv.CanInitiate {
+			fanUtil *= 0.45
+		} else if drv.CanProbe && sig.PerceivedConsent >= 0.40 {
+			fanUtil *= 0.65
 		}
 	}
-	tau := e.Traits.Tau
-	if tau <= 1e-6 {
-		tau = 1e-6
+	initUtil := drv.Metrics.UAct + 0.10 - 0.10*sis1
+	if e.EnableEvolution && sig.Privacy >= 0.65 {
+		initUtil *= 1.0 - 0.35*e.State.Habituation
 	}
-	exps := make([]float64, len(candidates))
-	sumExp := 0.0
-	for i, c := range candidates {
-		v := math.Exp((c.utility - maxU) / tau)
-		if math.IsNaN(v) || math.IsInf(v, 0) {
-			v = 0
-		}
-		exps[i] = v
-		sumExp += v
+	allUtils := []float64{
+		0.38,
+		fanUtil,
+		0.35 + 0.15*sis1,
+		drv.Metrics.UAct - 0.05*sis1,
+		initUtil,
 	}
 
-	chosen := candidates[0].action
-	if sumExp > 0 {
-		r := e.rng.Float64() * sumExp
-		cum := 0.0
-		for i, v := range exps {
-			cum += v
-			if r <= cum {
-				chosen = candidates[i].action
-				break
+	type cand struct {
+		act  Action
+		util float64
+	}
+	eligible := make([]cand, 0, len(allActions))
+	for i, ok := range allElig {
+		if ok {
+			eligible = append(eligible, cand{act: allActions[i], util: allUtils[i]})
+		}
+	}
+
+	selected := ActionIgnore
+	if sample && len(eligible) > 0 {
+		maxU := eligible[0].util
+		for i := 1; i < len(eligible); i++ {
+			if eligible[i].util > maxU {
+				maxU = eligible[i].util
 			}
 		}
+		tau := e.Traits.Tau
+		if tau <= 1e-6 {
+			tau = 0.15
+		}
+		exps := make([]float64, len(eligible))
+		sumExp := 0.0
+		for i, c := range eligible {
+			v := math.Exp((c.util - maxU) / tau)
+			if math.IsNaN(v) || math.IsInf(v, 0) {
+				v = 0
+			}
+			exps[i] = v
+			sumExp += v
+		}
+		selected = eligible[0].act
+		if sumExp > 0 {
+			r := e.nextRand() * sumExp
+			cum := 0.0
+			for i, v := range exps {
+				cum += v
+				if r <= cum {
+					selected = eligible[i].act
+					break
+				}
+			}
+		}
+	} else if len(eligible) > 0 {
+		best := 0
+		for i := 1; i < len(eligible); i++ {
+			if eligible[i].util > eligible[best].util {
+				best = i
+			}
+		}
+		selected = eligible[best].act
 	}
 
-	// 6. 状态反馈闭环
-	switch chosen {
+	var blockReasons []BlockReason
+	if drv.BlockReason != BlockNone {
+		blockReasons = append(blockReasons, drv.BlockReason)
+	}
+
+	return IntentEvaluation{
+		CandidateActions:   allActions,
+		CandidateUtilities: allUtils,
+		Eligibility:        allElig,
+		SelectedIntent:     selected,
+		BlockReasons:       blockReasons,
+		Drive:              drv,
+	}
+}
+
+// ApplyExecutionFeedback 仅在实际提交内部心理活动（如 Fantasy）或实际执行外部行动后调用。
+func (e *Engine) ApplyExecutionFeedback(action Action, accepted bool, hasPartnerResponse bool) {
+	switch action {
 	case ActionInitiate:
-		e.State.APhys = 0
-		e.State.Refractory = 5
+		if !hasPartnerResponse || accepted {
+			e.State.APhys = 0
+			e.State.Refractory = 5
+			e.State.RefractorySec = 300.0
+		}
 	case ActionFantasy:
 		e.State.APhys *= 0.7
 	}
+	if hasPartnerResponse && !accepted {
+		e.State.Cooldown = 3
+		e.State.CooldownSec = 180.0
+		e.State.C1 = math.Min(1.0, e.State.C1+0.15)
+	}
+}
+
+// Step 为独立仿真模块保留的单步闭环接口，内部委托给拆分后的标准生命周期。
+func (e *Engine) Step(sig ContextSignal) ActionResult {
+	// 兼容单步整数步数语义：先按步数递减旧整数计数，再按 dt 衰减连续状态
+	if e.State.Refractory > 0 {
+		e.State.Refractory--
+		e.State.RefractorySec = float64(e.State.Refractory) * 60.0
+	}
+	if e.State.Cooldown > 0 {
+		e.State.Cooldown--
+		e.State.CooldownSec = float64(e.State.Cooldown) * 60.0
+	}
+	dt := math.Max(0, sig.Dt)
+	e.State.APhys = e.State.APhys * math.Exp(-e.Traits.LambdaP*dt)
+	e.State.C1 = e.State.C1 * math.Exp(-e.Traits.LambdaC*dt)
+	neg := clamp(sig.NegEvent, 0, 1)
+	if neg > 0 {
+		e.State.APhys = math.Min(1.5, e.State.APhys+neg)
+		e.State.C1 = math.Min(1.0, e.State.C1+neg)
+	}
+	disinhib := clamp(sig.Disinhibition, 0, 0.8)
+	e.State.ECtrl = math.Max(0.2, 1.0-disinhib)
+
+	intent := e.EvaluateIntent(sig, true)
+	e.ApplyExecutionFeedback(intent.SelectedIntent, true, false)
 
 	return ActionResult{
-		Action:      chosen,
-		BlockReason: blockReason,
-		Metrics:     metrics,
+		Action:      intent.SelectedIntent,
+		BlockReason: intent.Drive.BlockReason,
+		Metrics:     intent.Drive.Metrics,
 	}
 }
 
@@ -198,6 +392,7 @@ func (e *Engine) Step(sig ContextSignal) ActionResult {
 func (e *Engine) ApplyFeedback(accepted bool) {
 	if !accepted {
 		e.State.Cooldown = 3
+		e.State.CooldownSec = 180.0
 		e.State.C1 = math.Min(1.0, e.State.C1+0.15)
 	}
 }

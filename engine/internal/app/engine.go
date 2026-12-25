@@ -35,6 +35,7 @@ import (
 	"between-mountains/engine/internal/perception"
 	"between-mountains/engine/internal/postintimacy"
 	"between-mountains/engine/internal/psychology"
+	"between-mountains/engine/internal/psychsexualadapter"
 	"between-mountains/engine/internal/relationship"
 	"between-mountains/engine/internal/relcognition"
 	"between-mountains/engine/internal/relforms"
@@ -142,6 +143,9 @@ type Engine struct {
 	// Phase 3.6B-4 Social Networks & Group Dynamics
 	Groups *groups.Manager
 
+	// Phase 3.7A-1 Psychosexual Runtime Foundation (Shadow Mode)
+	PsychSexual *psychsexualadapter.RuntimeManager
+
 	TodayInteractions      int
 	TodayFirstMeetings     int
 	TodayPositiveEvents    int
@@ -214,6 +218,7 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 		Goals:          goals.NewManager(cfg.Goals),
 		Planning:       planning.NewManager(),
 		Groups:         groups.NewManager(),
+		PsychSexual:    psychsexualadapter.NewRuntimeManager(cfg.PsychSexual, cfg.World.World.Seed),
 	}
 
 	eng.Bus.Subscribe(func(ev event.Event) {
@@ -271,6 +276,10 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 		eng.Goals.InitAgent(ag.ID, ag.Occupation, ag.Likes, ag.Personality, ag.HomeID, ag.WorkplaceID, eng.validGoalLocations(), "", eng.Clock.WorldSeconds)
 		eng.Planning.InitAgent(ag.ID, ag.Personality)
 		eng.Groups.InitAgent(ag.ID, ag.Personality)
+		if eng.PsychSexual != nil && eng.PsychSexual.Enabled {
+			chCopy := ch
+			eng.PsychSexual.InitAgent(ag, &chCopy, eng.Clock.WorldSeconds)
+		}
 		eng.Bus.Emit(
 			eng.Clock.WorldSeconds,
 			event.AgentCreated,
@@ -534,6 +543,27 @@ func (e *Engine) restoreSnapshot(snap *storage.WorldSnapshot) error {
 	} else if e.Groups != nil {
 		for _, id := range e.AgentOrder {
 			e.Groups.InitAgent(id, e.Agents[id].Personality)
+		}
+	}
+	if e.PsychSexual != nil && e.PsychSexual.Enabled {
+		if len(snap.PsychSexualJSON) > 0 && e.PsychSexual.PersistenceEnabled {
+			var psState psychsexualadapter.PersistedRuntimeState
+			if err := json.Unmarshal(snap.PsychSexualJSON, &psState); err == nil {
+				e.PsychSexual.RestoreState(psState)
+			}
+		} else {
+			charByID := make(map[string]config.CharacterConfig, len(e.Cfg.Characters))
+			for _, ch := range e.Cfg.Characters {
+				charByID[ch.ID] = ch
+			}
+			for _, id := range e.AgentOrder {
+				var chPtr *config.CharacterConfig
+				if ch, ok := charByID[id]; ok {
+					chCopy := ch
+					chPtr = &chCopy
+				}
+				e.PsychSexual.InitAgent(e.Agents[id], chPtr, e.Clock.WorldSeconds)
+			}
 		}
 	}
 	return nil
@@ -1155,6 +1185,10 @@ func (e *Engine) saveSnapshotLocked() error {
 	if e.Groups != nil {
 		rawGroups, _ = json.Marshal(e.Groups.SnapshotState())
 	}
+	var rawPsychSexual json.RawMessage
+	if e.PsychSexual != nil && e.PsychSexual.Enabled && e.PsychSexual.PersistenceEnabled {
+		rawPsychSexual, _ = json.Marshal(e.PsychSexual.SnapshotState())
+	}
 	snap := storage.WorldSnapshot{
 		WorldID:           e.Cfg.World.World.ID,
 		WorldName:         e.Cfg.World.World.Name,
@@ -1188,6 +1222,7 @@ func (e *Engine) saveSnapshotLocked() error {
 		GoalsJSON:         rawGoals,
 		PlanningJSON:      rawPlanning,
 		GroupsJSON:        rawGroups,
+		PsychSexualJSON:   rawPsychSexual,
 	}
 	return e.Store.SaveSnapshot(snap)
 }

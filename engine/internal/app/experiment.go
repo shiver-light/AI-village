@@ -238,6 +238,12 @@ func (e *Engine) RunSocialExperiment(days int, outDir string) (ExperimentSummary
 	}
 	writeCSV(filepath.Join(outDir, "social_events.csv"), evRows)
 
+	if e.PsychSexual != nil && e.PsychSexual.Enabled {
+		if _, err := e.PsychSexual.WriteReports(outDir); err != nil {
+			return sum, fmt.Errorf("write psychsexual reports: %w", err)
+		}
+	}
+
 	return sum, nil
 }
 

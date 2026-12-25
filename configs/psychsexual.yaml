@@ -1,0 +1,20 @@
+psychsexual:
+  enabled: true
+  shadow_mode: true
+  update_interval_sim_seconds: 300
+  trait_derivation_enabled: true
+  telemetry_enabled: true
+  telemetry_level: "Trace" # Summary | Trace | Debug
+  state_change_threshold: 0.02
+  persistence_enabled: true
+  min_adult_age: 18
+  default_traits:
+    ses: 0.55
+    sis1: 0.30
+    sis2: 0.45
+    wet: 0.25
+    gamma: 0.05
+    alpha_gap: 0.20
+    lambda_p: 0.15
+    lambda_c: 0.60
+    tau: 0.15

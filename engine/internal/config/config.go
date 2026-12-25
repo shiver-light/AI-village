@@ -3,6 +3,7 @@ package config
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 
@@ -73,17 +74,42 @@ type CharacterAppearance struct {
 }
 
 type PsychSexualTraitsConfig struct {
-	SES         float64            `yaml:"ses" json:"ses"`
-	SIS1        float64            `yaml:"sis1" json:"sis1"`
-	SIS2        float64            `yaml:"sis2" json:"sis2"`
-	Wet         float64            `yaml:"wet" json:"wet"`
-	Gamma       float64            `yaml:"gamma" json:"gamma"`
-	AlphaGap    float64            `yaml:"alpha_gap" json:"alpha_gap"`
-	LambdaP     float64            `yaml:"lambda_p" json:"lambda_p"`
-	LambdaC     float64            `yaml:"lambda_c" json:"lambda_c"`
-	Tau         float64            `yaml:"tau" json:"tau"`
+	SES         *float64           `yaml:"ses,omitempty" json:"ses,omitempty"`
+	SIS1        *float64           `yaml:"sis1,omitempty" json:"sis1,omitempty"`
+	SIS2        *float64           `yaml:"sis2,omitempty" json:"sis2,omitempty"`
+	Wet         *float64           `yaml:"wet,omitempty" json:"wet,omitempty"`
+	Gamma       *float64           `yaml:"gamma,omitempty" json:"gamma,omitempty"`
+	AlphaGap    *float64           `yaml:"alpha_gap,omitempty" json:"alpha_gap,omitempty"`
+	LambdaP     *float64           `yaml:"lambda_p,omitempty" json:"lambda_p,omitempty"`
+	LambdaC     *float64           `yaml:"lambda_c,omitempty" json:"lambda_c,omitempty"`
+	Tau         *float64           `yaml:"tau,omitempty" json:"tau,omitempty"`
 	Preferences map[string]float64 `yaml:"preferences,omitempty" json:"preferences,omitempty"`
 	HardLimits  map[string]bool    `yaml:"hard_limits,omitempty" json:"hard_limits,omitempty"`
+}
+
+type PsychSexualModuleConfig struct {
+	PsychSexual struct {
+		Enabled                  bool    `yaml:"enabled"`
+		ShadowMode               bool    `yaml:"shadow_mode"`
+		UpdateIntervalSimSeconds int64   `yaml:"update_interval_sim_seconds"`
+		TraitDerivationEnabled   bool    `yaml:"trait_derivation_enabled"`
+		TelemetryEnabled         bool    `yaml:"telemetry_enabled"`
+		TelemetryLevel           string  `yaml:"telemetry_level"`
+		StateChangeThreshold     float64 `yaml:"state_change_threshold"`
+		PersistenceEnabled       bool    `yaml:"persistence_enabled"`
+		MinAdultAge              int     `yaml:"min_adult_age"`
+		DefaultTraits            struct {
+			SES      float64 `yaml:"ses"`
+			SIS1     float64 `yaml:"sis1"`
+			SIS2     float64 `yaml:"sis2"`
+			Wet      float64 `yaml:"wet"`
+			Gamma    float64 `yaml:"gamma"`
+			AlphaGap float64 `yaml:"alpha_gap"`
+			LambdaP  float64 `yaml:"lambda_p"`
+			LambdaC  float64 `yaml:"lambda_c"`
+			Tau      float64 `yaml:"tau"`
+		} `yaml:"default_traits"`
+	} `yaml:"psychsexual"`
 }
 
 type CharacterConfig struct {
@@ -523,6 +549,7 @@ type Bundle struct {
 	Conflict      ConflictConfig
 	Goals         GoalsConfig
 	Tasks         TasksConfig
+	PsychSexual   PsychSexualModuleConfig
 	Map           MapConfig
 }
 
@@ -1086,6 +1113,14 @@ func LoadAll(rootDir string) (*Bundle, error) {
 	if err := loadYAML(filepath.Join(rootDir, "configs", "tasks.yaml"), &b.Tasks); err != nil {
 		return nil, fmt.Errorf("load tasks.yaml: %w", err)
 	}
+	if err := loadYAML(filepath.Join(rootDir, "configs", "psychsexual.yaml"), &b.PsychSexual); err != nil {
+		if !os.IsNotExist(err) {
+			return nil, fmt.Errorf("load psychsexual.yaml: %w", err)
+		}
+	}
+	if err := ValidatePsychSexualConfig(&b.PsychSexual, b.Characters); err != nil {
+		return nil, fmt.Errorf("invalid psychsexual config: %w", err)
+	}
 
 	mapPath := b.World.Map.File
 	if !filepath.IsAbs(mapPath) {
@@ -1156,6 +1191,102 @@ func validateConsentConfig(c *ConsentConfig) error {
 	}
 	if c.ConsentLifecycle.DefaultValidityHours <= 0 {
 		c.ConsentLifecycle.DefaultValidityHours = 6.0
+	}
+	return nil
+}
+
+func checkFiniteRange(name string, v, lo, hi float64) error {
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return fmt.Errorf("%s must be finite", name)
+	}
+	if v < lo || v > hi {
+		return fmt.Errorf("%s (%v) must be in [%v, %v]", name, v, lo, hi)
+	}
+	return nil
+}
+
+// ValidatePsychSexualConfig validates module-level and per-character psychsexual trait bounds.
+func ValidatePsychSexualConfig(c *PsychSexualModuleConfig, chars []CharacterConfig) error {
+	ps := &c.PsychSexual
+	if ps.UpdateIntervalSimSeconds <= 0 {
+		ps.UpdateIntervalSimSeconds = 300
+	}
+	if ps.MinAdultAge <= 0 {
+		ps.MinAdultAge = 18
+	}
+	if ps.TelemetryLevel == "" {
+		ps.TelemetryLevel = "Trace"
+	}
+	switch ps.TelemetryLevel {
+	case "Summary", "Trace", "Debug":
+	default:
+		return fmt.Errorf("invalid telemetry_level %q", ps.TelemetryLevel)
+	}
+	if ps.StateChangeThreshold < 0 || math.IsNaN(ps.StateChangeThreshold) || math.IsInf(ps.StateChangeThreshold, 0) {
+		return fmt.Errorf("state_change_threshold must be finite and >= 0")
+	}
+
+	dt := &ps.DefaultTraits
+	if dt.LambdaP == 0 {
+		dt.LambdaP = 0.15
+	}
+	if dt.LambdaC == 0 {
+		dt.LambdaC = 0.60
+	}
+	if dt.Tau == 0 {
+		dt.Tau = 0.15
+	}
+	for _, chk := range []struct {
+		n      string
+		v, l, h float64
+	}{
+		{"default_traits.ses", dt.SES, 0, 1},
+		{"default_traits.sis1", dt.SIS1, 0, 1},
+		{"default_traits.sis2", dt.SIS2, 0, 1},
+		{"default_traits.wet", dt.Wet, 0, 1},
+		{"default_traits.gamma", dt.Gamma, 0, 1},
+		{"default_traits.alpha_gap", dt.AlphaGap, 0, 1.5},
+		{"default_traits.lambda_p", dt.LambdaP, 0.0001, 10},
+		{"default_traits.lambda_c", dt.LambdaC, 0.0001, 10},
+		{"default_traits.tau", dt.Tau, 0.001, 10},
+	} {
+		if err := checkFiniteRange(chk.n, chk.v, chk.l, chk.h); err != nil {
+			return err
+		}
+	}
+
+	for _, ch := range chars {
+		if ch.PsychSexual == nil {
+			continue
+		}
+		p := ch.PsychSexual
+		ptrChecks := []struct {
+			n      string
+			ptr    *float64
+			l, h   float64
+		}{
+			{"ses", p.SES, 0, 1},
+			{"sis1", p.SIS1, 0, 1},
+			{"sis2", p.SIS2, 0, 1},
+			{"wet", p.Wet, 0, 1},
+			{"gamma", p.Gamma, 0, 1},
+			{"alpha_gap", p.AlphaGap, 0, 1.5},
+			{"lambda_p", p.LambdaP, 0.0001, 10},
+			{"lambda_c", p.LambdaC, 0.0001, 10},
+			{"tau", p.Tau, 0.001, 10},
+		}
+		for _, pc := range ptrChecks {
+			if pc.ptr != nil {
+				if err := checkFiniteRange(fmt.Sprintf("%s.psychsexual.%s", ch.ID, pc.n), *pc.ptr, pc.l, pc.h); err != nil {
+					return err
+				}
+			}
+		}
+		for pref, val := range p.Preferences {
+			if err := checkFiniteRange(fmt.Sprintf("%s.psychsexual.preferences.%s", ch.ID, pref), val, 0, 1); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

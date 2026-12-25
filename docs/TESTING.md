@@ -18,3 +18,10 @@ go vet ./...
 cd engine && go run ./cmd/simulator --headless --days 1 --stats
 ```
 检查每人行为次数、睡眠时长、进食次数、工作时长、访问地点、失败次数、越界/穿墙检查与内存占用。
+
+## 4. Phase 3.7A-1 Psychosexual Runtime 验证
+```bash
+cd engine && go test -v -race ./tests -run TestPhase37A1
+cd engine && go run ./cmd/p37exp
+```
+覆盖显式特质加载（含显式 `0.0`）、事件去重、多目标评估隔离、时间尺度一致性、确定性回放、SQLite 快照恢复、Shadow Mode 零干扰及 365 天稳定性。

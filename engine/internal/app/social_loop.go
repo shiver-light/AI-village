@@ -9,13 +9,13 @@ import (
 	"between-mountains/engine/internal/attraction"
 	"between-mountains/engine/internal/behavior"
 	"between-mountains/engine/internal/config"
+	"between-mountains/engine/internal/conflict"
 	"between-mountains/engine/internal/consent"
 	"between-mountains/engine/internal/courtship"
 	"between-mountains/engine/internal/drives"
 	"between-mountains/engine/internal/event"
 	"between-mountains/engine/internal/interaction"
 	"between-mountains/engine/internal/longterm"
-	"between-mountains/engine/internal/conflict"
 	"between-mountains/engine/internal/memory"
 	"between-mountains/engine/internal/perception"
 	"between-mountains/engine/internal/psychology"
@@ -237,6 +237,8 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 		}
 		other := e.Agents[oid]
 		rel, _ := e.RelMgr.Get(ag.ID, oid)
+		// Candidate copy only. Do not overwrite the persisted attraction dimension.
+		rel.Attraction = 100 * e.dateInterest(ag.ID, oid, now)
 		isSleeping := other.CurrentAction != nil && other.CurrentAction.Type == behavior.ActionSleep
 		cands = append(cands, social.CandidateAgent{
 			ID:          other.ID,
@@ -339,6 +341,15 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 	if err != nil {
 		return false
 	}
+	if in.Type == interaction.TypeExpressInterest {
+		inv, err := e.Courtship.CreateInvitation(courtship.InvExplicitDate, ag.ID, []string{target.ID}, "交谈", "约会", "约会", locName, now, 0.5, now)
+		if err != nil {
+			e.IntMgr.Finish(in.ID, interaction.StateFailed, now)
+			return false
+		}
+		in.InvitationID = inv.InvitationID
+		e.dateEvent(in, now, "date_invited", "发起了约会邀请")
+	}
 	ag.InteractionID = in.ID
 	target.InteractionID = in.ID
 	ag.Stats.InitiatedCount++
@@ -380,6 +391,12 @@ func (e *Engine) stepInteractionsLocked(now int64) {
 				target.Personality, target.Needs, target.Emotions,
 				target.SocialFatigue, isSleeping, rel, in.Type, hasConf, e.randSource(),
 			)
+			if in.InvitationID != "" && !e.answerDate(in, now, accepted) {
+				if accepted {
+					rejReason = "暂时不想约会"
+				}
+				accepted = false
+			}
 			if !accepted {
 				target.Stats.RejectedCount++
 				e.TodayRejections++
@@ -566,6 +583,23 @@ func (e *Engine) advanceDialogueTurnLocked(in *interaction.Interaction, now int6
 	in.CurrentTurn++
 	in.SpeakerID = sp.ID
 	in.Topic = out.Topic
+	// Escalation needs observed friction and stress, never a random fight.
+	if in.CurrentTurn == 1 && in.Type != interaction.TypeApologize && e.MemStore.HasRecentType(sp.ID, ls.ID, "missed_promise", now, 86400) && sp.Personality.Agreeableness < 0.5 {
+		out.Tone = interaction.ToneCritical
+		out.Summary = sp.Name + "向" + ls.Name + "追问了上次失约的原因。"
+		out.Intent = "追问未履行的约定"
+		out.Outcome = "conflict_shift"
+	} else if in.CurrentTurn >= 2 && in.Type != interaction.TypeApologize && in.Type != interaction.TypeHelp && in.Type != interaction.TypeComfort && (out.Tone == interaction.ToneImpatient || in.Tone == interaction.ToneImpatient || (sp.Needs.Solitude < 0.35 && sp.SocialFatigue > 0.45)) {
+		if sp.Personality.Agreeableness < 0.5 && (sp.Emotions.Anger > 0.25 || sp.Needs.Solitude < 0.3 || in.Tone == interaction.ToneImpatient) {
+			out.Tone = interaction.ToneCritical
+			out.Outcome = "conflict_shift"
+			out.Intent = "表达不满"
+			out.Summary = sp.Name + "对" + ls.Name + "表达了不满。"
+		} else {
+			out.Tone = interaction.ToneImpatient
+			out.Summary = sp.Name + "有些不耐烦。"
+		}
+	}
 	in.Tone = out.Tone
 	turnDur := int64(e.Cfg.Social.Social.Interaction.TurnDurationSeconds)
 	if turnDur <= 0 {
@@ -601,12 +635,16 @@ func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64)
 	}
 	in.Settled = true
 
-	isConflict := in.Type == interaction.TypeArgue || in.Tone == interaction.ToneAngry || in.Tone == interaction.ToneCritical
-	isPositive := !isConflict && in.Tone != interaction.ToneDistant
+	tone := outcomeTone(in)
+	isConflict := in.Type == interaction.TypeArgue || tone == interaction.ToneAngry || tone == interaction.ToneCritical
+	if isConflict && in.Type != interaction.TypeArgue {
+		in.Reason = "交谈中发生言语冲突"
+	}
+	isPositive := !isConflict && (tone == interaction.ToneFriendly || tone == interaction.ToneSupportive || tone == interaction.ToneEnthusiastic || tone == interaction.ToneApologetic)
 	isMinor := in.Type == interaction.TypeGreeting
 
 	// Base deltas by interaction type
-	baseAff, baseTrust, baseResp, baseFam, baseAttr, baseGuilt := 2.5, 1.2, 0.8, 4.0, 0.0, 0.0
+	baseAff, baseTrust, baseResp, baseFam, baseGuilt := 2.5, 1.2, 0.8, 4.0, 0.0
 	switch in.Type {
 	case interaction.TypeGreeting:
 		baseAff, baseTrust, baseResp, baseFam = 1.2, 0.4, 0.3, 2.5
@@ -617,13 +655,16 @@ func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64)
 	case interaction.TypeDrinkTeaTogether, interaction.TypeWalkTogether, interaction.TypeEatTogether:
 		baseAff, baseTrust, baseResp, baseFam = 4.2, 2.5, 1.8, 5.5
 	case interaction.TypeExpressInterest:
-		baseAff, baseTrust, baseResp, baseFam, baseAttr = 3.5, 1.5, 1.5, 3.5, 7.5
+		baseAff, baseTrust, baseResp, baseFam = 3.5, 1.5, 1.5, 3.5
 	case interaction.TypeArgue:
 		baseAff, baseTrust, baseResp, baseFam, baseGuilt = -7.5, -5.0, -3.5, 2.0, 2.0
 	case interaction.TypeApologize:
 		baseAff, baseTrust, baseResp, baseFam, baseGuilt = 4.0, 3.5, 2.5, 2.0, -4.0
 	}
 
+	if isConflict && in.Type != interaction.TypeArgue {
+		baseAff, baseTrust, baseResp = -3, -1.5, -1
+	}
 	fatigueCost := e.Cfg.Social.Social.Cooldown.SocialFatiguePerInteraction
 	if fatigueCost <= 0 {
 		fatigueCost = 0.22
@@ -658,6 +699,14 @@ func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64)
 		src := e.Agents[srcID]
 		if src == nil {
 			continue
+		}
+		quality := contactQuality(in, tone, src, isConflict)
+		isPositive := quality > 0
+		aff, trust, respect := baseAff, baseTrust, baseResp
+		if !isConflict {
+			aff *= quality
+			trust *= quality
+			respect *= quality
 		}
 		src.SocialFatigue = math.Min(1.0, src.SocialFatigue+fatigueCost*(1.2-0.5*src.Personality.Extraversion))
 		if isPositive {
@@ -698,18 +747,15 @@ func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64)
 			ctxFactor := 1.0 + float64(shared)*0.15
 
 			e.applyAndEmitDelta(mainEventID, srcID, dstID, "familiarity", baseFam*ctxFactor, isMinor, summary, now)
-			e.applyAndEmitDelta(mainEventID, srcID, dstID, "affection", baseAff*pFactor*ctxFactor, isMinor, summary, now)
-			e.applyAndEmitDelta(mainEventID, srcID, dstID, "trust", baseTrust*pFactor, isMinor, summary, now)
-			e.applyAndEmitDelta(mainEventID, srcID, dstID, "respect", baseResp*pFactor, isMinor, summary, now)
-			if baseAttr != 0 {
-				e.applyAndEmitDelta(mainEventID, srcID, dstID, "attraction", baseAttr*(0.7+0.6*src.Personality.Openness), false, summary, now)
-			}
+			e.applyAndEmitDelta(mainEventID, srcID, dstID, "affection", aff*pFactor*ctxFactor, isMinor, summary, now)
+			e.applyAndEmitDelta(mainEventID, srcID, dstID, "trust", trust*pFactor, isMinor, summary, now)
+			e.applyAndEmitDelta(mainEventID, srcID, dstID, "respect", respect*pFactor, isMinor, summary, now)
 			if baseGuilt != 0 {
 				e.applyAndEmitDelta(mainEventID, srcID, dstID, "guilt", baseGuilt*(0.6+0.6*src.Personality.Empathy), false, summary, now)
 			}
 
 			memType := "conversation"
-			val := 0.4
+			val := 0.4 * quality
 			imp := 0.45
 			if isConflict {
 				memType = "conflict"
@@ -741,7 +787,7 @@ func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64)
 
 			// Feed perceived social outcome into Psychology Engine
 			peType := "ConversationCompleted"
-			expOut, actOut := 0.55, 0.72
+			expOut, actOut := 0.55, 0.55+0.17*quality
 			if isConflict {
 				peType = "Argument"
 				expOut, actOut = 0.55, 0.15
@@ -776,9 +822,9 @@ func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64)
 				EvidenceIDs:     []string{mainEventID},
 				WorldTime:       now,
 			}, src.Personality, src.Needs, nil, 1)
-			e.updateAttractionOnEncounterLocked(src, dst, mainEventID, isPositive, isConflict, false, 0.65, float64(in.EndTime-in.StartTime), now)
+			e.updateAttractionOnEncounterLocked(src, dst, mainEventID, isPositive, quality < 0, false, 0.5+0.15*quality, float64(now-in.StartTime), now)
 			if e.ExpMgr != nil {
-				liking, sat, meaning, wb, cost := 0.70, 0.72, 0.45, 0.68, 0.10
+				liking, sat, meaning, wb, cost := 0.5+0.2*quality, 0.5+0.22*quality, 0.45, 0.5+0.18*quality, 0.10
 				if isConflict {
 					liking, sat, meaning, wb, cost = 0.20, 0.22, 0.55, 0.35, 0.65
 				}
@@ -823,6 +869,8 @@ func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64)
 			if e.Courtship != nil && e.AttrGraph != nil {
 				if st, ok := e.AttrGraph.GetAttraction(srcID, dstID); ok {
 					snap := attrSnapFromState(st)
+					current, _ := e.RelMgr.Get(srcID, dstID)
+					e.applyAndEmitDelta(mainEventID, srcID, dstID, "attraction", 100*snap.Romantic-current.Attraction, false, "更新浪漫吸引", now)
 					e.Courtship.UpdateMotivation(srcID, dstID, snap.Romantic, snap.Sexual, snap.Emotional, now)
 					var percRecip, uncert float64 = 0.5, 0.5
 					if e.RelCog != nil {
@@ -907,7 +955,7 @@ func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64)
 							e.RelForms.GetOrCreateStructure(srcID, dstID, now)
 						}
 						if e.LongTerm != nil {
-							respQ := 0.55
+							respQ := 0.55 * quality
 							if isConflict {
 								respQ = -0.50
 							}
@@ -1139,7 +1187,7 @@ func (e *Engine) stepCommitmentsLocked(now int64) {
 						if e.Conflict != nil {
 							rWO, _ := e.RelMgr.Get(waitingID, otherID)
 							rOW, _ := e.RelMgr.Get(otherID, waitingID)
-							e.Conflict.TriggerOrMergeConflict(conflict.TriggerInput{
+							episode := e.Conflict.TriggerOrMergeConflict(conflict.TriggerInput{
 								InitiatorID:       otherID,
 								ResponderID:       waitingID,
 								TriggerType:       conflict.TriggerMissedPromise,
@@ -1155,6 +1203,11 @@ func (e *Engine) stepCommitmentsLocked(now int64) {
 								StressB:           wag.Emotions.Anxiety,
 								Now:               now,
 							})
+							if episode != nil && episode.CreatedAt == now {
+								e.TodayNegativeEvents++
+								e.Bus.Emit(now, event.ConflictStarted, []string{waitingID, otherID}, event.Location{Target: c.LocationID}, fmt.Sprintf("%s因%s未赴约而产生不满。", wag.Name, oag.Name), map[string]any{"episode_id": episode.ID, "trigger": "missed_promise"}, []string{ev.EventID})
+							}
+
 						}
 						e.MemStore.Add(memory.SocialMemory{
 							OwnerID:       waitingID,
@@ -1178,6 +1231,14 @@ func (e *Engine) finishAndClearInteractionLocked(in *interaction.Interaction, st
 	finished, ok := e.IntMgr.Finish(in.ID, st, now)
 	if !ok {
 		return
+	}
+	if finished.InvitationID != "" {
+		if st == interaction.StateCompleted {
+			e.finishDate(finished, now)
+		} else if st != interaction.StateRejected {
+			_ = e.Courtship.CancelInvitation(finished.InvitationID)
+			e.dateEvent(finished, now, "date_cancelled", "约会未能完成")
+		}
 	}
 	for _, pid := range finished.Participants {
 		if ag := e.Agents[pid]; ag != nil {
@@ -1279,7 +1340,10 @@ func (e *Engine) updateAttractionOnEncounterLocked(obs, tgt *agent.Agent, evID s
 	if shared > 1 {
 		shared = 1
 	}
-	evValence := 0.35
+	evValence := 0.0
+	if pos {
+		evValence = 0.35
+	}
 	if neg || rej {
 		evValence = -0.45
 	}
@@ -1364,7 +1428,7 @@ func interactionLabel(t interaction.InteractionType) string {
 	case interaction.TypeGroupTalk:
 		return "多人交谈"
 	case interaction.TypeExpressInterest:
-		return "表达关心"
+		return "约会"
 	default:
 		return string(t)
 	}

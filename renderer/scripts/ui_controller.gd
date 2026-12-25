@@ -21,12 +21,23 @@ extends CanvasLayer
 
 var _world: Node = null
 var _events: Array = []
+var _social_events: Array[Dictionary] = []
+var _social_only := false
 var _current_agent_id: String = ""
 var _last_metrics_poll: float = 0.0
 var _server_metrics: Dictionary = {}
 
 func _ready() -> void:
 	_world = get_parent()
+	var filter := CheckButton.new()
+	filter.text = "只看约会、恋爱和冲突"
+	var box := history_list.get_parent()
+	box.add_child(filter)
+	box.move_child(filter, history_list.get_index())
+	filter.toggled.connect(func(enabled: bool):
+		_social_only = enabled
+		_refresh_event_feed()
+	)
 	history_panel.visible = false
 	inspector_panel.visible = false
 	debug_panel.visible = false
@@ -150,12 +161,24 @@ func show_toast(msg: String) -> void:
 			banner_label.visible = false
 	)
 
+func _remember_social(ev: Dictionary) -> void:
+	var payload = ev.get("payload")
+	if ev.get("event_type") != "ConflictStarted" and not (payload is Dictionary and payload.has("courtship_stage")):
+		return
+	_social_events.append(ev)
+	if _social_events.size() > 100:
+		_social_events.pop_front()
+
 func set_events(evs: Array) -> void:
+	_social_events.clear()
+	for ev in evs:
+		_remember_social(ev)
 	_events = evs.duplicate()
 	_refresh_event_feed()
 
 func push_event(ev: Dictionary) -> void:
 	_events.append(ev)
+	_remember_social(ev)
 	if _events.size() > 200:
 		_events.pop_front()
 	_refresh_event_feed()
@@ -182,8 +205,11 @@ func _refresh_event_feed() -> void:
 
 	if history_panel.visible:
 		var lines := PackedStringArray()
-		for i in range(_events.size() - 1, -1, -1):
-			var ev: Dictionary = _events[i]
+		var history: Array = _social_events if _social_only else _events
+		if _social_only and history.is_empty():
+			lines.append("近期还没有约会、恋爱或冲突记录。")
+		for i in range(history.size() - 1, -1, -1):
+			var ev: Dictionary = history[i]
 			var wt := int(ev.get("world_time", 0))
 			var sod := wt % 86400
 			lines.append("%02d:%02d  %s" % [sod / 3600, (sod % 3600) / 60, str(ev.get("summary", ""))])

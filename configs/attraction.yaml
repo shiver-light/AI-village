@@ -39,7 +39,7 @@ attraction:
     aesthetic_decay_per_day: 0.04
     sexual_growth_per_hour: 0.35
     sexual_decay_per_day: 0.06
-    romantic_growth_per_hour: 0.22
+    romantic_growth_per_hour: 0.65
     romantic_decay_per_day: 0.03
     emotional_growth_per_hour: 0.25
     emotional_decay_per_day: 0.02

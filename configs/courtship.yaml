@@ -24,7 +24,7 @@ courtship_profile:
 
 courtship_motivation:
   min_attraction_for_interest: 0.35
-  interest_growth_rate: 0.12
+  interest_growth_rate: 0.28
   interest_decay_per_hour: 0.004
   readiness_baseline: 0.55
 

@@ -96,3 +96,10 @@
 
 ## 4. 断线重连
 Godot 断线后按指数退避重连，收到 `WORLD_SNAPSHOT` 后校验 `map_version` 与 `sequence`，过滤过期/重复序列号并恢复全部人物与移动插值。
+
+## Phase 3.6A 社交事件
+
+现有交互对象新增可选字段 `courtship_invitation_id`，缺失表示普通社交或旧存档。约会使用现有 ExpressInterest 互动，仍需接受、到场和完成。
+观察者通过 EVENT_CREATED 接收 RelationshipMilestone，payload 中的 interaction_id 和 invitation_id 用于关联同次互动。
+courtship_stage 取值包括 date_invited、date_accepted、date_declined、date_cancelled、date_completed、disclosure、reciprocated、deferred、declined、confirmed。只有 confirmed 表示双方协议已确认。普通拒邀不等同于永久拒绝恋爱。
+一方实际等待、另一方失约且新建冲突时，ConflictStarted 的 payload 包含 episode_id 和 trigger=missed_promise，cause_event_ids 指向 PromiseBroken。失约次数和冲突次数不可相加当作独立事件数。

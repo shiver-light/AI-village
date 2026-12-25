@@ -2,6 +2,7 @@ package courtship
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"sync"
 
@@ -11,29 +12,29 @@ import (
 )
 
 type CourtshipStats struct {
-	ActiveRomanticInterests  int   `json:"active_romantic_interests"`
-	ProactiveApproaches      int64 `json:"proactive_approaches"`
-	IndirectExpressions      int64 `json:"indirect_expressions"`
-	DirectExpressions        int64 `json:"direct_expressions"`
-	InvitationsSent          int64 `json:"invitations_sent"`
-	InvitationsAccepted      int64 `json:"invitations_accepted"`
-	InvitationsDeclined      int64 `json:"invitations_declined"`
-	InvitationsCancelled     int64 `json:"invitations_cancelled"`
-	SignalsSent              int64 `json:"signals_sent"`
-	SignalsMisinterpreted    int64 `json:"signals_misinterpreted"`
-	RelationshipProposals    int64 `json:"relationship_proposals"`
-	ConfirmedRelationships   int64 `json:"confirmed_relationships"`
-	PostRejectionViolations  int64 `json:"post_rejection_violations"`
-	ExpiredOpportunities     int64 `json:"expired_opportunities"`
+	ActiveRomanticInterests int   `json:"active_romantic_interests"`
+	ProactiveApproaches     int64 `json:"proactive_approaches"`
+	IndirectExpressions     int64 `json:"indirect_expressions"`
+	DirectExpressions       int64 `json:"direct_expressions"`
+	InvitationsSent         int64 `json:"invitations_sent"`
+	InvitationsAccepted     int64 `json:"invitations_accepted"`
+	InvitationsDeclined     int64 `json:"invitations_declined"`
+	InvitationsCancelled    int64 `json:"invitations_cancelled"`
+	SignalsSent             int64 `json:"signals_sent"`
+	SignalsMisinterpreted   int64 `json:"signals_misinterpreted"`
+	RelationshipProposals   int64 `json:"relationship_proposals"`
+	ConfirmedRelationships  int64 `json:"confirmed_relationships"`
+	PostRejectionViolations int64 `json:"post_rejection_violations"`
+	ExpiredOpportunities    int64 `json:"expired_opportunities"`
 }
 
 type PersistedState struct {
-	Profiles        map[string]CourtshipProfile `json:"profiles,omitempty"`
-	States          []*CourtshipState           `json:"states,omitempty"`
-	Invitations     []*Invitation               `json:"invitations,omitempty"`
-	Disclosures     []*RomanticDisclosure       `json:"disclosures,omitempty"`
-	Rejections      []RejectionRecord           `json:"rejections,omitempty"`
-	Stats           CourtshipStats              `json:"stats"`
+	Profiles    map[string]CourtshipProfile `json:"profiles,omitempty"`
+	States      []*CourtshipState           `json:"states,omitempty"`
+	Invitations []*Invitation               `json:"invitations,omitempty"`
+	Disclosures []*RomanticDisclosure       `json:"disclosures,omitempty"`
+	Rejections  []RejectionRecord           `json:"rejections,omitempty"`
+	Stats       CourtshipStats              `json:"stats"`
 }
 
 type Manager struct {
@@ -396,6 +397,21 @@ func (m *Manager) RespondToDisclosure(
 	if !ok {
 		return fmt.Errorf("disclosure %s not found", discID)
 	}
+	if d.Status != DiscDelivered {
+		return fmt.Errorf("disclosure already answered")
+	}
+	if resp == RespAcceptRelationshipProposal {
+		if d.Type != DiscProposeRelationship || relCog == nil || agreementID == "" {
+			return fmt.Errorf("invalid relationship proposal")
+		}
+		if _, err := relCog.ProposeAgreement(agreementID, "RomanticPartner", d.SenderID, d.RecipientID, []string{"mutual_romance"}, true, "private", now); err != nil {
+			return err
+		}
+		if err := relCog.AcceptAgreement(d.SenderID, d.RecipientID, agreementID, 1, now); err != nil {
+			return err
+		}
+		m.stats.ConfirmedRelationships++
+	}
 	d.Status = DiscResponded
 	d.Response = resp
 	st := m.getOrCreateStateLocked(d.SenderID, d.RecipientID)
@@ -409,13 +425,6 @@ func (m *Manager) RespondToDisclosure(
 		st.ResponseState = RespPositive
 		st.ProposalState = PropAccepted
 		st.Timeline = append(st.Timeline, DecisionTimelineEntry{Timestamp: now, Stage: "ProposalAccepted", Summary: "双方确认建立浪漫关系"})
-		if relCog != nil && agreementID != "" {
-			if _, err := relCog.ProposeAgreement(agreementID, "RomanticPartner", d.SenderID, d.RecipientID, []string{"mutual_romance"}, true, "private", now); err == nil {
-				if err := relCog.AcceptAgreement(d.SenderID, d.RecipientID, agreementID, 1, now); err == nil {
-					m.stats.ConfirmedRelationships++
-				}
-			}
-		}
 	case RespNeedTime:
 		st.ResponseState = RespPending
 		st.PursuitState = PursuitPaused
@@ -494,7 +503,7 @@ func (m *Manager) StepLifecycle(dtHours float64, now int64) {
 	activeCount := 0
 	for _, st := range m.states {
 		if st.PursuitState != PursuitActive && st.Motivation.RomanticInterest > 0 {
-			st.Motivation.RomanticInterest = Clamp01(st.Motivation.RomanticInterest - decay)
+			st.Motivation.RomanticInterest = Clamp01(st.Motivation.RomanticInterest * math.Exp(-decay))
 		}
 		if st.Motivation.RomanticInterest >= m.cfg.CourtshipMotivation.MinAttractionForInterest {
 			activeCount++
@@ -576,6 +585,8 @@ func (m *Manager) SnapshotState() PersistedState {
 	for _, d := range m.disclosures {
 		ps.Disclosures = append(ps.Disclosures, d)
 	}
+	sort.Slice(ps.Invitations, func(i, j int) bool { return ps.Invitations[i].InvitationID < ps.Invitations[j].InvitationID })
+	sort.Slice(ps.Disclosures, func(i, j int) bool { return ps.Disclosures[i].DisclosureID < ps.Disclosures[j].DisclosureID })
 	return ps
 }
 
@@ -588,6 +599,7 @@ func (m *Manager) RestoreState(ps PersistedState) {
 	m.disclosures = make(map[string]*RomanticDisclosure, len(ps.Disclosures))
 	m.rejections = append([]RejectionRecord(nil), ps.Rejections...)
 	m.stats = ps.Stats
+	m.seq = int64(len(ps.Invitations) + len(ps.Disclosures) + len(ps.Rejections))
 	for k, v := range ps.Profiles {
 		m.profiles[k] = v
 	}
@@ -607,4 +619,15 @@ func abs64(v int64) int64 {
 		return -v
 	}
 	return v
+}
+
+// CompleteInvitation only succeeds after acceptance and an actual meeting.
+func (m *Manager) CompleteInvitation(id string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	inv := m.invitations[id]
+	if inv == nil {
+		return fmt.Errorf("unknown invitation %s", id)
+	}
+	return inv.Complete()
 }

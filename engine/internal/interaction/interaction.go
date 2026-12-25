@@ -56,6 +56,7 @@ type Direction struct {
 }
 
 type Interaction struct {
+	InvitationID  string               `json:"courtship_invitation_id,omitempty"`
 	ID            string               `json:"id"`
 	Type          InteractionType      `json:"type"`
 	InitiatorID   string               `json:"initiator_id"`
@@ -108,15 +109,15 @@ type Commitment struct {
 }
 
 type Manager struct {
-	mu           sync.RWMutex
-	active       map[string]*Interaction
-	agentBusy    map[string]string // agentID -> interactionID
-	history      []*Interaction
-	commitments  map[string]*Commitment
-	seq          int64
-	commitSeq    int64
-	cfg          config.SocialConfig
-	Dialogue     DialogueProvider
+	mu          sync.RWMutex
+	active      map[string]*Interaction
+	agentBusy   map[string]string // agentID -> interactionID
+	history     []*Interaction
+	commitments map[string]*Commitment
+	seq         int64
+	commitSeq   int64
+	cfg         config.SocialConfig
+	Dialogue    DialogueProvider
 }
 
 func NewManager(cfg config.SocialConfig) *Manager {

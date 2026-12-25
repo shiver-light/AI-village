@@ -3,6 +3,7 @@ module between-mountains/engine
 go 1.26.0
 
 require (
+	psychsexual v0.0.0
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gorilla/websocket v1.5.3 // indirect
@@ -16,3 +17,5 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.64.0 // indirect
 )
+
+replace psychsexual => ../psychsexual

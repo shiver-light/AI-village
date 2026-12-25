@@ -30,8 +30,8 @@ courtship_motivation:
 
 romantic_actions:
   max_candidates_per_eval: 8
-  wait_base_utility: 0.22
-  time_cost_weight: 0.18
+  wait_base_utility: 0.14
+  time_cost_weight: 0.14
   attention_budget: 5
 
 social_opportunity:
@@ -58,12 +58,12 @@ romantic_risk:
   friendship_loss_weight: 0.35
 
 romantic_utility:
-  emotional_reward_weight: 0.35
-  relationship_progress_weight: 0.30
-  information_gain_weight: 0.20
+  emotional_reward_weight: 0.45
+  relationship_progress_weight: 0.35
+  information_gain_weight: 0.22
   relief_weight: 0.15
-  rejection_cost_weight: 0.35
-  embarrassment_cost_weight: 0.20
+  rejection_cost_weight: 0.25
+  embarrassment_cost_weight: 0.15
 
 romantic_disclosure:
   min_readiness_for_proposal: 0.55

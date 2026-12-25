@@ -104,17 +104,31 @@ type candidateSpec struct {
 }
 
 var defaultCandidates = []candidateSpec{
+	// Withdrawal / Wait / Passive strategies
 	{ActWait, CatWithdrawalOrWait, 0.0, 0.0, 0.0, 0.0, 0.0},
 	{ActDelayExpression, CatWithdrawalOrWait, 0.05, 0.02, 0.02, 0.0, 0.02},
 	{ActMaintainFriendship, CatWithdrawalOrWait, 0.10, 0.05, 0.05, 0.10, 0.10},
-	{ActStartConversation, CatOrdinarySocial, 0.15, 0.08, 0.15, 0.18, 0.12},
-	{ActSpendTimeTogether, CatOrdinarySocial, 0.22, 0.12, 0.22, 0.26, 0.18},
-	{ActInviteToSharedActivity, CatProactiveAttention, 0.35, 0.20, 0.32, 0.35, 0.22},
-	{ActExpressSpecialInterest, CatIndirectExpression, 0.48, 0.35, 0.42, 0.44, 0.25},
-	{ActAskRelationshipPreference, CatIndirectExpression, 0.55, 0.42, 0.62, 0.40, 0.26},
-	{ActAskForDate, CatDirectExpression, 0.78, 0.65, 0.72, 0.65, 0.32},
-	{ActExpressRomanticInterest, CatDirectExpression, 0.88, 0.78, 0.82, 0.72, 0.35},
-	{ActProposeRomanticRelationship, CatDirectExpression, 0.96, 0.90, 0.90, 0.90, 0.42},
+	{ActReduceContact, CatWithdrawalOrWait, 0.0, 0.02, 0.0, -0.10, 0.05},
+	{ActWithdraw, CatWithdrawalOrWait, 0.0, 0.0, 0.0, -0.20, 0.05},
+	{ActAbandonPursuit, CatWithdrawalOrWait, 0.0, 0.0, 0.0, -0.30, 0.05},
+	// Ordinary social
+	{ActStartConversation, CatOrdinarySocial, 0.15, 0.06, 0.15, 0.18, 0.10},
+	{ActSpendTimeTogether, CatOrdinarySocial, 0.22, 0.10, 0.22, 0.26, 0.15},
+	// Proactive attention (low-risk)
+	{ActInitiateContact, CatProactiveAttention, 0.20, 0.08, 0.20, 0.24, 0.12},
+	{ActGiveCompliment, CatProactiveAttention, 0.28, 0.12, 0.26, 0.30, 0.14},
+	{ActOfferEmotionalSupport, CatProactiveAttention, 0.25, 0.10, 0.24, 0.32, 0.16},
+	{ActInviteToSharedActivity, CatProactiveAttention, 0.35, 0.16, 0.34, 0.38, 0.18},
+	// Indirect expression
+	{ActExpressEnjoymentOfCompany, CatIndirectExpression, 0.42, 0.20, 0.38, 0.42, 0.18},
+	{ActExpressVulnerability, CatIndirectExpression, 0.45, 0.26, 0.40, 0.45, 0.20},
+	{ActExpressSpecialInterest, CatIndirectExpression, 0.50, 0.28, 0.46, 0.48, 0.20},
+	{ActAskRelationshipPreference, CatIndirectExpression, 0.55, 0.32, 0.64, 0.44, 0.22},
+	// Direct expression
+	{ActAskForDate, CatDirectExpression, 0.78, 0.48, 0.72, 0.68, 0.26},
+	{ActExpressRomanticInterest, CatDirectExpression, 0.88, 0.58, 0.82, 0.76, 0.28},
+	{ActDiscussMutualFeelings, CatDirectExpression, 0.90, 0.55, 0.86, 0.82, 0.28},
+	{ActProposeRomanticRelationship, CatDirectExpression, 0.96, 0.72, 0.90, 0.92, 0.34},
 }
 
 // EvaluateCandidateActions scores all legal courtship actions using bounded signaling game
@@ -185,7 +199,7 @@ func EvaluateCandidateActions(
 			results = append(results, res)
 			continue
 		}
-		if (c.action == ActExpressRomanticInterest || c.action == ActAskForDate) && mot.RomanticInterest < cfg.RomanticDisclosure.MinInterestForExpression {
+		if (c.action == ActExpressRomanticInterest || c.action == ActAskForDate || c.action == ActDiscussMutualFeelings) && mot.RomanticInterest < cfg.RomanticDisclosure.MinInterestForExpression {
 			res.Allowed = false
 			res.DisallowedReason = "insufficient romantic interest"
 			res.FinalUtility = -999.0
@@ -209,25 +223,53 @@ func EvaluateCandidateActions(
 
 		if c.category == CatWithdrawalOrWait {
 			regretCost := cfg.RomanticRisk.AnticipatedRegretWeight * prof.AnticipatedRegretSens * opportunityScarcity * mot.RomanticInterest
-			uncertaintyCost := 0.15 * (1.0 - prof.UncertaintyTolerance) * uncertainty
+			uncertaintyCost := 0.12 * (1.0 - prof.UncertaintyTolerance) * uncertainty
 			res.ExpectedFutureRegret = regretCost
-			res.FinalUtility = cfg.RomanticActions.WaitBaseUtility + 0.15*prof.Patience + 0.20*friendshipValue*prof.FriendshipPreservation - regretCost - uncertaintyCost
+			baseWait := cfg.RomanticActions.WaitBaseUtility
+			switch c.action {
+			case ActWait:
+				// Short-term observation; penalized by high initiative & opportunity scarcity
+				res.FinalUtility = baseWait + 0.14*prof.Patience + 0.10*prof.Shyness - 0.18*prof.Initiative*mot.CourtshipIntent - regretCost - uncertaintyCost
+			case ActDelayExpression:
+				// Deferring expression when interest exists but readiness or privacy is low
+				readinessGap := Clamp01(1.0 - mot.RelationshipReadiness)
+				res.FinalUtility = baseWait*0.90 + 0.16*readinessGap + 0.12*(1.0-privacy) - 0.15*prof.Impulsivity - regretCost*0.85
+			case ActMaintainFriendship:
+				// Explicitly choosing friendship preservation over romantic escalation
+				res.FinalUtility = baseWait*0.85 + 0.22*friendshipValue*prof.FriendshipPreservation - 0.20*mot.RelationshipDesire - regretCost*0.50
+			case ActReduceContact:
+				// Attractive when rejection sensitivity/disappointment is high or interest is declining
+				res.FinalUtility = 0.08 + 0.22*prof.RejectionSensitivity*(1.0-pRecip) - 0.25*mot.RomanticInterest
+			case ActWithdraw:
+				res.FinalUtility = 0.05 + 0.20*(1.0-prof.SocialConfidence)*(1.0-pRecip) - 0.30*mot.RomanticInterest
+			case ActAbandonPursuit:
+				// Attractive only when romantic interest & perceived reciprocity are very low
+				res.FinalUtility = 0.04 + 0.25*(1.0-mot.RomanticInterest)*(1.0-pRecip) - 0.35*mot.CourtshipIntent
+			}
 			results = append(results, res)
 			continue
 		}
 
-		// Positive expectations
-		emoReward := pRecip * (0.4*mot.RomanticInterest + 0.6*mot.RelationshipDesire) * (0.5 + 0.5*c.progress)
-		relProg := pRecip * c.progress * mot.CourtshipIntent
+		// Positive expectations (comparable scale to WaitBaseUtility)
+		effInterest := mot.RomanticInterest
+		if (c.category == CatProactiveAttention || c.category == CatOrdinarySocial) && mot.Attraction*0.75 > effInterest {
+			effInterest = mot.Attraction * 0.75
+		}
+		effDesire := mot.RelationshipDesire
+		if c.category == CatProactiveAttention && effInterest*0.65 > effDesire {
+			effDesire = effInterest * 0.65
+		}
+		emoReward := (0.25 + 0.75*pRecip) * (0.4*effInterest + 0.6*effDesire) * (0.45 + 0.55*c.progress)
+		relProg := (0.20 + 0.80*pRecip) * c.progress * (0.35 + 0.65*math.Max(mot.CourtshipIntent, effInterest*0.5))
 		infoGain := c.infoGain * uncertainty * (0.4 + 0.6*(1.0-prof.UncertaintyTolerance))
-		relief := c.clarity * (1.0 - prof.UncertaintyTolerance) * 0.35
+		relief := c.clarity * (1.0 - prof.UncertaintyTolerance) * 0.30
 
-		// Negative risks (scaled by prospect-theory loss aversion)
+		// Negative risks (avoid double-penalizing RejectionSensitivity in both rejCost and LossAversion)
 		pReject := Clamp01(1.0 - pRecip)
-		rejCost := pReject * c.exposureRisk * (0.5 + 0.8*prof.RejectionSensitivity)
-		embCost := pReject * c.exposureRisk * (audiencePenalty + 0.5*prof.EmbarrassmentSensitivity)
-		friendLoss := pReject * c.clarity * friendshipValue * prof.FriendshipPreservation * cfg.RomanticRisk.FriendshipLossWeight
-		privCost := c.exposureRisk * prof.PrivacyPreference * (1.0 - privacy)
+		rejCost := pReject * c.exposureRisk * (0.30 + 0.55*prof.RejectionSensitivity)
+		embCost := pReject * c.exposureRisk * (audiencePenalty + 0.35*prof.EmbarrassmentSensitivity)
+		friendLoss := pReject * c.clarity * friendshipValue * prof.FriendshipPreservation * cfg.RomanticRisk.FriendshipLossWeight * 0.65
+		privCost := c.exposureRisk * prof.PrivacyPreference * (1.0 - privacy) * 0.55
 		oppCost := cfg.RomanticActions.TimeCostWeight * c.effort
 
 		res.ExpectedEmotionalReward = emoReward
@@ -240,19 +282,25 @@ func EvaluateCandidateActions(
 		res.ExpectedPrivacyCost = privCost
 		res.ExpectedOpportunityCost = oppCost
 
-		rawGain := cfg.RomanticUtility.EmotionalRewardWeight*emoReward +
-			cfg.RomanticUtility.RelationshipProgressWeight*relProg +
-			cfg.RomanticUtility.InformationGainWeight*infoGain +
+		rawGain := cfg.RomanticUtility.EmotionalRewardWeight*emoReward*1.85 +
+			cfg.RomanticUtility.RelationshipProgressWeight*relProg*1.85 +
+			cfg.RomanticUtility.InformationGainWeight*infoGain*1.35 +
 			cfg.RomanticUtility.ReliefWeight*relief +
-			0.15*opportunityScarcity*c.clarity
+			0.22*opportunityScarcity*c.clarity +
+			0.24*prof.Initiative*(1.0-c.exposureRisk*0.4)
 
 		rawLoss := cfg.RomanticUtility.RejectionCostWeight*rejCost +
 			cfg.RomanticUtility.EmbarrassmentCostWeight*embCost +
-			friendLoss + privCost + oppCost + c.effort*0.15
+			friendLoss + privCost + oppCost + c.effort*0.10
 
 		if cfg.Modules.ProspectRiskEval {
-			res.FinalUtility = ProspectValue(rawGain, alpha, beta, prof.LossAversion) +
-				ProspectValue(-rawLoss, alpha, beta, prof.LossAversion)
+			// Use bounded effective lambda so shy agents still hesitate without crushing all proactive actions
+			effLambda := 1.0 + 0.45*(prof.LossAversion-1.0)
+			if effLambda < 1.0 {
+				effLambda = 1.0
+			}
+			res.FinalUtility = ProspectValue(rawGain, alpha, beta, effLambda) +
+				ProspectValue(-rawLoss, alpha, beta, effLambda)
 		} else {
 			res.FinalUtility = rawGain - rawLoss
 		}

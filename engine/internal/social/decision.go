@@ -200,7 +200,7 @@ func pickInteractionType(in SocialDecisionInput, c CandidateAgent, hasRecentConf
 		return interaction.TypeArgue, "心怀不满，忍不住上前理论"
 	}
 	if c.Relation.Attraction >= 25 && c.Relation.Familiarity >= 20 && in.RNG != nil && in.RNG.Float64() < 0.28 {
-		return interaction.TypeExpressInterest, "对对方抱有好感，想多关心一下"
+		return interaction.TypeWalkTogether, "对对方颇有好感，想一起走走聊聊天"
 	}
 	if in.Memories != nil && in.Memories.CountTypeWith(in.ObserverID, c.ID, "helped_by") > 0 && in.RNG != nil && in.RNG.Float64() < 0.35 {
 		return interaction.TypeHelp, "记起曾受对方照应，主动前去帮忙"

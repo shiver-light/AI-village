@@ -76,6 +76,13 @@ func (e *Engine) answerDate(in *interaction.Interaction, now int64, free bool) b
 	if yes {
 		e.dateEvent(in, now, "date_accepted", "接受了约会邀请")
 	} else {
+		if e.Courtship != nil {
+			scope := courtship.RejectSpecificTime
+			if !ok || s.Motivation.RomanticInterest < 0.20 {
+				scope = courtship.RejectRomanticInterest
+			}
+			e.Courtship.ApplyRejectionFeedback(a, b, scope, now)
+		}
 		e.dateEvent(in, now, "date_declined", "婉拒了这次约会")
 	}
 	return yes
@@ -88,12 +95,21 @@ func (e *Engine) finishDate(in *interaction.Interaction, now int64) {
 	e.dateEvent(in, now, "date_completed", "完成了一次约会")
 	c := e.Cfg.Courtship
 	a, b := in.InitiatorID, in.Participants[1]
+	quality := 0.55
+	switch outcomeTone(in) {
+	case interaction.ToneFriendly, interaction.ToneEnthusiastic, interaction.ToneSupportive:
+		quality = 0.78
+	case interaction.ToneAngry, interaction.ToneCritical:
+		quality = 0.20
+	}
+	if e.Courtship != nil {
+		e.Courtship.UpdateReadinessFromExperience(a, b, quality, 0.04, 0.04, true, now)
+		e.Courtship.UpdateReadinessFromExperience(b, a, quality, 0.04, 0.04, true, now)
+	}
 	if !c.Modules.RomanticDisclosure || !e.availableForDate(a, b, now) || !e.availableForDate(b, a, now) {
 		return
 	}
-	switch outcomeTone(in) {
-	case interaction.ToneFriendly, interaction.ToneEnthusiastic, interaction.ToneSupportive:
-	default:
+	if quality < 0.65 {
 		return
 	}
 	sa, _ := e.Courtship.GetState(a, b)
@@ -101,13 +117,30 @@ func (e *Engine) finishDate(in *interaction.Interaction, now int64) {
 	if sa.Motivation.RomanticInterest < c.RomanticDisclosure.MinInterestForExpression {
 		return
 	}
+	var percRecip, uncert float64 = 0.5, 0.5
+	if dir, ok := e.RelCog.GetDirection(a, b); ok {
+		percRecip = dir.MetaPerception.BelievedTargetRomantic
+		uncert = dir.Uncertainty.Overall
+	}
+	opp := &courtship.SocialOpportunity{
+		OpportunityID: "opp_date_" + in.ID,
+		InitiatorID:   a,
+		TargetID:      b,
+		Location:      in.LocationName,
+		Activity:      "date",
+		PrivacyLevel:  0.85,
+		Accessibility: 0.90,
+		CreatedAt:     now,
+		ExpiresAt:     now + 3600,
+	}
+	intent := e.Courtship.GenerateRomanticIntent(a, b, percRecip, uncert, 0.5, 0.25, opp, e.RelCog.GetBoundaries(b), []string{in.ID}, now)
+	if !intent.Executable || (intent.Category != courtship.CatDirectExpression && intent.Category != courtship.CatIndirectExpression) {
+		return
+	}
 	kind := courtship.DiscRomanticInterest
-	action := courtship.ActExpressRomanticInterest
+	action := intent.ActionType
 	detail := "表达了恋爱好感"
-	if sa.ResponseState == courtship.RespPositive {
-		if sa.Motivation.RelationshipReadiness < c.RomanticDisclosure.MinReadinessForProposal || sa.Motivation.CommitmentReadiness < 0.5 {
-			return
-		}
+	if action == courtship.ActProposeRomanticRelationship || (sa.ResponseState == courtship.RespPositive && sa.Motivation.RelationshipReadiness >= c.RomanticDisclosure.MinReadinessForProposal && sa.Motivation.CommitmentReadiness >= 0.45) {
 		kind = courtship.DiscProposeRelationship
 		action = courtship.ActProposeRomanticRelationship
 		detail = "提出建立恋爱关系"
@@ -116,13 +149,16 @@ func (e *Engine) finishDate(in *interaction.Interaction, now int64) {
 		return
 	}
 	d := e.Courtship.SendDisclosure(a, b, kind, detail, detail, 0.9, 0.6, sa.Motivation.RomanticInterest, now)
+	e.Courtship.RecordActionOutcome("disc_"+d.DisclosureID, "Started", action, a, b, now)
 	e.dateEvent(in, now, "disclosure", detail)
 	r, _ := e.RelMgr.Get(b, a)
 	profile, _ := e.Courtship.GetProfile(b)
 	response := courtship.EvaluateRomanticResponse(*d, sb.Motivation.RomanticInterest, sb.Motivation.RelationshipReadiness, sb.Motivation.CommitmentReadiness, max(0, r.Affection/100), profile.FriendshipPreservation, c.RomanticResponse.ReciprocationThreshold)
 	if err := e.Courtship.RespondToDisclosure(d.DisclosureID, response, e.RelCog, "romance_"+d.DisclosureID, now); err != nil {
+		e.Courtship.RecordActionOutcome("disc_"+d.DisclosureID, "Failed", action, a, b, now)
 		return
 	}
+	e.Courtship.RecordActionOutcome("disc_"+d.DisclosureID, "Completed", action, a, b, now)
 	switch response {
 	case courtship.RespAcceptRelationshipProposal:
 		e.dateEvent(in, now, "confirmed", "双方确认了恋爱关系")
@@ -130,7 +166,11 @@ func (e *Engine) finishDate(in *interaction.Interaction, now int64) {
 		e.dateEvent(in, now, "reciprocated", "双方表达了好感")
 	case courtship.RespNeedTime, courtship.RespInterestWithoutCommitment:
 		e.dateEvent(in, now, "deferred", "暂未决定是否交往")
+	case courtship.RespRequestDistance:
+		e.Courtship.ApplyRejectionFeedback(a, b, courtship.RejectRequestDistance, now)
+		e.dateEvent(in, now, "declined", "对方请求保持距离")
 	default:
+		e.Courtship.ApplyRejectionFeedback(a, b, courtship.RejectRomanticInterest, now)
 		e.dateEvent(in, now, "declined", "没有接受感情表达")
 	}
 }

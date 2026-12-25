@@ -4878,13 +4878,17 @@ func _render_tab() -> void:
 				var lines := PackedStringArray(["浪漫兴趣与追求状态："])
 				for st in states:
 					var mot: Dictionary = st.get("motivation", {})
-					lines.append("  • 对 %s: 兴趣%.2f | 发展意愿%.2f | 追求[%s] | 表达[%s] | 提议[%s]" % [
+					lines.append("  • 对 %s: 兴趣%.2f | 发展意愿%.2f | 恋爱准备%.2f | 承诺准备%.2f | 推测回应%.2f | 追求[%s] | 表达[%s] | 提议[%s] | 未行动:%s" % [
 						str(st.get("target_id", "")),
 						float(mot.get("romantic_interest", 0.0)),
 						float(mot.get("relationship_desire", 0.0)),
+						float(mot.get("relationship_readiness", 0.0)),
+						float(mot.get("commitment_readiness", 0.0)),
+						float(st.get("perceived_reciprocity", 0.0)),
 						str(st.get("pursuit_state", "")),
 						str(st.get("expression_state", "")),
-						str(st.get("proposal_state", ""))
+						str(st.get("proposal_state", "")),
+						str(st.get("last_no_action_reason", "无"))
 					])
 					var evals: Array = st.get("last_evaluations", [])
 					var max_show := mini(3, evals.size())
@@ -12712,13 +12716,17 @@ func _render_tab() -> void:
 				var lines := PackedStringArray(["浪漫兴趣与追求状态："])
 				for st in states:
 					var mot: Dictionary = st.get("motivation", {})
-					lines.append("  • 对 %s: 兴趣%.2f | 发展意愿%.2f | 追求[%s] | 表达[%s] | 提议[%s]" % [
+					lines.append("  • 对 %s: 兴趣%.2f | 发展意愿%.2f | 恋爱准备%.2f | 承诺准备%.2f | 推测回应%.2f | 追求[%s] | 表达[%s] | 提议[%s] | 未行动:%s" % [
 						str(st.get("target_id", "")),
 						float(mot.get("romantic_interest", 0.0)),
 						float(mot.get("relationship_desire", 0.0)),
+						float(mot.get("relationship_readiness", 0.0)),
+						float(mot.get("commitment_readiness", 0.0)),
+						float(st.get("perceived_reciprocity", 0.0)),
 						str(st.get("pursuit_state", "")),
 						str(st.get("expression_state", "")),
-						str(st.get("proposal_state", ""))
+						str(st.get("proposal_state", "")),
+						str(st.get("last_no_action_reason", "无"))
 					])
 					var evals: Array = st.get("last_evaluations", [])
 					var max_show := mini(3, evals.size())
@@ -20637,13 +20645,17 @@ func _render_tab() -> void:
 				var lines := PackedStringArray(["浪漫兴趣与追求状态："])
 				for st in states:
 					var mot: Dictionary = st.get("motivation", {})
-					lines.append("  • 对 %s: 兴趣%.2f | 发展意愿%.2f | 追求[%s] | 表达[%s] | 提议[%s]" % [
+					lines.append("  • 对 %s: 兴趣%.2f | 发展意愿%.2f | 恋爱准备%.2f | 承诺准备%.2f | 推测回应%.2f | 追求[%s] | 表达[%s] | 提议[%s] | 未行动:%s" % [
 						str(st.get("target_id", "")),
 						float(mot.get("romantic_interest", 0.0)),
 						float(mot.get("relationship_desire", 0.0)),
+						float(mot.get("relationship_readiness", 0.0)),
+						float(mot.get("commitment_readiness", 0.0)),
+						float(st.get("perceived_reciprocity", 0.0)),
 						str(st.get("pursuit_state", "")),
 						str(st.get("expression_state", "")),
-						str(st.get("proposal_state", ""))
+						str(st.get("proposal_state", "")),
+						str(st.get("last_no_action_reason", "无"))
 					])
 					var evals: Array = st.get("last_evaluations", [])
 					var max_show := mini(3, evals.size())

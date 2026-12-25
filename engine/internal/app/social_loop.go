@@ -337,13 +337,47 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 		maxTurns = 5
 	}
 
+	var romanticIntent courtship.RomanticActionIntent
+	if e.Courtship != nil && e.RelCog != nil && e.Cfg.Courtship.Enabled && e.availableForDate(ag.ID, target.ID, now) {
+		var percRecip, uncert float64 = 0.40, 0.50
+		if dir, ok := e.RelCog.GetDirection(ag.ID, target.ID); ok {
+			percRecip = dir.MetaPerception.BelievedTargetRomantic
+			if percRecip < 0.25 {
+				percRecip = 0.30 + 0.35*dir.MetaPerception.BelievedTargetAffection
+			}
+			uncert = dir.Uncertainty.Overall
+		}
+		opp := &courtship.SocialOpportunity{
+			OpportunityID: fmt.Sprintf("opp_%s_%s_%d", ag.ID, target.ID, now),
+			InitiatorID:   ag.ID,
+			TargetID:      target.ID,
+			Location:      locName,
+			Activity:      string(out.InteractionType),
+			PrivacyLevel:  0.65,
+			Accessibility: 0.85,
+			CreatedAt:     now,
+			ExpiresAt:     now + 3600,
+		}
+		romanticIntent = e.Courtship.GenerateRomanticIntent(ag.ID, target.ID, percRecip, uncert, 0.5, 0.2, opp, e.RelCog.GetBoundaries(target.ID), nil, now)
+		if romanticIntent.Executable && romanticIntent.ActionType == courtship.ActAskForDate {
+			out.InteractionType = interaction.TypeExpressInterest
+		}
+	}
+
 	in, err := e.IntMgr.Propose(out.InteractionType, ag.ID, []string{target.ID}, locID, locName, center, maxTurns, out.Reason, now)
 	if err != nil {
 		return false
 	}
+	if romanticIntent.Executable {
+		in.RomanticAction = string(romanticIntent.ActionType)
+		in.RomanticDecisionID = romanticIntent.DecisionID
+	}
 	if in.Type == interaction.TypeExpressInterest {
 		inv, err := e.Courtship.CreateInvitation(courtship.InvExplicitDate, ag.ID, []string{target.ID}, "交谈", "约会", "约会", locName, now, 0.5, now)
 		if err != nil {
+			if in.RomanticAction != "" && e.Courtship != nil {
+				e.Courtship.RecordActionOutcome(in.ID, "Failed", courtship.RomanticActionType(in.RomanticAction), ag.ID, target.ID, now)
+			}
 			e.IntMgr.Finish(in.ID, interaction.StateFailed, now)
 			return false
 		}
@@ -510,6 +544,9 @@ func (e *Engine) stepInteractionsLocked(now int64) {
 					}
 				}
 				e.IntMgr.StartActive(in.ID, now)
+				if in.RomanticAction != "" && e.Courtship != nil && len(in.Participants) >= 2 {
+					e.Courtship.RecordActionOutcome(in.ID, "Started", courtship.RomanticActionType(in.RomanticAction), in.InitiatorID, in.Participants[1], now)
+				}
 				e.TodayInteractions++
 				e.Bus.Emit(now, event.ConversationStarted, in.Participants,
 					event.Location{X: e.Agents[in.InitiatorID].X, Y: e.Agents[in.InitiatorID].Y, Target: in.LocationID},
@@ -894,7 +931,21 @@ func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64)
 						CreatedAt:     now,
 						ExpiresAt:     now + 3600,
 					}
-					chosen := e.Courtship.EvaluateAndSelectAction(srcID, dstID, percRecip, uncert, 0.5, 0.2, opp, bounds, now)
+					var chosen courtship.ActionUtilityResult
+					if in.RomanticAction != "" && srcID == in.InitiatorID {
+						chosen = courtship.ActionUtilityResult{
+							Action:   courtship.RomanticActionType(in.RomanticAction),
+							Category: courtship.CatProactiveAttention,
+							Allowed:  true,
+						}
+						if chosen.Action == courtship.ActExpressSpecialInterest || chosen.Action == courtship.ActAskRelationshipPreference || chosen.Action == courtship.ActExpressEnjoymentOfCompany || chosen.Action == courtship.ActExpressVulnerability {
+							chosen.Category = courtship.CatIndirectExpression
+						} else if chosen.Action == courtship.ActAskForDate || chosen.Action == courtship.ActExpressRomanticInterest || chosen.Action == courtship.ActProposeRomanticRelationship || chosen.Action == courtship.ActDiscussMutualFeelings {
+							chosen.Category = courtship.CatDirectExpression
+						}
+					} else {
+						chosen = e.Courtship.EvaluateAndSelectAction(srcID, dstID, percRecip, uncert, 0.5, 0.2, opp, bounds, now)
+					}
 					if chosen.Allowed && chosen.Category != courtship.CatWithdrawalOrWait {
 						intent := "Friendly"
 						clarity := 0.25
@@ -1231,6 +1282,19 @@ func (e *Engine) finishAndClearInteractionLocked(in *interaction.Interaction, st
 	finished, ok := e.IntMgr.Finish(in.ID, st, now)
 	if !ok {
 		return
+	}
+	if finished.RomanticAction != "" && e.Courtship != nil && len(finished.Participants) >= 2 {
+		stageStr := "Cancelled"
+		if st == interaction.StateCompleted {
+			stageStr = "Completed"
+		} else if st == interaction.StateFailed {
+			stageStr = "Failed"
+		}
+		e.Courtship.RecordActionOutcome(finished.ID, stageStr, courtship.RomanticActionType(finished.RomanticAction), finished.InitiatorID, finished.Participants[1], now)
+		if st == interaction.StateCompleted && finished.InvitationID == "" &&
+			(finished.RomanticAction == string(courtship.ActExpressRomanticInterest) || finished.RomanticAction == string(courtship.ActProposeRomanticRelationship)) {
+			e.finishDate(finished, now)
+		}
 	}
 	if finished.InvitationID != "" {
 		if st == interaction.StateCompleted {

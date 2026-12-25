@@ -460,11 +460,13 @@ func (s *Server) handleAgentByID(w http.ResponseWriter, r *http.Request) {
 		}
 		prof, _ := s.engine.Courtship.GetProfile(id)
 		writeJSON(w, http.StatusOK, map[string]any{
-			"agent_id":    id,
-			"profile":     prof,
-			"states":      s.engine.Courtship.ForActor(id),
-			"invitations": s.engine.Courtship.InvitationsForAgent(id),
-			"signals":     s.engine.Courtship.RecentSignalsForAgent(id),
+			"agent_id":        id,
+			"profile":         prof,
+			"states":          s.engine.Courtship.ForActor(id),
+			"invitations":     s.engine.Courtship.InvitationsForAgent(id),
+			"signals":         s.engine.Courtship.RecentSignalsForAgent(id),
+			"action_stats":    s.engine.Courtship.ActionStats(),
+			"decision_traces": s.engine.Courtship.DecisionTraces(id, "", 12),
 		})
 	case "intimacy":
 		if s.engine.Intimacy == nil {

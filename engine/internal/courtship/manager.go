@@ -33,8 +33,10 @@ type PersistedState struct {
 	States      []*CourtshipState           `json:"states,omitempty"`
 	Invitations []*Invitation               `json:"invitations,omitempty"`
 	Disclosures []*RomanticDisclosure       `json:"disclosures,omitempty"`
-	Rejections  []RejectionRecord           `json:"rejections,omitempty"`
-	Stats       CourtshipStats              `json:"stats"`
+	Rejections     []RejectionRecord                    `json:"rejections,omitempty"`
+	Stats          CourtshipStats                       `json:"stats"`
+	ActionStats    map[RomanticActionType]ActionLifecycleCounts `json:"action_stats,omitempty"`
+	DecisionTraces []CourtshipDecisionTrace             `json:"decision_traces,omitempty"`
 }
 
 type Manager struct {
@@ -48,18 +50,23 @@ type Manager struct {
 	interpretations []SignalInterpretation
 	rejections      []RejectionRecord
 	seenActionIDs   map[string]map[string]struct{} // receiverID -> set[sourceActionID]
+	recordedExecIDs map[string]string              // actionInstanceID -> last stage
+	actionStats     map[RomanticActionType]ActionLifecycleCounts
+	decisionTraces  []CourtshipDecisionTrace
 	stats           CourtshipStats
 	seq             int64
 }
 
 func NewManager(cfg config.CourtshipConfig) *Manager {
 	return &Manager{
-		cfg:           cfg,
-		profiles:      make(map[string]CourtshipProfile),
-		states:        make(map[string]*CourtshipState),
-		invitations:   make(map[string]*Invitation),
-		disclosures:   make(map[string]*RomanticDisclosure),
-		seenActionIDs: make(map[string]map[string]struct{}),
+		cfg:             cfg,
+		profiles:        make(map[string]CourtshipProfile),
+		states:          make(map[string]*CourtshipState),
+		invitations:     make(map[string]*Invitation),
+		disclosures:     make(map[string]*RomanticDisclosure),
+		seenActionIDs:   make(map[string]map[string]struct{}),
+		recordedExecIDs: make(map[string]string),
+		actionStats:     make(map[RomanticActionType]ActionLifecycleCounts),
 	}
 }
 
@@ -179,18 +186,32 @@ func (m *Manager) UpdateMotivation(
 	return st.Motivation
 }
 
-// EvaluateAndSelectAction runs hard boundary/rejection filtering + bounded signaling utility.
-func (m *Manager) EvaluateAndSelectAction(
+// GenerateRomanticIntent evaluates all candidate courtship actions, records a bounded causal trace,
+// updates Evaluated/Selected/Blocked lifecycle stats, and returns a unified RomanticActionIntent.
+func (m *Manager) GenerateRomanticIntent(
 	actorID, targetID string,
 	perceivedReciprocity, uncertainty, friendshipValue, opportunityScarcity float64,
 	opp *SocialOpportunity,
 	targetBoundaries []relcognition.PersonalRelationshipBoundary,
+	sourceEventIDs []string,
 	now int64,
-) ActionUtilityResult {
+) RomanticActionIntent {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	prof := m.profiles[actorID]
 	st := m.getOrCreateStateLocked(actorID, targetID)
+	st.PerceivedReciprocity = perceivedReciprocity
+	st.Uncertainty = uncertainty
+
+	// Bounded opportunity cost from waiting (strictly from actor's known info)
+	if st.WaitingSince > 0 && now > st.WaitingSince {
+		waitHours := float64(now-st.WaitingSince) / 3600.0
+		oppBoost := Clamp01(waitHours/168.0)*0.30 + Clamp01(float64(st.MissedOpportunities)*0.08) + Clamp01(float64(st.ObservedPositiveSignals)*0.06)
+		if oppBoost > 0.45 {
+			oppBoost = 0.45
+		}
+		opportunityScarcity = Clamp01(opportunityScarcity + oppBoost)
+	}
 
 	evals := EvaluateCandidateActions(
 		prof, st.Motivation, perceivedReciprocity, uncertainty, friendshipValue,
@@ -200,30 +221,262 @@ func (m *Manager) EvaluateAndSelectAction(
 	st.LastEvaluatedAt = now
 	if opp != nil {
 		st.OpportunityState = OppAvailable
+	} else {
+		st.OpportunityState = OppNone
 	}
 
-	if len(evals) == 0 || !evals[0].Allowed {
-		return ActionUtilityResult{Action: ActWait, Category: CatWithdrawalOrWait, TargetID: targetID, Allowed: true}
-	}
-	chosen := evals[0]
-	switch chosen.Category {
-	case CatProactiveAttention:
-		m.stats.ProactiveApproaches++
-		st.PursuitState = PursuitActive
-	case CatIndirectExpression:
-		m.stats.IndirectExpressions++
-		if st.ExpressionState == ExprUnexpressed {
-			st.ExpressionState = ExprIndirectlyExpressed
-			st.Timeline = append(st.Timeline, DecisionTimelineEntry{Timestamp: now, Stage: "IndirectExpression", Summary: string(chosen.Action)})
+	candNames := make([]string, 0, len(evals))
+	rejected := make([]string, 0)
+	blockedReasons := make(map[string]string)
+	for _, ev := range evals {
+		candNames = append(candNames, string(ev.Action))
+		lc := m.actionStats[ev.Action]
+		lc.Evaluated++
+		if !ev.Allowed {
+			lc.Blocked++
+			rejected = append(rejected, string(ev.Action))
+			if ev.DisallowedReason != "" {
+				blockedReasons[string(ev.Action)] = ev.DisallowedReason
+			}
 		}
-		st.PursuitState = PursuitActive
-	case CatDirectExpression:
-		m.stats.DirectExpressions++
-		st.ExpressionState = ExprDirectlyExpressed
-		st.PursuitState = PursuitActive
-		st.Timeline = append(st.Timeline, DecisionTimelineEntry{Timestamp: now, Stage: "DirectExpression", Summary: string(chosen.Action)})
+		m.actionStats[ev.Action] = lc
 	}
-	return chosen
+
+	m.seq++
+	decID := fmt.Sprintf("cdec_%06d", m.seq)
+
+	chosen := ActionUtilityResult{Action: ActWait, Category: CatWithdrawalOrWait, TargetID: targetID, Allowed: true}
+	if len(evals) > 0 && evals[0].Allowed {
+		chosen = evals[0]
+	}
+
+	lcSel := m.actionStats[chosen.Action]
+	lcSel.Selected++
+	m.actionStats[chosen.Action] = lcSel
+	st.LastSelectedAction = chosen.Action
+
+	noActionReason := ""
+	executable := chosen.Category != CatWithdrawalOrWait
+	if !executable {
+		if st.WaitingSince == 0 {
+			st.WaitingSince = now
+		}
+		noActionReason = classifyNoActionReason(st, perceivedReciprocity, opp, blockedReasons)
+		st.LastNoActionReason = noActionReason
+		if chosen.Action == ActAbandonPursuit {
+			st.PursuitState = PursuitStopped
+		} else if chosen.Action == ActWithdraw || chosen.Action == ActReduceContact {
+			st.PursuitState = PursuitWithdrawn
+		} else if chosen.Action == ActDelayExpression {
+			st.PursuitState = PursuitPaused
+		}
+	} else {
+		st.WaitingSince = 0
+		st.LastNoActionReason = ""
+		st.PursuitState = PursuitActive
+	}
+
+	trace := CourtshipDecisionTrace{
+		DecisionID:         decID,
+		WorldTime:          now,
+		ActorID:            actorID,
+		TargetID:           targetID,
+		CandidateActions:   candNames,
+		SelectedAction:     chosen.Action,
+		ExpectedRewards:    chosen.ExpectedEmotionalReward + chosen.ExpectedRelationshipProg + chosen.ExpectedInformationGain,
+		ExpectedCosts:      chosen.ExpectedRejectionCost + chosen.ExpectedEmbarrassmentCost + chosen.ExpectedFriendshipLoss + chosen.ExpectedOpportunityCost,
+		FinalUtility:       chosen.FinalUtility,
+		RejectedCandidates: rejected,
+		BlockedReasons:     blockedReasons,
+		ExecutionResult:    "selected",
+		NoActionReason:     noActionReason,
+		SourceEventIDs:     sourceEventIDs,
+	}
+	m.decisionTraces = append(m.decisionTraces, trace)
+	if len(m.decisionTraces) > 500 {
+		m.decisionTraces = m.decisionTraces[len(m.decisionTraces)-500:]
+	}
+
+	oppID := ""
+	if opp != nil {
+		oppID = opp.OpportunityID
+	}
+	return RomanticActionIntent{
+		ActorID:          actorID,
+		TargetID:         targetID,
+		ActionType:       chosen.Action,
+		Category:         chosen.Category,
+		DecisionID:       decID,
+		Motivation:       st.Motivation.CourtshipIntent,
+		Utility:          chosen.FinalUtility,
+		ExpectedDuration: 1800,
+		OpportunityID:    oppID,
+		SourceEventIDs:   sourceEventIDs,
+		NoActionReason:   noActionReason,
+		Executable:       executable,
+	}
+}
+
+func classifyNoActionReason(st *CourtshipState, percRecip float64, opp *SocialOpportunity, blocked map[string]string) string {
+	for _, reason := range blocked {
+		if reason == "blocked by RequestForDistance" || reason == "blocked by NoContactBoundary" {
+			return "requested_distance"
+		}
+		if len(reason) >= 19 && reason[:19] == "blocked by explicit" {
+			return "explicit_rejection"
+		}
+	}
+	if opp == nil {
+		return "no_social_opportunity"
+	}
+	if opp.PrivacyLevel < 0.35 {
+		return "insufficient_privacy"
+	}
+	if st.Motivation.RomanticInterest < 0.35 {
+		return "insufficient_romantic_interest"
+	}
+	if st.Motivation.RelationshipReadiness < 0.45 {
+		return "insufficient_readiness"
+	}
+	if percRecip < 0.35 {
+		return "low_perceived_reciprocity"
+	}
+	return "high_rejection_risk"
+}
+
+// RecordActionOutcome tracks Started/Completed/Failed/Cancelled lifecycle stages and
+// updates ProactiveApproaches / IndirectExpressions / DirectExpressions without double counting.
+func (m *Manager) RecordActionOutcome(
+	actionInstanceID string,
+	stage string, // "Started", "Completed", "Failed", "Cancelled"
+	action RomanticActionType,
+	actorID, targetID string,
+	now int64,
+) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if actionInstanceID == "" {
+		return
+	}
+	prevStage := m.recordedExecIDs[actionInstanceID]
+	if prevStage == stage {
+		return
+	}
+	m.recordedExecIDs[actionInstanceID] = stage
+
+	lc := m.actionStats[action]
+	switch stage {
+	case "Started":
+		lc.Started++
+	case "Completed":
+		lc.Completed++
+		st := m.getOrCreateStateLocked(actorID, targetID)
+		switch actionCategory(action) {
+		case CatProactiveAttention:
+			m.stats.ProactiveApproaches++
+			st.PursuitState = PursuitActive
+		case CatIndirectExpression:
+			m.stats.IndirectExpressions++
+			if st.ExpressionState == ExprUnexpressed {
+				st.ExpressionState = ExprIndirectlyExpressed
+				st.Timeline = append(st.Timeline, DecisionTimelineEntry{Timestamp: now, Stage: "IndirectExpression", Summary: string(action)})
+			}
+			st.PursuitState = PursuitActive
+		case CatDirectExpression:
+			m.stats.DirectExpressions++
+			st.ExpressionState = ExprDirectlyExpressed
+			st.PursuitState = PursuitActive
+			st.Timeline = append(st.Timeline, DecisionTimelineEntry{Timestamp: now, Stage: "DirectExpression", Summary: string(action)})
+		}
+	case "Failed":
+		lc.Failed++
+	case "Cancelled":
+		lc.Cancelled++
+	}
+	m.actionStats[action] = lc
+}
+
+func actionCategory(a RomanticActionType) RomanticActionCategory {
+	for _, c := range defaultCandidates {
+		if c.action == a {
+			return c.category
+		}
+	}
+	return CatOrdinarySocial
+}
+
+// UpdateReadinessFromExperience updates RelationshipReadiness and CommitmentReadiness from real interaction outcomes.
+func (m *Manager) UpdateReadinessFromExperience(actorID, targetID string, quality, safetyDelta, trustDelta float64, fulfilledCommitment bool, now int64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	st := m.getOrCreateStateLocked(actorID, targetID)
+	prof, ok := m.profiles[actorID]
+	if !ok {
+		return
+	}
+	deltaR := (quality-0.45)*0.04 + safetyDelta*0.05 + trustDelta*0.03
+	if fulfilledCommitment {
+		deltaR += 0.03
+	}
+	prof.RelationshipReadiness = Clamp01(prof.RelationshipReadiness + deltaR*0.5)
+	prof.CommitmentReadiness = Clamp01(prof.CommitmentReadiness + (trustDelta*0.04 + deltaR*0.3))
+	m.profiles[actorID] = prof
+
+	st.Motivation.RelationshipReadiness = Clamp01(0.6*prof.RelationshipReadiness + 0.4*st.Motivation.RelationshipReadiness + deltaR)
+	st.Motivation.CommitmentReadiness = Clamp01(0.6*prof.CommitmentReadiness + 0.4*st.Motivation.CommitmentReadiness + trustDelta*0.04)
+	if quality > 0.65 {
+		st.ObservedPositiveSignals++
+	}
+	st.LastEvaluatedAt = now
+}
+
+// ApplyRejectionFeedback updates confidence, perceived reciprocity, and pursuit strategy by rejection scope.
+func (m *Manager) ApplyRejectionFeedback(actorID, targetID string, scope RejectionScope, now int64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	st := m.getOrCreateStateLocked(actorID, targetID)
+	prof := m.profiles[actorID]
+	st.LastRejectedAt = now
+	st.LastRejectionScope = scope
+
+	switch scope {
+	case RejectSpecificTime, RejectActivity:
+		st.PerceivedReciprocity = Clamp01(st.PerceivedReciprocity - 0.05)
+		st.NeedTimeUntil = now + 4*3600
+	case RejectRomanticInterest, RejectRelationship:
+		st.PerceivedReciprocity = Clamp01(st.PerceivedReciprocity - 0.25)
+		st.Motivation.CourtshipIntent = Clamp01(st.Motivation.CourtshipIntent * 0.45)
+		st.ResponseState = RespDeclined
+		st.PursuitState = PursuitStopped
+		prof.SocialConfidence = Clamp01(prof.SocialConfidence - m.cfg.RomanticLearning.ConfidenceLossOnRejection)
+		m.profiles[actorID] = prof
+	case RejectRequestDistance, RejectNoContact:
+		st.PerceivedReciprocity = 0
+		st.Motivation.CourtshipIntent = 0
+		st.Motivation.ExpressionIntent = 0
+		st.ResponseState = RespDeclined
+		st.PursuitState = PursuitWithdrawn
+		prof.SocialConfidence = Clamp01(prof.SocialConfidence - m.cfg.RomanticLearning.ConfidenceLossOnRejection*1.5)
+		m.profiles[actorID] = prof
+	}
+}
+
+// EvaluateAndSelectAction runs hard boundary/rejection filtering + bounded signaling utility.
+func (m *Manager) EvaluateAndSelectAction(
+	actorID, targetID string,
+	perceivedReciprocity, uncertainty, friendshipValue, opportunityScarcity float64,
+	opp *SocialOpportunity,
+	targetBoundaries []relcognition.PersonalRelationshipBoundary,
+	now int64,
+) ActionUtilityResult {
+	intent := m.GenerateRomanticIntent(actorID, targetID, perceivedReciprocity, uncertainty, friendshipValue, opportunityScarcity, opp, targetBoundaries, nil, now)
+	return ActionUtilityResult{
+		Action:       intent.ActionType,
+		Category:     intent.Category,
+		TargetID:     targetID,
+		Allowed:      true,
+		FinalUtility: intent.Utility,
+	}
 }
 
 // SendAndInterpretSignal emits a SocialSignal (isolating ActualIntent) and interprets it on receiver side.
@@ -566,9 +819,14 @@ func (m *Manager) SnapshotState() PersistedState {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	ps := PersistedState{
-		Profiles:   make(map[string]CourtshipProfile, len(m.profiles)),
-		Rejections: append([]RejectionRecord(nil), m.rejections...),
-		Stats:      m.stats,
+		Profiles:       make(map[string]CourtshipProfile, len(m.profiles)),
+		Rejections:     append([]RejectionRecord(nil), m.rejections...),
+		Stats:          m.stats,
+		ActionStats:    make(map[RomanticActionType]ActionLifecycleCounts, len(m.actionStats)),
+		DecisionTraces: append([]CourtshipDecisionTrace(nil), m.decisionTraces...),
+	}
+	for k, v := range m.actionStats {
+		ps.ActionStats[k] = v
 	}
 	for k, v := range m.profiles {
 		ps.Profiles[k] = v
@@ -599,7 +857,12 @@ func (m *Manager) RestoreState(ps PersistedState) {
 	m.disclosures = make(map[string]*RomanticDisclosure, len(ps.Disclosures))
 	m.rejections = append([]RejectionRecord(nil), ps.Rejections...)
 	m.stats = ps.Stats
-	m.seq = int64(len(ps.Invitations) + len(ps.Disclosures) + len(ps.Rejections))
+	m.actionStats = make(map[RomanticActionType]ActionLifecycleCounts, len(ps.ActionStats))
+	for k, v := range ps.ActionStats {
+		m.actionStats[k] = v
+	}
+	m.decisionTraces = append([]CourtshipDecisionTrace(nil), ps.DecisionTraces...)
+	m.seq = int64(len(ps.Invitations) + len(ps.Disclosures) + len(ps.Rejections) + len(ps.DecisionTraces))
 	for k, v := range ps.Profiles {
 		m.profiles[k] = v
 	}
@@ -630,4 +893,36 @@ func (m *Manager) CompleteInvitation(id string) error {
 		return fmt.Errorf("unknown invitation %s", id)
 	}
 	return inv.Complete()
+}
+
+// ActionStats returns a copy of lifecycle action counts per RomanticActionType.
+func (m *Manager) ActionStats() map[RomanticActionType]ActionLifecycleCounts {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	out := make(map[RomanticActionType]ActionLifecycleCounts, len(m.actionStats))
+	for k, v := range m.actionStats {
+		out[k] = v
+	}
+	return out
+}
+
+// DecisionTraces returns recent CourtshipDecisionTrace entries, optionally filtered by actor/target.
+func (m *Manager) DecisionTraces(actorID, targetID string, limit int) []CourtshipDecisionTrace {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	var out []CourtshipDecisionTrace
+	for i := len(m.decisionTraces) - 1; i >= 0; i-- {
+		tr := m.decisionTraces[i]
+		if actorID != "" && tr.ActorID != actorID {
+			continue
+		}
+		if targetID != "" && tr.TargetID != targetID {
+			continue
+		}
+		out = append(out, tr)
+		if limit > 0 && len(out) >= limit {
+			break
+		}
+	}
+	return out
 }

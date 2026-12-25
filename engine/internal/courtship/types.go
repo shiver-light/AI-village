@@ -249,19 +249,74 @@ type DecisionTimelineEntry struct {
 
 // CourtshipState holds an agent's directional courtship state toward a specific target.
 type CourtshipState struct {
-	ActorID           string                    `json:"actor_id"`
-	TargetID          string                    `json:"target_id"`
-	Motivation        CourtshipMotivation       `json:"motivation"`
-	InterestState     InterestState             `json:"interest_state"`
-	ExpressionState   ExpressionState           `json:"expression_state"`
-	OpportunityState  OpportunityState          `json:"opportunity_state"`
-	ResponseState     ResponseState             `json:"response_state"`
-	PursuitState      PursuitState              `json:"pursuit_state"`
-	ProposalState     RelationshipProposalState `json:"proposal_state"`
-	LastEvaluatedAt   int64                     `json:"last_evaluated_at"`
-	NeedTimeUntil     int64                     `json:"need_time_until,omitempty"`
-	LastEvaluations   []ActionUtilityResult     `json:"last_evaluations,omitempty"`
-	Timeline          []DecisionTimelineEntry   `json:"timeline,omitempty"`
+	ActorID                 string                    `json:"actor_id"`
+	TargetID                string                    `json:"target_id"`
+	Motivation              CourtshipMotivation       `json:"motivation"`
+	InterestState           InterestState             `json:"interest_state"`
+	ExpressionState         ExpressionState           `json:"expression_state"`
+	OpportunityState        OpportunityState          `json:"opportunity_state"`
+	ResponseState           ResponseState             `json:"response_state"`
+	PursuitState            PursuitState              `json:"pursuit_state"`
+	ProposalState           RelationshipProposalState `json:"proposal_state"`
+	PerceivedReciprocity    float64                   `json:"perceived_reciprocity"`
+	Uncertainty             float64                   `json:"uncertainty"`
+	ObservedPositiveSignals int                       `json:"observed_positive_signals"`
+	WaitingSince            int64                     `json:"waiting_since,omitempty"`
+	MissedOpportunities     int                       `json:"missed_opportunities"`
+	LastEvaluatedAt         int64                     `json:"last_evaluated_at"`
+	LastSelectedAction      RomanticActionType        `json:"last_selected_action,omitempty"`
+	LastNoActionReason      string                    `json:"last_no_action_reason,omitempty"`
+	LastRejectedAt          int64                     `json:"last_rejected_at,omitempty"`
+	LastRejectionScope      RejectionScope            `json:"last_rejection_scope,omitempty"`
+	NeedTimeUntil           int64                     `json:"need_time_until,omitempty"`
+	LastEvaluations         []ActionUtilityResult     `json:"last_evaluations,omitempty"`
+	Timeline                []DecisionTimelineEntry   `json:"timeline,omitempty"`
+}
+
+// RomanticActionIntent is the unified intent produced by Courtship and executed by the world behavior/social engine.
+type RomanticActionIntent struct {
+	ActorID          string             `json:"actor_id"`
+	TargetID         string             `json:"target_id"`
+	ActionType       RomanticActionType `json:"action_type"`
+	Category         RomanticActionCategory `json:"category"`
+	DecisionID       string             `json:"decision_id"`
+	Motivation       float64            `json:"motivation"`
+	Utility          float64            `json:"utility"`
+	Prerequisites    []string           `json:"prerequisites,omitempty"`
+	ExpectedDuration int64              `json:"expected_duration"`
+	OpportunityID    string             `json:"opportunity_id,omitempty"`
+	SourceEventIDs   []string           `json:"source_event_ids,omitempty"`
+	NoActionReason   string             `json:"no_action_reason,omitempty"`
+	Executable       bool               `json:"executable"`
+}
+
+// CourtshipDecisionTrace records one courtship decision for causal audit (bounded).
+type CourtshipDecisionTrace struct {
+	DecisionID         string             `json:"decision_id"`
+	WorldTime          int64              `json:"world_time"`
+	ActorID            string             `json:"actor_id"`
+	TargetID           string             `json:"target_id"`
+	CandidateActions   []string           `json:"candidate_actions"`
+	SelectedAction     RomanticActionType `json:"selected_action"`
+	ExpectedRewards    float64            `json:"expected_rewards"`
+	ExpectedCosts      float64            `json:"expected_costs"`
+	FinalUtility       float64            `json:"final_utility"`
+	RejectedCandidates []string           `json:"rejected_candidates,omitempty"`
+	BlockedReasons     map[string]string  `json:"blocked_reasons,omitempty"`
+	ExecutionResult    string             `json:"execution_result"`
+	NoActionReason     string             `json:"no_action_reason,omitempty"`
+	SourceEventIDs     []string           `json:"source_event_ids,omitempty"`
+}
+
+// ActionLifecycleCounts separates Evaluated -> Selected -> Started -> Completed / Failed / Cancelled / Blocked.
+type ActionLifecycleCounts struct {
+	Evaluated int64 `json:"evaluated"`
+	Selected  int64 `json:"selected"`
+	Started   int64 `json:"started"`
+	Completed int64 `json:"completed"`
+	Failed    int64 `json:"failed"`
+	Cancelled int64 `json:"cancelled"`
+	Blocked   int64 `json:"blocked"`
 }
 
 // RejectionScope distinguishes activity/time rejections from romantic/contact rejections.

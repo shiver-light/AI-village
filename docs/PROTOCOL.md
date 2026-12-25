@@ -94,6 +94,9 @@
 - `GET /agents/{id}/goals`：返回 `{id}` 的 6 层目标树（长期目标、项目、里程碑、任务）、`Artifact` 成果列表、目标历史、因果追踪与个人统计。
 - `GET /goals/statistics`：返回世界级目标、任务、成果、唯一证据、重复证据拦截与无效进度统计。
 
+### Phase 3.6B-1 自主恋爱决策与行为追踪扩展
+- `GET /agents/{id}/courtship`：新增 `action_stats`（`Evaluated`/`Selected`/`Started`/`Completed`/`Failed`/`Cancelled`/`Blocked`）与 `decision_traces`（含 `no_action_reason`）。
+
 ## 4. 断线重连
 Godot 断线后按指数退避重连，收到 `WORLD_SNAPSHOT` 后校验 `map_version` 与 `sequence`，过滤过期/重复序列号并恢复全部人物与移动插值。
 

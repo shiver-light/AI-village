@@ -72,18 +72,33 @@ type CharacterAppearance struct {
 	WalkSpeed     float64 `yaml:"walk_speed"`
 }
 
+type PsychSexualTraitsConfig struct {
+	SES         float64            `yaml:"ses" json:"ses"`
+	SIS1        float64            `yaml:"sis1" json:"sis1"`
+	SIS2        float64            `yaml:"sis2" json:"sis2"`
+	Wet         float64            `yaml:"wet" json:"wet"`
+	Gamma       float64            `yaml:"gamma" json:"gamma"`
+	AlphaGap    float64            `yaml:"alpha_gap" json:"alpha_gap"`
+	LambdaP     float64            `yaml:"lambda_p" json:"lambda_p"`
+	LambdaC     float64            `yaml:"lambda_c" json:"lambda_c"`
+	Tau         float64            `yaml:"tau" json:"tau"`
+	Preferences map[string]float64 `yaml:"preferences,omitempty" json:"preferences,omitempty"`
+	HardLimits  map[string]bool    `yaml:"hard_limits,omitempty" json:"hard_limits,omitempty"`
+}
+
 type CharacterConfig struct {
-	ID          string               `yaml:"id"`
-	Name        string               `yaml:"name"`
-	Age         int                  `yaml:"age"`
-	Occupation  string               `yaml:"occupation"`
-	Home        string               `yaml:"home"`
-	Workplace   string               `yaml:"workplace"`
-	Schedule    CharacterSchedule    `yaml:"schedule"`
-	Personality CharacterPersonality `yaml:"personality"`
-	Likes       []string             `yaml:"likes"`
-	Dislikes    []string             `yaml:"dislikes"`
-	Appearance  CharacterAppearance  `yaml:"appearance"`
+	ID          string                   `yaml:"id"`
+	Name        string                   `yaml:"name"`
+	Age         int                      `yaml:"age"`
+	Occupation  string                   `yaml:"occupation"`
+	Home        string                   `yaml:"home"`
+	Workplace   string                   `yaml:"workplace"`
+	Schedule    CharacterSchedule        `yaml:"schedule"`
+	Personality CharacterPersonality     `yaml:"personality"`
+	Likes       []string                 `yaml:"likes"`
+	Dislikes    []string                 `yaml:"dislikes"`
+	Appearance  CharacterAppearance      `yaml:"appearance"`
+	PsychSexual *PsychSexualTraitsConfig `yaml:"psychsexual,omitempty"`
 }
 
 type CharactersFile struct {

@@ -157,6 +157,7 @@ func runDyadicPair(
 
 func main() {
 	mode := flag.String("mode", "dyadic", "Simulation mode: single or dyadic")
+	matrix := flag.Bool("matrix", false, "Run full 4x4 (16 pairs) preset matrix in dyadic mode")
 	seed := flag.Int64("seed", 2026, "Random seed for reproducible simulation")
 	steps := flag.Int("steps", 100, "Number of steps per run")
 	runs := flag.Int("runs", 10, "Number of independent runs per preset/pair")
@@ -186,12 +187,26 @@ func main() {
 		return
 	}
 
-	// dyadic 模式：默认跑 4 组典型配对
+	// dyadic 模式：默认跑 4 组典型配对；开启 -matrix 时跑 4x4=16 组全量矩阵
 	pairs := [][2]string{
 		{"Balanced", "Balanced"},
 		{"DisinhibitedSensitive", "PureFantasyHighInhibition"},
 		{"HighArousalTransfer", "Balanced"},
 		{"SMCognitiveOffload", "Balanced"},
+	}
+	if *matrix {
+		matrixPresets := []string{
+			"Balanced",
+			"PureFantasyHighInhibition",
+			"HighArousalTransfer",
+			"SMCognitiveOffload",
+		}
+		pairs = make([][2]string, 0, len(matrixPresets)*len(matrixPresets))
+		for _, a := range matrixPresets {
+			for _, b := range matrixPresets {
+				pairs = append(pairs, [2]string{a, b})
+			}
+		}
 	}
 
 	for _, pair := range pairs {

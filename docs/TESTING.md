@@ -25,3 +25,10 @@ cd engine && go test -v -race ./tests -run TestPhase37A1
 cd engine && go run ./cmd/p37exp
 ```
 覆盖显式特质加载（含显式 `0.0`）、事件去重、多目标评估隔离、时间尺度一致性、确定性回放、SQLite 快照恢复、Shadow Mode 零干扰及 365 天稳定性。
+
+## 5. Phase 3.7A-2 Active Motivation Integration 验证
+```bash
+cd engine && go test -v -race ./tests -run TestPhase37A2
+cd engine && go run ./cmd/p37a2exp
+```
+覆盖 Off / Shadow / Active 消融对比、动机竞争与反事实变化统计、双向独立响应与 HardLimits 边界拦截、幂等结果反馈及 365 天 Active Mode 稳定性。

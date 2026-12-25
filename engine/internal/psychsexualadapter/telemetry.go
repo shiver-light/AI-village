@@ -52,6 +52,19 @@ type RuntimeStats struct {
 	StateRangeViolations    int64          `json:"state_range_violations"`
 	PersistenceRestoreCount int64          `json:"persistence_restore_count"`
 	ExecutedIntimacyActions int64          `json:"executed_intimacy_actions"`
+
+	// Phase 3.7A-2 Active Motivation Integration counters
+	CompetitionCount          int64 `json:"competition_count"`
+	CompetitionWins           int64 `json:"competition_wins"`
+	CounterfactualActionChg   int64 `json:"counterfactual_action_changes"`
+	CounterfactualTargetChg   int64 `json:"counterfactual_target_changes"`
+	ExecutedProbeCount        int64 `json:"executed_probe_count"`
+	ExecutedInitiateCount     int64 `json:"executed_initiate_count"`
+	ExecutedFantasyCount      int64 `json:"executed_fantasy_count"`
+	ExecutedWithdrawCount     int64 `json:"executed_withdraw_count"`
+	ActiveRejectedCount       int64 `json:"active_rejected_count"`
+	ActiveBlockedCount        int64 `json:"active_blocked_count"`
+	FeedbackAppliedCount      int64 `json:"feedback_applied_count"`
 }
 
 // TelemetrySink manages bounded in-memory logs and optional streaming JSONL output.

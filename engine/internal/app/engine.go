@@ -44,6 +44,7 @@ import (
 	"between-mountains/engine/internal/socialinfo"
 	"between-mountains/engine/internal/storage"
 	"between-mountains/engine/internal/world"
+	"psychsexual"
 )
 
 type OutboundMsg struct {
@@ -146,6 +147,11 @@ type Engine struct {
 	// Phase 3.7A-1 Psychosexual Runtime Foundation (Shadow Mode)
 	PsychSexual *psychsexualadapter.RuntimeManager
 
+	// Psychsexual VillageAdapter & PromptTranslator (LLM-injected dyadic evolution)
+	EnablePsychsexual  bool
+	VillagePsych       *psychsexual.VillageAdapter
+	villagePsychAgents map[string]bool
+
 	TodayInteractions      int
 	TodayFirstMeetings     int
 	TodayPositiveEvents    int
@@ -217,8 +223,11 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 		LastBreakdowns: make(map[string][]behavior.DecisionBreakdown),
 		Goals:          goals.NewManager(cfg.Goals),
 		Planning:       planning.NewManager(),
-		Groups:         groups.NewManager(),
-		PsychSexual:    psychsexualadapter.NewRuntimeManager(cfg.PsychSexual, cfg.World.World.Seed),
+		Groups:            groups.NewManager(),
+		PsychSexual:       psychsexualadapter.NewRuntimeManager(cfg.PsychSexual, cfg.World.World.Seed),
+		EnablePsychsexual:  cfg.PsychSexual.PsychSexual.Enabled,
+		VillagePsych:       psychsexual.NewVillageAdapter(cfg.World.World.Seed),
+		villagePsychAgents: make(map[string]bool),
 	}
 
 	eng.Bus.Subscribe(func(ev event.Event) {
@@ -280,6 +289,10 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 			chCopy := ch
 			eng.PsychSexual.InitAgent(ag, &chCopy, eng.Clock.WorldSeconds)
 		}
+		if eng.EnablePsychsexual && eng.VillagePsych != nil {
+			chCopy := ch
+			eng.InitVillagePsychAgentCfg(ag, chCopy.PsychSexual)
+		}
 		eng.Bus.Emit(
 			eng.Clock.WorldSeconds,
 			event.AgentCreated,
@@ -303,6 +316,122 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 	)
 
 	return eng, nil
+}
+
+// InitVillagePsychAgent registers an agent into VillageAdapter using an explicit preset or personality-derived preset.
+func (e *Engine) InitVillagePsychAgent(ag *agent.Agent, preset string) {
+	if preset == "" {
+		e.InitVillagePsychAgentCfg(ag, nil)
+		return
+	}
+	e.InitVillagePsychAgentCfg(ag, &config.PsychSexualTraitsConfig{Preset: preset})
+}
+
+// InitVillagePsychAgentCfg registers an agent into VillageAdapter, merging preset defaults with per-character YAML overrides (including "Custom").
+func (e *Engine) InitVillagePsychAgentCfg(ag *agent.Agent, psCfg *config.PsychSexualTraitsConfig) {
+	if ag == nil || e.VillagePsych == nil {
+		return
+	}
+	presetName := ""
+	if psCfg != nil {
+		presetName = psCfg.Preset
+	}
+	if presetName == "" {
+		switch {
+		case ag.Personality.Neuroticism >= 0.70 && ag.Personality.Extraversion < 0.45:
+			presetName = "SMCognitiveOffload"
+		case ag.Personality.Extraversion >= 0.65 && ag.Personality.Conscientiousness >= 0.55:
+			presetName = "SMDominantCaretaker"
+		case ag.Personality.Openness >= 0.70 && ag.Personality.Neuroticism < 0.40:
+			presetName = "HighArousalTransfer"
+		default:
+			presetName = "Balanced"
+		}
+	}
+
+	var baseTraits psychsexual.Traits
+	foundPreset := false
+	for _, pr := range psychsexual.BuiltinPresets() {
+		if pr.Name == presetName {
+			baseTraits = pr.Traits
+			foundPreset = true
+			break
+		}
+	}
+	if !foundPreset {
+		baseTraits = psychsexual.BuiltinPresets()[0].Traits
+	}
+	if baseTraits.Preferences == nil {
+		baseTraits.Preferences = make(map[psychsexual.PrefType]float64)
+	}
+	if baseTraits.HardLimits == nil {
+		baseTraits.HardLimits = make(map[psychsexual.PrefType]bool)
+	}
+
+	if psCfg != nil {
+		if psCfg.SES != nil {
+			baseTraits.SES = *psCfg.SES
+		}
+		if psCfg.SIS1 != nil {
+			baseTraits.SIS1 = *psCfg.SIS1
+		}
+		if psCfg.SIS2 != nil {
+			baseTraits.SIS2 = *psCfg.SIS2
+		}
+		if psCfg.Wet != nil {
+			baseTraits.Wet = *psCfg.Wet
+		}
+		if psCfg.Gamma != nil {
+			baseTraits.Gamma = *psCfg.Gamma
+		}
+		if psCfg.AlphaGap != nil {
+			baseTraits.AlphaGap = *psCfg.AlphaGap
+		}
+		if psCfg.LambdaP != nil {
+			baseTraits.LambdaP = *psCfg.LambdaP
+		}
+		if psCfg.LambdaC != nil {
+			baseTraits.LambdaC = *psCfg.LambdaC
+		}
+		if psCfg.Tau != nil {
+			baseTraits.Tau = *psCfg.Tau
+		}
+		if psCfg.MinSIS1 != nil {
+			baseTraits.MinSIS1 = *psCfg.MinSIS1
+		}
+		if psCfg.MinSIS2 != nil {
+			baseTraits.MinSIS2 = *psCfg.MinSIS2
+		}
+		if psCfg.MinAlphaGap != nil {
+			baseTraits.MinAlphaGap = *psCfg.MinAlphaGap
+		}
+		if psCfg.MinGroupSIS2 != nil {
+			baseTraits.MinGroupSIS2 = *psCfg.MinGroupSIS2
+		}
+		if psCfg.Plasticity != nil {
+			baseTraits.Plasticity = *psCfg.Plasticity
+		}
+		if psCfg.Preferences != nil {
+			prefs := make(map[psychsexual.PrefType]float64, len(psCfg.Preferences))
+			for k, v := range psCfg.Preferences {
+				prefs[psychsexual.PrefType(k)] = v
+			}
+			baseTraits.Preferences = prefs
+		}
+		if psCfg.HardLimits != nil {
+			limits := make(map[psychsexual.PrefType]bool, len(psCfg.HardLimits))
+			for k, v := range psCfg.HardLimits {
+				limits[psychsexual.PrefType(k)] = v
+			}
+			baseTraits.HardLimits = limits
+		}
+	}
+
+	e.VillagePsych.RegisterAgentWithTraits(ag.ID, ag.Name, psychsexual.PresetName(presetName), baseTraits)
+	if e.villagePsychAgents == nil {
+		e.villagePsychAgents = make(map[string]bool)
+	}
+	e.villagePsychAgents[ag.ID] = true
 }
 
 func (e *Engine) SetBroadcaster(fn func(OutboundMsg)) {
@@ -566,18 +695,55 @@ func (e *Engine) restoreSnapshot(snap *storage.WorldSnapshot) error {
 			}
 		}
 	}
+	if e.EnablePsychsexual && e.VillagePsych != nil {
+		charByID := make(map[string]config.CharacterConfig, len(e.Cfg.Characters))
+		for _, ch := range e.Cfg.Characters {
+			charByID[ch.ID] = ch
+		}
+		for _, id := range e.AgentOrder {
+			var psCfg *config.PsychSexualTraitsConfig
+			if ch, ok := charByID[id]; ok {
+				psCfg = ch.PsychSexual
+			}
+			e.InitVillagePsychAgentCfg(e.Agents[id], psCfg)
+		}
+	}
 	return nil
 }
 
 // StepReal advances the simulation by realDt seconds (used by the real-time server loop).
+// Sub-steps large simulated deltas and releases e.mu between chunks so HTTP/WS handlers are never starved.
 func (e *Engine) StepReal(realDt float64) {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	simDt, dayChanged := e.Clock.Advance(realDt)
-	if simDt <= 0 {
+	if realDt <= 0 {
 		return
 	}
-	e.stepSimLocked(simDt, dayChanged)
+	if realDt > 0.15 {
+		realDt = 0.15
+	}
+	e.mu.RLock()
+	paused := e.Clock.Paused
+	scale := e.Clock.TimeScale
+	e.mu.RUnlock()
+	if paused || scale <= 0 {
+		return
+	}
+
+	remaining := realDt * scale
+	const maxSubStep = 15.0
+	const maxChunks = 10
+	for i := 0; i < maxChunks && remaining > 1e-6; i++ {
+		chunk := remaining
+		if chunk > maxSubStep {
+			chunk = maxSubStep
+		}
+		e.mu.Lock()
+		simDt, dayChanged := e.Clock.AdvanceSim(chunk)
+		if simDt > 0 {
+			e.stepSimLocked(simDt, dayChanged)
+		}
+		e.mu.Unlock()
+		remaining -= chunk
+	}
 }
 
 // StepSim advances the simulation by exact simDt seconds (used by headless simulation and /control/step).
@@ -922,6 +1088,15 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 			hb := e.ExpMgr.HabitBonusForBehavior(ag.ID, string(e.Clock.Phase()), string(candidates[i].Type))
 			habitBiases[candidates[i].Type] = hb
 			candidates[i].Score += hb
+		}
+	}
+	if e.PsychSexual != nil && e.PsychSexual.IsActiveMode() {
+		if prop := e.PsychSexual.ComputeActiveProposal(ag.ID, now, nil); prop != nil && prop.RestBonus > 0 {
+			for i := range candidates {
+				if candidates[i].Type == behavior.ActionRest || candidates[i].Type == behavior.ActionWalk {
+					candidates[i].Score += prop.RestBonus
+				}
+			}
 		}
 	}
 	best, ok := behavior.ChooseBest(candidates)

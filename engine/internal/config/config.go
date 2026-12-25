@@ -74,6 +74,7 @@ type CharacterAppearance struct {
 }
 
 type PsychSexualTraitsConfig struct {
+	Preset       string             `yaml:"preset,omitempty" json:"preset,omitempty"`
 	SES          *float64           `yaml:"ses,omitempty" json:"ses,omitempty"`
 	SIS1         *float64           `yaml:"sis1,omitempty" json:"sis1,omitempty"`
 	SIS2         *float64           `yaml:"sis2,omitempty" json:"sis2,omitempty"`
@@ -94,10 +95,12 @@ type PsychSexualTraitsConfig struct {
 
 type PsychSexualModuleConfig struct {
 	PsychSexual struct {
-		Enabled         bool   `yaml:"enabled"`
-		IntegrationMode string `yaml:"integration_mode"` // off | shadow
-		ShadowMode      bool   `yaml:"shadow_mode"`
-		EvolutionEnabled bool  `yaml:"evolution_enabled"`
+		Enabled               bool    `yaml:"enabled"`
+		IntegrationMode       string  `yaml:"integration_mode"` // off | shadow | active
+		ShadowMode            bool    `yaml:"shadow_mode"`
+		ActiveDriveWeight     float64 `yaml:"active_drive_weight"`
+		CounterfactualEnabled bool    `yaml:"counterfactual_enabled"`
+		EvolutionEnabled      bool    `yaml:"evolution_enabled"`
 		Evolution        struct {
 			IndividualAdaptationEnabled  bool `yaml:"individual_adaptation_enabled"`
 			DirectionalAdaptationEnabled bool `yaml:"directional_adaptation_enabled"`
@@ -1234,9 +1237,15 @@ func ValidatePsychSexualConfig(c *PsychSexualModuleConfig, chars []CharacterConf
 		}
 	}
 	switch ps.IntegrationMode {
-	case "off", "shadow":
+	case "off", "shadow", "active":
 	default:
-		return fmt.Errorf("invalid integration_mode %q (Phase 3.7A-1B only supports off | shadow)", ps.IntegrationMode)
+		return fmt.Errorf("invalid integration_mode %q (supported: off | shadow | active)", ps.IntegrationMode)
+	}
+	if ps.ActiveDriveWeight <= 0 {
+		ps.ActiveDriveWeight = 0.35
+	}
+	if ps.ActiveDriveWeight > 1.0 {
+		return fmt.Errorf("active_drive_weight (%v) must be <= 1.0", ps.ActiveDriveWeight)
 	}
 	if ps.IntegrationMode == "off" {
 		ps.Enabled = false

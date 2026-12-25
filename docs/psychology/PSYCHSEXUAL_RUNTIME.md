@@ -39,3 +39,24 @@
 ## 7. Known Limitations (Phase 3.7A-1)
 - Shadow Mode only: intents are not yet submitted to Utility AI action competition (`M19_PSYCHSEXUAL_DRIVE` status = `Connected`, not `Executed`).
 - `OffloadCue` defaults to `0.0` in main world until explicit consensual role-context signaling is wired in a later phase.
+
+## Phase 3.7A-2 Active Motivation Integration (`active` mode)
+
+When `integration_mode: active` (and `enabled: true`) in `configs/psychsexual.yaml`, the Psychosexual Runtime participates in Utility AI motivation competition without double-counting `Libido` or `SexualAttraction`:
+
+1. **Modes**:
+   - `off`: Psychosexual runtime disabled; zero impact on world state or RNG.
+   - `shadow`: Evaluates state, drives, and intents and logs causal traces without altering Utility AI decisions.
+   - `active`: Computes `ActiveProposal` from non-expired `TargetEvaluations` (or `SelfEvaluation`) weighted by `active_drive_weight` (`0.35` default) and competes against work, rest, social, romantic, and personal goals.
+2. **Action Mapping**:
+   - `Ignore`: no drive boost.
+   - `Fantasy`: internal solo reflection/rest (`RestBonus`), committed internally without target interaction.
+   - `Withdraw`: withdrawal/rest (`RestBonus`), avoiding forced social engagement.
+   - `Probe`: social exploration (`TypeSmallTalk` toward evaluated target).
+   - `Initiate`: explicit romantic/sexual approach (`TypeExpressInterest` toward evaluated target).
+3. **Bilateral Decision & Boundaries**:
+   - Targets evaluate incoming `Probe` / `Initiate` independently via `EvaluateTargetResponse` using their own `HardLimits`, `UAct`, `Cooldown`, and `Refractory` alongside `InteractionManager` / `ConsentManager` / `RelCog` boundaries, without reading initiator private state.
+4. **Idempotent Outcome Feedback & Counterfactuals**:
+   - `RecordExecutionOutcome` deduplicates via `AppliedOutcomes[causalID]` and distinguishes `competition_lost`, `environment_blocked`, `rejected`, `withdrawn`, `completed`, and `committed_internal`.
+   - `ApplyExecutionFeedback` is invoked only on genuine `completed`, `rejected`, or `committed_internal` outcomes (never on `competition_lost` or `environment_blocked`).
+   - When `counterfactual_enabled: true`, `RecordCompetitionAndCounterfactual` logs whether removing the psychosexual drive would have changed the chosen action (`action_changed`) or target (`target_changed`) and the `score_delta`.

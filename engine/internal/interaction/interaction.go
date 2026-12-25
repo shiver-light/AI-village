@@ -56,10 +56,12 @@ type Direction struct {
 }
 
 type Interaction struct {
-	InvitationID       string               `json:"courtship_invitation_id,omitempty"`
-	RomanticAction     string               `json:"romantic_action,omitempty"`
-	RomanticDecisionID string               `json:"romantic_decision_id,omitempty"`
-	ID                 string               `json:"id"`
+	InvitationID        string `json:"courtship_invitation_id,omitempty"`
+	RomanticAction      string `json:"romantic_action,omitempty"`
+	RomanticDecisionID  string `json:"romantic_decision_id,omitempty"`
+	PsychSexualIntent   string `json:"psychsexual_intent,omitempty"`
+	PsychSexualCausalID string `json:"psychsexual_causal_id,omitempty"`
+	ID                  string `json:"id"`
 	Type          InteractionType      `json:"type"`
 	InitiatorID   string               `json:"initiator_id"`
 	Participants  []string             `json:"participants"`

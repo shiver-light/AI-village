@@ -63,6 +63,7 @@ type TargetEval struct {
 	UpdatedAt            int64                   `json:"updated_at"`
 	ExpiresAt            int64                   `json:"expires_at"`
 	WasActivated         bool                    `json:"was_activated"`
+	LastCausalID         string                  `json:"last_causal_id,omitempty"`
 }
 
 // AgentRuntime holds one adult resident's isolated psychsexual engine with explicit ownership:
@@ -144,23 +145,26 @@ type DailyStateRow struct {
 
 // RuntimeManager manages all adult residents' psychsexual engines in Shadow Mode.
 type RuntimeManager struct {
-	mu                   sync.RWMutex
-	Enabled              bool
-	IntegrationMode      string // "off" | "shadow"
-	ShadowMode           bool
-	EvolutionEnabled     bool
-	EvolutionFlags       psychsexual.EvolutionConfig
-	UpdateIntervalSec    int64
-	StateChangeThreshold float64
-	PersistenceEnabled   bool
-	MinAdultAge          int
-	WorldSeed            int64
-	LastEventSeq         int64
-	ModCfg               config.PsychSexualModuleConfig
-	Agents               map[string]*AgentRuntime
-	Stats                RuntimeStats
-	Telemetry            *TelemetrySink
-	DailyRows            []DailyStateRow
+	mu                    sync.RWMutex
+	Enabled               bool
+	IntegrationMode       string // "off" | "shadow" | "active"
+	ShadowMode            bool
+	ActiveDriveWeight     float64
+	CounterfactualEnabled bool
+	EvolutionEnabled      bool
+	EvolutionFlags        psychsexual.EvolutionConfig
+	UpdateIntervalSec     int64
+	StateChangeThreshold  float64
+	PersistenceEnabled    bool
+	MinAdultAge           int
+	WorldSeed             int64
+	LastEventSeq          int64
+	ModCfg                config.PsychSexualModuleConfig
+	Agents                map[string]*AgentRuntime
+	AppliedOutcomes       map[string]bool
+	Stats                 RuntimeStats
+	Telemetry             *TelemetrySink
+	DailyRows             []DailyStateRow
 }
 
 func NewRuntimeManager(modCfg config.PsychSexualModuleConfig, worldSeed int64) *RuntimeManager {
@@ -188,19 +192,26 @@ func NewRuntimeManager(modCfg config.PsychSexualModuleConfig, worldSeed int64) *
 		CoupledEvolutionEnabled:      ps.Evolution.CoupledEvolutionEnabled,
 		ShameModeEnabled:             ps.Evolution.ShameModeEnabled,
 	}
+	activeW := ps.ActiveDriveWeight
+	if activeW <= 0 {
+		activeW = 0.35
+	}
 	return &RuntimeManager{
-		Enabled:              enabled,
-		IntegrationMode:      mode,
-		ShadowMode:           true,
-		EvolutionEnabled:     ps.EvolutionEnabled,
-		EvolutionFlags:       evoFlags,
-		UpdateIntervalSec:    interval,
-		StateChangeThreshold: ps.StateChangeThreshold,
-		PersistenceEnabled:   ps.PersistenceEnabled,
-		MinAdultAge:          minAge,
-		WorldSeed:            worldSeed,
-		ModCfg:               modCfg,
-		Agents:               make(map[string]*AgentRuntime),
+		Enabled:               enabled,
+		IntegrationMode:       mode,
+		ShadowMode:            mode == "shadow",
+		ActiveDriveWeight:     activeW,
+		CounterfactualEnabled: ps.CounterfactualEnabled,
+		EvolutionEnabled:      ps.EvolutionEnabled,
+		EvolutionFlags:        evoFlags,
+		UpdateIntervalSec:     interval,
+		StateChangeThreshold:  ps.StateChangeThreshold,
+		PersistenceEnabled:    ps.PersistenceEnabled,
+		MinAdultAge:           minAge,
+		WorldSeed:             worldSeed,
+		ModCfg:                modCfg,
+		Agents:                make(map[string]*AgentRuntime),
+		AppliedOutcomes:       make(map[string]bool),
 		Stats: RuntimeStats{
 			IntentDistribution:      make(map[string]int64),
 			BlockReasonDistribution: make(map[string]int64),
@@ -208,6 +219,17 @@ func NewRuntimeManager(modCfg config.PsychSexualModuleConfig, worldSeed int64) *
 		},
 		Telemetry: NewTelemetrySink(ps.TelemetryEnabled, ps.TelemetryLevel),
 	}
+}
+
+func (m *RuntimeManager) IsActiveMode() bool {
+	return m != nil && m.Enabled && m.IntegrationMode == "active"
+}
+
+func (m *RuntimeManager) modeLabel() string {
+	if m.IsActiveMode() {
+		return "active"
+	}
+	return "shadow"
 }
 
 func (m *RuntimeManager) GetLastEventSeq() int64 {
@@ -635,6 +657,7 @@ func (m *RuntimeManager) StepAgent(ctx WorldAgentContext) {
 			UpdatedAt:            ctx.WorldTime,
 			ExpiresAt:            ctx.WorldTime + 1800,
 			WasActivated:         activated,
+			LastCausalID:         causalID,
 		}
 		ar.LastResult = psychsexual.ActionResult{
 			Action:      intent.SelectedIntent,

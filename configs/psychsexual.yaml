@@ -1,7 +1,9 @@
 psychsexual:
   enabled: true
-  integration_mode: "shadow" # off | shadow
-  shadow_mode: true
+  integration_mode: "active" # off | shadow | active
+  shadow_mode: false
+  active_drive_weight: 0.35
+  counterfactual_enabled: true
   evolution_enabled: false
   evolution:
     individual_adaptation_enabled: false

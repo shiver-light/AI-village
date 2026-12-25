@@ -48,6 +48,7 @@
 - [ ] **Phase 3.7A**：完整职业与生活技能系统（下一步规划）。
 - [x] **Phase 3.7A-1**：Psychosexual Runtime Foundation（Shadow Mode 接入主世界、`configs/psychsexual.yaml` 与 `*float64` 显式特质优先级、模拟时间语义与生命周期拆分、事件去重与对象级隔离评估、SQLite 快照恢复、`M19_PSYCHSEXUAL_DRIVE` 机制注册、`T01–T15` 自动化测试与 `E01–E09` 真实世界实验；详见 [PSYCHSEXUAL_RUNTIME.md](psychology/PSYCHSEXUAL_RUNTIME.md)）。
 - [x] **Phase 3.7A-1B**：Psychosexual Evolution Compatibility & Runtime Alignment（`SnapshotSchemaVersion=2` 旧快照迁移与 `EnableEvolution`/`EvolutionFlags` 恢复、新增 `MinSIS1`/`MinSIS2`/`MinAlphaGap`/`MinGroupSIS2`/`Plasticity` 全链路配置与验证、`BaselineTraits`/`AdaptiveState`/`RuntimeState`/`DirectionalAdaptiveState` 所有权分离、事务化演化与 `HardLimits`/跨居民修改拦截、`Bus.Since` 单调事件游标、每目标 `WasActivated`/`ShameMode` 隔离与过期清理、`M19A–M19D` 机制注册及 `A01–A17` 验收测试）。
+- [x] **Phase 3.7A-2**：Active Motivation Integration（支持 `off`/`shadow`/`active` 三态切换、将 Psychosexual Drive 接入 Utility AI 动机竞争、抽象世界行为映射与目标居民独立响应、`HardLimits` 与边界保护、幂等结果反馈、`PsychSexualCompetition`/`PsychSexualOutcome` 因果链与反事实分析、`M19_PSYCHSEXUAL_DRIVE` `MechExecuted` 状态升级、Off/Shadow/Active 消融与 30/365 天实验验证）。
 - [ ] **Phase 3.7**：Cognition, Intelligence and Bounded Rationality（认知能力、智力差异与有限理性）。
 - [ ] **Phase 3.8**：Skills, Learning, Work and Personal Development（技能、学习、工作与个人成长）。
 - [ ] **Phase 3.9**：Long-Term Memory, Life Experience and Personality Development（记忆整合、人生经历与人格发展）。

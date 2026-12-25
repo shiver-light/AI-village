@@ -114,10 +114,10 @@ func ComputeAttractionTargets(
 	romCtx := 0.0
 	sexCtx := 0.0
 	if status, blocked := obs.ExpressedBoundaries[ScopeRomantic]; blocked && status != BoundAllowed {
-		romCtx -= 0.25
+		romCtx -= 0.12
 	}
 	if status, blocked := obs.ExpressedBoundaries[ScopeSexual]; blocked && status != BoundAllowed {
-		sexCtx -= 0.30
+		sexCtx -= 0.12
 	}
 	if obs.SpaceCooldownSteps > 0 {
 		romCtx -= 0.05
@@ -126,12 +126,18 @@ func ComputeAttractionTargets(
 	if obs.SelfStatus == StatusDating || obs.SelfStatus == StatusPartner {
 		romCtx += 0.04
 	} else if obs.SelfStatus == StatusSeparated {
-		romCtx -= 0.15
-		sexCtx -= 0.15
+		romCtx -= 0.12
+		sexCtx -= 0.12
 	}
 
 	targetRom = Clamp01(0.75*baseRom + subjEval + agent.RomanticExperience + romCtx)
 	targetSex = Clamp01(0.75*baseSex + 0.5*subjEval + agent.SexualExperience + sexCtx)
+	if baseRom > 0.05 && targetRom < 0.05 {
+		targetRom = 0.05
+	}
+	if baseSex > 0.05 && targetSex < 0.05 {
+		targetSex = 0.05
+	}
 	return targetRom, targetSex
 }
 

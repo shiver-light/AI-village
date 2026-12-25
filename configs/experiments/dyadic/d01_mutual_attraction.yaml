@@ -4,7 +4,7 @@ mode: controlled
 days: 30
 steps_per_day: 8
 seed: 20261224
-softmax_temperature: 0.25
+softmax_temperature: 0.10
 learning_rate: 0.25
 initial_status: Acquainted
 preset_initial_attraction: true

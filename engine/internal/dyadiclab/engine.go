@@ -78,7 +78,7 @@ func NewEngine(cfg ScenarioConfig) (*Engine, error) {
 		cfg.StepsPerDay = 8
 	}
 	if cfg.SoftmaxTemperature <= 0 {
-		cfg.SoftmaxTemperature = 0.25
+		cfg.SoftmaxTemperature = 0.10
 	}
 	if cfg.LearningRate <= 0 {
 		cfg.LearningRate = 0.25

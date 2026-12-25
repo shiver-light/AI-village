@@ -271,3 +271,68 @@ func TestAblations_FiveMechanisms(t *testing.T) {
 		t.Errorf("expected DisableNeedFeedback to produce measurable behavioral difference")
 	}
 }
+
+// TestLogAuditFixes verifies all 4 log-audit fixes:
+// 1. RequestSpace/Withdraw blocked when no_interaction_opportunity; RequestSpace requires AutonomyNeed > 0.65.
+// 2. Negative-utility active actions get 0 selection probability.
+// 3. Attraction after rejection respects >= 0.05 floor (no 1e-13 collapse).
+// 4. ContinueConversation never pulls high Intimacy/Trust downward.
+func TestLogAuditFixes(t *testing.T) {
+	// 1. RequestSpace / Withdraw gating
+	a, _ := NewAgent("A", 26, ObservableProfile{}, AttractionPreferences{}, PsychologicalState{
+		Needs: Needs{AutonomyNeed: 0.50},
+	})
+	b, _ := NewAgent("B", 27, ObservableProfile{}, AttractionPreferences{}, PsychologicalState{})
+	b.Availability = 0.10 // no_interaction_opportunity
+	obsNoOpp := BuildObservation(a, b, 1, 1, 1, nil)
+	if el := CheckCandidateEligibility(a, obsNoOpp, ActionRequestSpace); el.Eligible {
+		t.Fatalf("RequestSpace must be ineligible when no_interaction_opportunity")
+	}
+	if el := CheckCandidateEligibility(a, obsNoOpp, ActionWithdraw); el.Eligible {
+		t.Fatalf("Withdraw must be ineligible when no_interaction_opportunity")
+	}
+	b.Availability = 0.90
+	obsLowAuto := BuildObservation(a, b, 2, 1, 2, nil)
+	if el := CheckCandidateEligibility(a, obsLowAuto, ActionRequestSpace); el.Eligible || el.Reason != "autonomy_need_below_threshold" {
+		t.Fatalf("RequestSpace must require AutonomyNeed > 0.65, got eligible=%v reason=%s", el.Eligible, el.Reason)
+	}
+
+	// 2. Negative-utility truncation
+	a.Status = StatusDating
+	b.Status = StatusDating
+	a.Psych.Relation.Commitment = 0.80
+	a.Psych.Relation.RomanticAttraction = 0.80
+	a.Psych.Relation.Trust = 0.80
+	obs := BuildObservation(a, b, 3, 1, 3, nil)
+	dec := DecideAction(a, obs, DefaultUtilityWeights(), 0.10, rand.New(rand.NewSource(1)))
+	if p := dec.SelectionProbabilities[ActionEndRelationship]; p != 0 {
+		t.Fatalf("expected negative-utility EndRelationship to have prob=0, got %v", p)
+	}
+
+	// 3. Attraction floor >= 0.05 after rejection
+	a.SetBoundary(ScopeRomantic, BoundNotAllowed, "declined", 1)
+	b.SetBoundary(ScopeRomantic, BoundNotAllowed, "declined", 1)
+	b.Psych.Relation.RomanticAttraction = 0.40
+	b.RomanticExperience = -0.35
+	b.Psych.Predictions.ExpectedPositiveResponse = 0.05
+	b.AttractionPreferences = AttractionPreferences{
+		IdealWarmth: 0.7, IdealValues: 0.7, IdealReliability: 0.7, IdealHumor: 0.7, IdealExpressiveness: 0.7,
+		RomanticSensitivity: 0.7,
+	}
+	a.Profile = ObservableProfile{Warmth: 0.7, Values: 0.7, Reliability: 0.7, Humor: 0.7, Expressiveness: 0.7}
+	obsB := BuildObservation(b, a, 4, 1, 4, nil)
+	for s := 1; s <= 120; s++ {
+		UpdateAttractionEquilibrium(b, obsB, 0.35, 0.125, s, "floor_test", false, 0, 0)
+	}
+	if b.Psych.Relation.RomanticAttraction < 0.05-1e-6 {
+		t.Fatalf("expected RomanticAttraction >= 0.05 floor, got %v", b.Psych.Relation.RomanticAttraction)
+	}
+
+	// 4. ContinueConversation never pulls high Intimacy/Trust downward
+	a.Psych.Relation.Intimacy = 0.75
+	a.Psych.Relation.Trust = 0.80
+	EvaluateAndLearn(a, ActionContinueConversation, "executed", 0.25, 10, "conv_high_01", AblationFlags{})
+	if a.Psych.Relation.Intimacy < 0.75 || a.Psych.Relation.Trust < 0.80 {
+		t.Fatalf("ContinueConversation pulled Intimacy (%v) or Trust (%v) downward", a.Psych.Relation.Intimacy, a.Psych.Relation.Trust)
+	}
+}

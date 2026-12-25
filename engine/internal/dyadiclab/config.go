@@ -287,7 +287,7 @@ func LoadScenarioConfig(path string) (ScenarioConfig, error) {
 		cfg.Seed = 20261224
 	}
 	if cfg.SoftmaxTemperature <= 0 {
-		cfg.SoftmaxTemperature = 0.25
+		cfg.SoftmaxTemperature = 0.10
 	}
 	if cfg.LearningRate <= 0 {
 		cfg.LearningRate = 0.25

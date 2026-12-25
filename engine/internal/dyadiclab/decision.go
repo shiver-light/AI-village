@@ -140,9 +140,9 @@ func CheckCandidateEligibility(agent *Agent, obs Observation, action ActionType)
 		}
 	}
 
-	// Availability check for active interaction.
+	// Availability check for active interaction (RequestSpace and Withdraw also require interaction opportunity).
 	if obs.SelfAvailability < 0.2 || obs.TargetAvailability < 0.2 {
-		if !IsIdleAction(action) && action != ActionWithdraw && action != ActionRequestSpace && action != ActionEndRelationship {
+		if !IsIdleAction(action) && action != ActionEndRelationship {
 			return CandidateEligibility{
 				Action:   action,
 				Eligible: false,
@@ -245,6 +245,9 @@ func CheckCandidateEligibility(agent *Agent, obs Observation, action ActionType)
 		if obs.SpaceCooldownSteps > 0 {
 			return CandidateEligibility{Action: action, Eligible: false, Reason: "space_cooldown_already_active"}
 		}
+		if agent.Psych.Needs.AutonomyNeed <= 0.65 {
+			return CandidateEligibility{Action: action, Eligible: false, Reason: "autonomy_need_below_threshold"}
+		}
 		return CandidateEligibility{Action: action, Eligible: true}
 
 	case ActionWithdraw:
@@ -295,17 +298,36 @@ func DecideAction(
 		}
 	}
 
-	probs := SoftmaxProbabilities(utilities, temperature)
-	probMap := make(map[ActionType]float64, len(eligibleActions))
+	// Negative-utility truncation: active initiating/destructive actions with TotalUtility < 0
+	// receive 0 sampling probability so agents never randomly pick negative-utility proposals/breakups.
+	activeEligible := make([]ActionType, 0, len(eligibleActions))
+	activeUtilities := make([]float64, 0, len(eligibleActions))
 	for i, act := range eligibleActions {
+		if !IsIdleAction(act) && act != ActionDeclineInvitation && act != ActionDeclineProposal && utilities[i] < 0 {
+			continue
+		}
+		activeEligible = append(activeEligible, act)
+		activeUtilities = append(activeUtilities, utilities[i])
+	}
+	if len(activeEligible) == 0 {
+		activeEligible = eligibleActions
+		activeUtilities = utilities
+	}
+
+	probs := SoftmaxProbabilities(activeUtilities, temperature)
+	probMap := make(map[ActionType]float64, len(eligibleActions))
+	for _, act := range eligibleActions {
+		probMap[act] = 0
+	}
+	for i, act := range activeEligible {
 		probMap[act] = probs[i]
 	}
 
 	selected := ActionDoNothing
-	if len(eligibleActions) > 0 {
+	if len(activeEligible) > 0 {
 		idx := SampleFromProbabilities(rng, probs)
-		if idx >= 0 && idx < len(eligibleActions) {
-			selected = eligibleActions[idx]
+		if idx >= 0 && idx < len(activeEligible) {
+			selected = activeEligible[idx]
 		}
 	}
 

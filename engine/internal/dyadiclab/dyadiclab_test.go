@@ -134,6 +134,8 @@ func TestC_AllActionsReachableAndExecutable(t *testing.T) {
 		case ActionEndRelationship:
 			a.Status = StatusDating
 			b.Status = StatusDating
+		case ActionRequestSpace:
+			a.Psych.Needs.AutonomyNeed = 0.75
 		}
 
 		obsA := BuildObservation(a, b, 1, 1, 1, nil)

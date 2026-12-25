@@ -20,6 +20,13 @@ type ExperienceEvaluation struct {
 	Updates          []PsychUpdateRecord `json:"updates,omitempty"`
 }
 
+func ApproachTargetUpward(current, target, rate, dt float64) float64 {
+	if current >= target {
+		return Clamp01(current)
+	}
+	return EquilibriumStep(current, target, rate, dt)
+}
+
 func clampExp(v float64) float64 {
 	if math.IsNaN(v) || math.IsInf(v, 0) {
 		return 0
@@ -112,8 +119,8 @@ func EvaluateAndLearn(
 			agent.SocialExperience = clampExp(agent.SocialExperience + 0.02)
 			trustTarget := Clamp01(0.55 + agent.SocialExperience*0.60)
 			intimTarget := Clamp01(0.38 + agent.SocialExperience*0.50)
-			agent.Psych.Relation.Trust = EquilibriumStep(agent.Psych.Relation.Trust, trustTarget, 0.20, 1.0)
-			agent.Psych.Relation.Intimacy = EquilibriumStep(agent.Psych.Relation.Intimacy, intimTarget, 0.15, 1.0)
+			agent.Psych.Relation.Trust = ApproachTargetUpward(agent.Psych.Relation.Trust, trustTarget, 0.20, 1.0)
+			agent.Psych.Relation.Intimacy = ApproachTargetUpward(agent.Psych.Relation.Intimacy, intimTarget, 0.15, 1.0)
 			// Ordinary conversation NEVER directly increases RomanticAttraction or SexualAttraction.
 		}
 
@@ -125,10 +132,10 @@ func EvaluateAndLearn(
 			agent.SocialExperience = clampExp(agent.SocialExperience + 0.03)
 			intimTarget := Clamp01(0.65 + agent.SocialExperience*0.60)
 			trustTarget := Clamp01(0.65 + agent.SocialExperience*0.60)
-			agent.Psych.Relation.Intimacy = EquilibriumStep(agent.Psych.Relation.Intimacy, intimTarget, 0.25, 1.0)
-			agent.Psych.Relation.Trust = EquilibriumStep(agent.Psych.Relation.Trust, trustTarget, 0.20, 1.0)
+			agent.Psych.Relation.Intimacy = ApproachTargetUpward(agent.Psych.Relation.Intimacy, intimTarget, 0.25, 1.0)
+			agent.Psych.Relation.Trust = ApproachTargetUpward(agent.Psych.Relation.Trust, trustTarget, 0.20, 1.0)
 			attachTarget := Clamp01(0.55*agent.Psych.Relation.Intimacy + 0.35*agent.Psych.Relation.Trust)
-			agent.Psych.Relation.Attachment = EquilibriumStep(agent.Psych.Relation.Attachment, attachTarget, 0.15, 1.0)
+			agent.Psych.Relation.Attachment = ApproachTargetUpward(agent.Psych.Relation.Attachment, attachTarget, 0.15, 1.0)
 		}
 
 	case ActionInvite, ActionAcceptInvitation:
@@ -142,7 +149,7 @@ func EvaluateAndLearn(
 				agent.RomanticExperience = clampExp(agent.RomanticExperience + 0.015)
 			}
 			trustTarget := Clamp01(0.62 + agent.SocialExperience*0.60)
-			agent.Psych.Relation.Trust = EquilibriumStep(agent.Psych.Relation.Trust, trustTarget, 0.18, 1.0)
+			agent.Psych.Relation.Trust = ApproachTargetUpward(agent.Psych.Relation.Trust, trustTarget, 0.18, 1.0)
 		} else if outcome == "declined" || outcome == "rejected" {
 			if !ablation.DisableNeedFeedback {
 				agent.Psych.Needs.SecurityNeed = Clamp01(agent.Psych.Needs.SecurityNeed + 0.05)
@@ -159,10 +166,10 @@ func EvaluateAndLearn(
 			agent.RomanticExperience = clampExp(agent.RomanticExperience + 0.04)
 			intimTarget := Clamp01(0.68 + agent.RomanticExperience*0.50)
 			trustTarget := Clamp01(0.68 + agent.SocialExperience*0.50)
-			agent.Psych.Relation.Intimacy = EquilibriumStep(agent.Psych.Relation.Intimacy, intimTarget, 0.20, 1.0)
-			agent.Psych.Relation.Trust = EquilibriumStep(agent.Psych.Relation.Trust, trustTarget, 0.15, 1.0)
+			agent.Psych.Relation.Intimacy = ApproachTargetUpward(agent.Psych.Relation.Intimacy, intimTarget, 0.20, 1.0)
+			agent.Psych.Relation.Trust = ApproachTargetUpward(agent.Psych.Relation.Trust, trustTarget, 0.15, 1.0)
 			attachTarget := Clamp01(0.50*agent.Psych.Relation.Intimacy + 0.35*agent.Psych.Relation.Trust)
-			agent.Psych.Relation.Attachment = EquilibriumStep(agent.Psych.Relation.Attachment, attachTarget, 0.18, 1.0)
+			agent.Psych.Relation.Attachment = ApproachTargetUpward(agent.Psych.Relation.Attachment, attachTarget, 0.18, 1.0)
 		} else if outcome == "declined" || outcome == "rejected" {
 			if !ablation.DisableNeedFeedback {
 				agent.Psych.Needs.SecurityNeed = Clamp01(agent.Psych.Needs.SecurityNeed + 0.08)

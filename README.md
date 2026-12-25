@@ -63,7 +63,12 @@ make renderer
 ./scripts/test.sh
 # 或
 make test
+
+# 独立双 Agent 心理实验模块 (Dyadic Psychology Lab V0.1)
+make dyadic-test
+make dyadic-lab DYADIC_SCENARIO=d06_free_evolution DYADIC_DAYS=30
 ```
+详情见 [docs/DYADIC_PSYCHOLOGY_LAB.md](docs/DYADIC_PSYCHOLOGY_LAB.md)。
 HTTP 调试接口（默认 `http://127.0.0.1:8080`）：
 - `GET /health`、`GET /world`、`GET /agents`、`GET /agents/{id}`、`GET /events`、`GET /metrics`
 - `POST /control/pause`、`POST /control/resume`、`POST /control/speed`、`POST /control/step`、`POST /control/snapshot`

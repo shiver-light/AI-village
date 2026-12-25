@@ -62,3 +62,6 @@
 - [x] 在 engine 目录运行 `go run ./cmd/socialcheck -seed 35104 -count 3 -days 30`。默认使用 characters.yaml 的 12 人新世界，无数据库写入。每行 JSON 给出累计事件和当日有向关系分布。300 秒为加速诊断步长，不能代表逐帧模拟。
 - [ ] 以更多种子和不同时间步复核关系饱和、单向追求和恋爱持续时间。长测命令为 `go run ./cmd/socialcheck -seed 35104 -count 30 -days 365`，输出第 30、90、365 天检查点。
 - [ ] 扩充资源竞争、价值观分歧、分手和修复的现实触发来源。继续验证群聊中第三方与直接当事人的不同体验。
+
+## 独立实验分支 (Experimental Branches)
+- [x] **Dyadic Psychology Lab V0.1 (`engine/internal/dyadiclab`, `engine/cmd/dyadiclab`)**：完全隔离于主世界的双成年 Agent 最小爱情与亲密关系心理实验平台（17 维核心心理变量、双通道吸引、统一效用竞争与 Softmax 选择、主观认知隔离、硬性边界与双边明确同意、预测误差学习、D01–D06 受控/自由演化实验、全链路行动漏斗与因果日志；详见 [DYADIC_PSYCHOLOGY_LAB.md](DYADIC_PSYCHOLOGY_LAB.md)）。

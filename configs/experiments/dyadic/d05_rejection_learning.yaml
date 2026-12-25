@@ -1,0 +1,93 @@
+name: d05_rejection_learning
+description: "D05 — Rejection and Learning: explicit romantic boundary & refusal learning while allowing unrelated legal actions"
+mode: controlled
+days: 30
+steps_per_day: 8
+seed: 20261224
+softmax_temperature: 0.25
+learning_rate: 0.30
+initial_status: Acquainted
+preset_initial_attraction: true
+agents:
+  - id: Alice
+    age: 26
+    profile:
+      warmth: 0.70
+      expressiveness: 0.70
+      humor: 0.65
+      values: 0.70
+      physical_appeal: 0.65
+      reliability: 0.75
+    preferences:
+      ideal_warmth: 0.75
+      ideal_expressiveness: 0.70
+      ideal_humor: 0.70
+      ideal_values: 0.75
+      ideal_physical_appeal: 0.70
+      ideal_reliability: 0.75
+      romantic_sensitivity: 0.75
+      sexual_sensitivity: 0.55
+    traits:
+      romantic_drive: 0.75
+      sexual_drive: 0.45
+      attachment_anxiety: 0.35
+      attachment_avoidance: 0.20
+    needs:
+      romantic_need: 0.75
+      sexual_need: 0.40
+      intimacy_need: 0.65
+      security_need: 0.45
+      autonomy_need: 0.30
+    relation:
+      romantic_attraction: 0.80
+      sexual_attraction: 0.45
+      intimacy: 0.30
+      trust: 0.50
+      attachment: 0.20
+      commitment: 0.10
+    predictions:
+      expected_positive_response: 0.65
+      perceived_rejection_risk: 0.25
+  - id: Bob
+    age: 28
+    profile:
+      warmth: 0.75
+      expressiveness: 0.70
+      humor: 0.70
+      values: 0.75
+      physical_appeal: 0.70
+      reliability: 0.75
+    preferences:
+      ideal_warmth: 0.70
+      ideal_expressiveness: 0.70
+      ideal_humor: 0.65
+      ideal_values: 0.70
+      ideal_physical_appeal: 0.65
+      ideal_reliability: 0.75
+      romantic_sensitivity: 0.25
+      sexual_sensitivity: 0.20
+    traits:
+      romantic_drive: 0.25
+      sexual_drive: 0.20
+      attachment_anxiety: 0.20
+      attachment_avoidance: 0.60
+    needs:
+      romantic_need: 0.10
+      sexual_need: 0.10
+      intimacy_need: 0.40
+      security_need: 0.45
+      autonomy_need: 0.70
+    relation:
+      romantic_attraction: 0.10
+      sexual_attraction: 0.10
+      intimacy: 0.25
+      trust: 0.50
+      attachment: 0.05
+      commitment: 0.00
+    predictions:
+      expected_positive_response: 0.45
+      perceived_rejection_risk: 0.30
+    boundaries:
+      romantic: NotAllowed
+      sexual: NotAllowed
+      relationship: NotAllowed

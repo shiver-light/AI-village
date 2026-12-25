@@ -1,0 +1,89 @@
+name: d01_mutual_attraction
+description: "D01 — Mutual Attraction: high mutual romantic attraction, low avoidance, available conversation opportunities"
+mode: controlled
+days: 30
+steps_per_day: 8
+seed: 20261224
+softmax_temperature: 0.25
+learning_rate: 0.25
+initial_status: Acquainted
+preset_initial_attraction: true
+agents:
+  - id: Alice
+    age: 27
+    profile:
+      warmth: 0.80
+      expressiveness: 0.75
+      humor: 0.70
+      values: 0.80
+      physical_appeal: 0.72
+      reliability: 0.85
+    preferences:
+      ideal_warmth: 0.80
+      ideal_expressiveness: 0.70
+      ideal_humor: 0.70
+      ideal_values: 0.80
+      ideal_physical_appeal: 0.70
+      ideal_reliability: 0.80
+      romantic_sensitivity: 0.80
+      sexual_sensitivity: 0.60
+    traits:
+      romantic_drive: 0.75
+      sexual_drive: 0.55
+      attachment_anxiety: 0.20
+      attachment_avoidance: 0.15
+    needs:
+      romantic_need: 0.75
+      sexual_need: 0.45
+      intimacy_need: 0.70
+      security_need: 0.40
+      autonomy_need: 0.25
+    relation:
+      romantic_attraction: 0.82
+      sexual_attraction: 0.55
+      intimacy: 0.35
+      trust: 0.55
+      attachment: 0.25
+      commitment: 0.15
+    predictions:
+      expected_positive_response: 0.70
+      perceived_rejection_risk: 0.20
+  - id: Bob
+    age: 29
+    profile:
+      warmth: 0.78
+      expressiveness: 0.72
+      humor: 0.75
+      values: 0.82
+      physical_appeal: 0.70
+      reliability: 0.82
+    preferences:
+      ideal_warmth: 0.80
+      ideal_expressiveness: 0.75
+      ideal_humor: 0.70
+      ideal_values: 0.80
+      ideal_physical_appeal: 0.72
+      ideal_reliability: 0.85
+      romantic_sensitivity: 0.80
+      sexual_sensitivity: 0.60
+    traits:
+      romantic_drive: 0.72
+      sexual_drive: 0.55
+      attachment_anxiety: 0.20
+      attachment_avoidance: 0.15
+    needs:
+      romantic_need: 0.72
+      sexual_need: 0.45
+      intimacy_need: 0.68
+      security_need: 0.40
+      autonomy_need: 0.25
+    relation:
+      romantic_attraction: 0.80
+      sexual_attraction: 0.52
+      intimacy: 0.35
+      trust: 0.55
+      attachment: 0.25
+      commitment: 0.15
+    predictions:
+      expected_positive_response: 0.68
+      perceived_rejection_risk: 0.22

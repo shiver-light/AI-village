@@ -1,4 +1,4 @@
-.PHONY: run engine renderer test build check stop
+.PHONY: run engine renderer test build check stop dyadic-lab dyadic-test dyadic-experiment
 
 check:
 	./scripts/check-env.sh
@@ -38,3 +38,21 @@ psychology-experiment:
 
 psychology-ablation:
 	cd engine && go run ./cmd/simulator --root .. --psych-experiment --scenario "ablation" --samples $(SAMPLES) --seed $(SEED)
+
+DYADIC_SCENARIO ?= d06_free_evolution
+DYADIC_DAYS ?= 30
+DYADIC_SAMPLES ?= 1
+
+dyadic-lab:
+	cd engine && go run ./cmd/dyadiclab --scenario "$(DYADIC_SCENARIO)" --days $(DYADIC_DAYS) --seed $(SEED) --samples $(DYADIC_SAMPLES) --report-dir ../reports/dyadic
+
+dyadic-test:
+	cd engine && go test -v -race ./internal/dyadiclab/...
+
+dyadic-experiment:
+	cd engine && go run ./cmd/dyadiclab --scenario d01_mutual_attraction --days 30 --seed $(SEED) --samples 10 --report-dir ../reports/dyadic
+	cd engine && go run ./cmd/dyadiclab --scenario d02_unrequited_attraction --days 30 --seed $(SEED) --samples 10 --report-dir ../reports/dyadic
+	cd engine && go run ./cmd/dyadiclab --scenario d03_romantic_sexual_split --days 30 --seed $(SEED) --samples 10 --report-dir ../reports/dyadic
+	cd engine && go run ./cmd/dyadiclab --scenario d04_approach_avoidance --days 30 --seed $(SEED) --samples 10 --report-dir ../reports/dyadic
+	cd engine && go run ./cmd/dyadiclab --scenario d05_rejection_learning --days 30 --seed $(SEED) --samples 10 --report-dir ../reports/dyadic
+	cd engine && go run ./cmd/dyadiclab --scenario d06_free_evolution --days 30 --seed $(SEED) --samples 30 --report-dir ../reports/dyadic

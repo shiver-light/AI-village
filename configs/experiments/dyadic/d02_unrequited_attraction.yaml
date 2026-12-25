@@ -1,0 +1,89 @@
+name: d02_unrequited_attraction
+description: "D02 — Unrequited Attraction: A has high romantic attraction to B, B has low romantic attraction to A"
+mode: controlled
+days: 30
+steps_per_day: 8
+seed: 20261224
+softmax_temperature: 0.25
+learning_rate: 0.25
+initial_status: Acquainted
+preset_initial_attraction: true
+agents:
+  - id: Alice
+    age: 27
+    profile:
+      warmth: 0.65
+      expressiveness: 0.65
+      humor: 0.60
+      values: 0.55
+      physical_appeal: 0.55
+      reliability: 0.70
+    preferences:
+      ideal_warmth: 0.80
+      ideal_expressiveness: 0.75
+      ideal_humor: 0.75
+      ideal_values: 0.80
+      ideal_physical_appeal: 0.75
+      ideal_reliability: 0.80
+      romantic_sensitivity: 0.80
+      sexual_sensitivity: 0.60
+    traits:
+      romantic_drive: 0.78
+      sexual_drive: 0.50
+      attachment_anxiety: 0.35
+      attachment_avoidance: 0.15
+    needs:
+      romantic_need: 0.78
+      sexual_need: 0.40
+      intimacy_need: 0.72
+      security_need: 0.45
+      autonomy_need: 0.25
+    relation:
+      romantic_attraction: 0.85
+      sexual_attraction: 0.60
+      intimacy: 0.30
+      trust: 0.55
+      attachment: 0.30
+      commitment: 0.15
+    predictions:
+      expected_positive_response: 0.60
+      perceived_rejection_risk: 0.30
+  - id: Bob
+    age: 29
+    profile:
+      warmth: 0.80
+      expressiveness: 0.75
+      humor: 0.75
+      values: 0.80
+      physical_appeal: 0.75
+      reliability: 0.80
+    preferences:
+      ideal_warmth: 0.20
+      ideal_expressiveness: 0.20
+      ideal_humor: 0.20
+      ideal_values: 0.15
+      ideal_physical_appeal: 0.15
+      ideal_reliability: 0.20
+      romantic_sensitivity: 0.40
+      sexual_sensitivity: 0.30
+    traits:
+      romantic_drive: 0.35
+      sexual_drive: 0.30
+      attachment_anxiety: 0.15
+      attachment_avoidance: 0.55
+    needs:
+      romantic_need: 0.15
+      sexual_need: 0.15
+      intimacy_need: 0.25
+      security_need: 0.40
+      autonomy_need: 0.65
+    relation:
+      romantic_attraction: 0.08
+      sexual_attraction: 0.08
+      intimacy: 0.15
+      trust: 0.40
+      attachment: 0.05
+      commitment: 0.02
+    predictions:
+      expected_positive_response: 0.45
+      perceived_rejection_risk: 0.35

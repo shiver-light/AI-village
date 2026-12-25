@@ -72,6 +72,7 @@ func NewEngine(traits Traits, seed int64) *Engine {
 			Stage:         EvalStage(traits.SIS1, traits.SIS2, exhPref),
 			NTRStage:      EvalNTRStage(traits.AlphaGap),
 			GroupStage:    EvalGroupStage(traits.SIS2, groupPref),
+			ShameMode:     ShameNormal,
 		},
 		rng:     rand.New(rand.NewSource(seed)),
 		rngSeed: seed,
@@ -164,15 +165,40 @@ func (e *Engine) AdvanceState(dtMinutes float64, negEvent float64, disinhibition
 func (e *Engine) EvaluateDrive(sig ContextSignal) DriveEvaluation {
 	aFree := e.State.APhys * (1.0 - (1.0-e.Traits.Gamma)*e.State.C1)
 	sexCue := clamp(sig.SexCue, 0, 1)
-	sesContrib := sexCue * e.Traits.SES
-	wetContrib := e.Traits.Wet * aFree
-	uFan := sesContrib + wetContrib
+	if e.Traits.Preferences[PrefFetish] >= 0.70 {
+		if sig.HasFetishCue {
+			sexCue = clamp(sexCue*1.35, 0, 1)
+		} else {
+			sexCue *= 0.75
+		}
+	}
 
 	sis1, sis2 := e.activeSIS()
 	risk := 1.0 - clamp(sig.Privacy, 0, 1)
 	offload := clamp(sig.OffloadCue, 0, 1)
+	if e.State.Dependence >= 0.60 && offload < 0.70 {
+		offload = 0.70
+	}
 	perfAnx := clamp(sig.PerfAnxiety, 0, 1)
 	effectiveSIS1 := sis1 * (1.0 - 0.8*offload)
+	if sig.HasCostumeCue && e.Traits.Preferences[PrefRoleplayAGP] >= 0.50 {
+		effectiveSIS1 *= 0.60
+	}
+	shameMode := ShameNormal
+	if e.Traits.Preferences[PrefHumiliation] >= 0.50 && (offload >= 0.30 || (e.EnableEvolution && e.State.Stage >= 1)) {
+		if sig.Trust >= 0.70 && aFree >= 0.25 {
+			shameMode = ShameInverted
+			aFree += 0.40 * sis1 * e.Traits.Gamma
+			effectiveSIS1 = 0
+		} else if sig.Trust < 0.65 {
+			shameMode = ShameBroken
+			effectiveSIS1 *= 2.0
+		}
+	}
+
+	sesContrib := sexCue * e.Traits.SES
+	wetContrib := e.Traits.Wet * aFree
+	uFan := sesContrib + wetContrib
 
 	sis1Penalty := effectiveSIS1 * perfAnx
 	sis2Penalty := sis2 * risk
@@ -229,6 +255,7 @@ func (e *Engine) EvaluateDrive(sig ContextSignal) DriveEvaluation {
 		CanFantasy:           canFantasy,
 		CanProbe:             canProbe,
 		CanInitiate:          canInitiate,
+		ShameMode:            shameMode,
 	}
 }
 
@@ -379,6 +406,7 @@ func (e *Engine) Step(sig ContextSignal) ActionResult {
 	e.State.ECtrl = math.Max(0.2, 1.0-disinhib)
 
 	intent := e.EvaluateIntent(sig, true)
+	e.State.ShameMode = intent.Drive.ShameMode
 	e.ApplyExecutionFeedback(intent.SelectedIntent, true, false)
 
 	return ActionResult{

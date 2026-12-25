@@ -15,13 +15,76 @@ func ResolveAction(
 	intimacy, trust float64,
 	catalog []ConcreteAction,
 ) *ConcreteAction {
-	_ = trust
+	return ResolveActionWithHabituation(rng, traits, res, sig, intimacy, trust, 0, catalog)
+}
+
+// ResolveActionWithHabituation 在 ResolveAction 基础上纳入私密习惯化对高私密常规/服从动作效用的反作用。
+func ResolveActionWithHabituation(
+	rng *rand.Rand,
+	traits Traits,
+	res ActionResult,
+	sig ContextSignal,
+	intimacy, trust, habituation float64,
+	catalog []ConcreteAction,
+) *ConcreteAction {
+	return resolveActionInternal(rng, traits, State{Habituation: habituation}, 0, false, res, sig, intimacy, trust, catalog)
+}
+
+// ResolveActionWithState 在开启演化时优先读取动态偏好权重与解锁状态。
+func ResolveActionWithState(
+	rng *rand.Rand,
+	traits Traits,
+	st State,
+	enableEvo bool,
+	res ActionResult,
+	sig ContextSignal,
+	intimacy, trust float64,
+	catalog []ConcreteAction,
+) *ConcreteAction {
+	return resolveActionInternal(rng, traits, st, st.GroupStage, enableEvo, res, sig, intimacy, trust, catalog)
+}
+
+// ResolveActionCoupled 在双人耦合场景中额外校验双方阶段对称性门控。
+func ResolveActionCoupled(
+	rng *rand.Rand,
+	traits Traits,
+	st State,
+	partnerGroupStage int,
+	enableEvo bool,
+	res ActionResult,
+	sig ContextSignal,
+	intimacy, trust float64,
+	catalog []ConcreteAction,
+) *ConcreteAction {
+	return resolveActionInternal(rng, traits, st, partnerGroupStage, enableEvo, res, sig, intimacy, trust, catalog)
+}
+
+func resolveActionInternal(
+	rng *rand.Rand,
+	traits Traits,
+	st State,
+	partnerGroupStage int,
+	enableEvo bool,
+	res ActionResult,
+	sig ContextSignal,
+	intimacy, trust float64,
+	catalog []ConcreteAction,
+) *ConcreteAction {
 	if res.Action == ActionIgnore || res.Action == ActionWithdraw {
 		return nil
 	}
 
 	privacy := clamp(sig.Privacy, 0, 1)
 	uActClamped := clamp(res.Metrics.UAct, 0, 1)
+	habituation := st.Habituation
+	minGroupSIS2 := traits.MinGroupSIS2
+	if minGroupSIS2 <= 0 {
+		minGroupSIS2 = traits.MinSIS2
+		if minGroupSIS2 <= 0 {
+			minGroupSIS2 = 0.15
+		}
+	}
+	groupUnlocked := enableEvo && st.CurrGroupPref >= 0.30 && st.CurrSIS2 <= 0.45 && minGroupSIS2 <= 0.35
 
 	type scored struct {
 		act   ConcreteAction
@@ -38,8 +101,41 @@ func ResolveAction(
 		if privacy < act.MinPrivacy || privacy > act.MaxPrivacy {
 			continue
 		}
+		if act.Type == PrefGroup && traits.HardLimits[PrefGroup] && !groupUnlocked {
+			continue
+		}
+		if enableEvo {
+			if act.MinNTRStage > 0 && st.NTRStage < act.MinNTRStage {
+				continue
+			}
+			if act.MinGroupStage > 0 && st.GroupStage < act.MinGroupStage {
+				continue
+			}
+		}
+		if act.RequireSymmetry {
+			diff := st.GroupStage - partnerGroupStage
+			if diff < 0 {
+				diff = -diff
+			}
+			if trust < 0.75 || diff > 1 {
+				continue
+			}
+		}
+		if act.RequireFetishCue && !sig.HasFetishCue {
+			continue
+		}
 
 		prefWeight := traits.Preferences[act.Type]
+		if enableEvo {
+			switch act.Type {
+			case PrefExhibitionism:
+				prefWeight = st.CurrExhPref
+			case PrefNTR:
+				prefWeight = st.CurrNTRPref
+			case PrefGroup:
+				prefWeight = st.CurrGroupPref
+			}
+		}
 		contextBonus := 0.0
 		if act.Type == PrefSMSub && sig.OffloadCue > 0.3 {
 			contextBonus += 0.25
@@ -48,6 +144,9 @@ func ResolveAction(
 			contextBonus += 0.25
 		}
 		score := prefWeight + 0.3*(1.0-math.Abs(act.Intensity-uActClamped)) + contextBonus
+		if habituation > 0 && privacy >= 0.65 && (act.Type == PrefVanilla || act.Type == PrefSMSub) {
+			score *= 1.0 - 0.35*clamp(habituation, 0, 1)
+		}
 		candidates = append(candidates, scored{act: act, score: score})
 	}
 
@@ -100,7 +199,7 @@ func ResolveAction(
 	return &picked
 }
 
-// CompatScore 计算响应方对发起方具体偏好类型的兼容度（支持 SM_Sub <-> SM_Dom 互补）。
+// CompatScore 计算响应方对发起方具体偏好类型的兼容度（支持 SM_Sub <-> SM_Dom 与 PrefNTR <-> PrefGroup 互补）。
 func CompatScore(responderTraits Traits, actType PrefType) float64 {
 	if responderTraits.Preferences == nil {
 		return 0.5
@@ -110,6 +209,10 @@ func CompatScore(responderTraits Traits, actType PrefType) float64 {
 		return math.Max(responderTraits.Preferences[PrefSMDom], responderTraits.Preferences[PrefSMSub])
 	case PrefSMDom:
 		return math.Max(responderTraits.Preferences[PrefSMSub], responderTraits.Preferences[PrefSMDom])
+	case PrefNTR:
+		return math.Max(responderTraits.Preferences[PrefNTR], responderTraits.Preferences[PrefGroup])
+	case PrefGroup:
+		return math.Max(responderTraits.Preferences[PrefGroup], responderTraits.Preferences[PrefNTR])
 	default:
 		return responderTraits.Preferences[actType]
 	}

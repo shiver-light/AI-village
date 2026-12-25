@@ -35,17 +35,33 @@ const (
 	PrefNTR           PrefType = "NTR"           // 绿帽/第三者情境
 	PrefGroup         PrefType = "Group"         // 多人/伴侣耦合情境
 	PrefRoleplayAGP   PrefType = "Roleplay_AGP"  // 角色扮演/易装意象
+	PrefFetish        PrefType = "Fetish"        // 恋物线索偏好
+	PrefVoyeurism     PrefType = "Voyeurism"     // 窥视偏好
+	PrefHumiliation   PrefType = "Humiliation"   // 羞辱/禁忌反转偏好
+)
+
+// ShameMode 表示羞辱/禁忌反转状态机枚举。
+type ShameMode string
+
+const (
+	ShameNormal   ShameMode = "Normal"   // 默认态：SIS1 为常规阻力
+	ShameInverted ShameMode = "Inverted" // 反转态：安全框架内 SIS1 转化为兴奋
+	ShameBroken   ShameMode = "Broken"   // 破防态：信任崩塌或越界，双倍抑制 + 冷却
 )
 
 // ConcreteAction 表示两阶段决策第二阶段解析出的具体动作。
 type ConcreteAction struct {
-	ID           string   `json:"id"`
-	ParentAction Action   `json:"parent_action"`
-	Type         PrefType `json:"type"`
-	MinIntimacy  float64  `json:"min_intimacy"`
-	MinPrivacy   float64  `json:"min_privacy"`
-	MaxPrivacy   float64  `json:"max_privacy"`
-	Intensity    float64  `json:"intensity"`
+	ID               string   `json:"id"`
+	ParentAction     Action   `json:"parent_action"`
+	Type             PrefType `json:"type"`
+	MinIntimacy      float64  `json:"min_intimacy"`
+	MinPrivacy       float64  `json:"min_privacy"`
+	MaxPrivacy       float64  `json:"max_privacy"`
+	Intensity        float64  `json:"intensity"`
+	MinNTRStage      int      `json:"min_ntr_stage,omitempty"`
+	MinGroupStage    int      `json:"min_group_stage,omitempty"`
+	RequireSymmetry  bool     `json:"require_symmetry,omitempty"`
+	RequireFetishCue bool     `json:"require_fetish_cue,omitempty"`
 }
 
 // Traits 为慢变量特质参数（初始化后固定）。
@@ -86,19 +102,24 @@ type State struct {
 	Habituation   float64 `json:"habituation"`    // 私密场景习惯化程度 (0~1)
 	Stage         int     `json:"stage"`          // 当前演化阶段 (0=Offload, 1=Sensory, 2=Covert, 3=Public)
 	NTRStage      int     `json:"ntr_stage"`      // 当前 NTR 演化阶段 (0~3)
-	GroupStage    int     `json:"group_stage"`    // 当前 Group 演化阶段 (0~3)
+	GroupStage    int       `json:"group_stage"`    // 当前 Group 演化阶段 (0~3)
+	Dependence    float64   `json:"dependence"`     // 奴化依附度 (0~1)
+	ShameMode     ShameMode `json:"shame_mode"`     // 羞辱状态机 (Normal/Inverted/Broken)
 }
 
 // ContextSignal 为单步环境与情境输入。
 type ContextSignal struct {
-	Dt               float64 `json:"dt"`                // 距上一步的时间步长（分钟）
-	NegEvent         float64 `json:"neg_event"`         // 负面高唤醒刺激 (0~1)
-	SexCue           float64 `json:"sex_cue"`           // 外部性线索/吸引力刺激 (0~1)
-	Privacy          float64 `json:"privacy"`           // 环境私密性 (0~1)，Risk = 1 - Privacy
-	PerceivedConsent float64 `json:"perceived_consent"` // 感知到的对方意愿度 (0~1)
-	Disinhibition    float64 `json:"disinhibition"`     // 去抑制因子 (0~0.8)
-	PerfAnxiety      float64 `json:"perf_anxiety"`      // 当前表现焦虑/自我审视压力 (0~1)
-	OffloadCue       float64 `json:"offload_cue"`       // 权力让渡/服从/安全语境信号 (0~1)
+	Dt               float64 `json:"dt"`                        // 距上一步的时间步长（分钟）
+	NegEvent         float64 `json:"neg_event"`                 // 负面高唤醒刺激 (0~1)
+	SexCue           float64 `json:"sex_cue"`                   // 外部性线索/吸引力刺激 (0~1)
+	Privacy          float64 `json:"privacy"`                   // 环境私密性 (0~1)，Risk = 1 - Privacy
+	PerceivedConsent float64 `json:"perceived_consent"`         // 感知到的对方意愿度 (0~1)
+	Disinhibition    float64 `json:"disinhibition"`             // 去抑制因子 (0~0.8)
+	PerfAnxiety      float64 `json:"perf_anxiety"`              // 当前表现焦虑/自我审视压力 (0~1)
+	OffloadCue       float64 `json:"offload_cue"`               // 权力让渡/服从/安全语境信号 (0~1)
+	Trust            float64 `json:"trust,omitempty"`           // 伴侣信任度 (0~1，用于羞辱反转判定)
+	HasCostumeCue    bool    `json:"has_costume_cue,omitempty"` // 着装转换触发器
+	HasFetishCue     bool    `json:"has_fetish_cue,omitempty"`  // 恋物线索触发器
 }
 
 // StepMetrics 记录单步计算得到的中间心理指标。
@@ -128,6 +149,7 @@ type DriveEvaluation struct {
 	CanFantasy           bool        `json:"can_fantasy"`
 	CanProbe             bool        `json:"can_probe"`
 	CanInitiate          bool        `json:"can_initiate"`
+	ShameMode            ShameMode   `json:"shame_mode"`
 }
 
 // IntentEvaluation 为只读候选意图评估结果（不产生执行反馈）。

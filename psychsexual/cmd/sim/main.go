@@ -1,10 +1,12 @@
 package main
 
 import (
+	"encoding/csv"
 	"flag"
 	"fmt"
 	"math"
 	"math/rand"
+	"os"
 
 	"psychsexual"
 )
@@ -68,7 +70,6 @@ func generateEventStream(seed int64, steps int) []psychsexual.ContextSignal {
 		if rng.Float64() < 0.15 {
 			disinhib = 0.20 + 0.45*rng.Float64()
 		}
-		// 注入表现焦虑与部分 SM 安全卸载语境信号
 		perfAnxiety := 0.15 + 0.65*rng.Float64()
 		offloadCue := 0.0
 		if rng.Float64() < 0.35 {
@@ -88,6 +89,83 @@ func generateEventStream(seed int64, steps int) []psychsexual.ContextSignal {
 	return signals
 }
 
+func sampleAgentSignal(rng *rand.Rand, privacy float64, rel DyadicState) psychsexual.ContextSignal {
+	neg := 0.0
+	if rng.Float64() < 0.22 {
+		neg = 0.35 + 0.65*rng.Float64()
+	}
+	sexCue := 0.10 + 0.85*rng.Float64()
+	disinhib := 0.0
+	if rng.Float64() < 0.15 {
+		disinhib = 0.20 + 0.45*rng.Float64()
+	}
+	perfAnxiety := 0.15 + 0.65*rng.Float64()
+	offloadCue := 0.0
+	if privacy > 0.6 && rel.Trust > 0.45 && rng.Float64() < 0.45 {
+		offloadCue = 0.6 + rng.Float64()*0.4
+	}
+	noise := (rng.Float64()*2.0 - 1.0) * 0.10
+	return psychsexual.ContextSignal{
+		Dt:               1.0,
+		NegEvent:         neg,
+		SexCue:           sexCue,
+		Privacy:          privacy,
+		PerceivedConsent: clamp01(0.45*rel.Trust + 0.45*rel.Intimacy + noise),
+		Disinhibition:    disinhib,
+		PerfAnxiety:      perfAnxiety,
+		OffloadCue:       offloadCue,
+	}
+}
+
+func applyCrossCue(sig *psychsexual.ContextSignal, partnerPrev psychsexual.Action) {
+	switch partnerPrev {
+	case psychsexual.ActionProbe:
+		sig.SexCue = clamp01(sig.SexCue + 0.35)
+	case psychsexual.ActionInitiate:
+		sig.SexCue = clamp01(sig.SexCue + 0.65)
+	}
+}
+
+func evaluateResponseAndFeedback(
+	prevActorAction psychsexual.Action,
+	responderRes psychsexual.ActionResult,
+	actorEng *psychsexual.Engine,
+	actorTel *psychsexual.Telemetry,
+	rel *DyadicState,
+) {
+	switch prevActorAction {
+	case psychsexual.ActionProbe:
+		accepted := (responderRes.Action != psychsexual.ActionWithdraw) &&
+			(responderRes.Action == psychsexual.ActionProbe ||
+				responderRes.Action == psychsexual.ActionInitiate ||
+				responderRes.Metrics.UAct > 0.05)
+		if accepted {
+			rel.Intimacy = clamp01(rel.Intimacy + 0.03)
+			rel.Trust = clamp01(rel.Trust + 0.01)
+		} else {
+			rel.Intimacy = clamp01(rel.Intimacy - 0.01)
+		}
+		actorEng.ApplyFeedback(accepted)
+		if actorTel != nil {
+			actorTel.RecordActionFeedback(psychsexual.ActionProbe, accepted)
+		}
+
+	case psychsexual.ActionInitiate:
+		accepted := responderRes.Action == psychsexual.ActionInitiate || responderRes.Metrics.UAct > 0.35
+		if accepted {
+			rel.Intimacy = clamp01(rel.Intimacy + 0.06)
+			rel.Trust = clamp01(rel.Trust + 0.04)
+		} else {
+			rel.Trust = clamp01(rel.Trust - 0.05)
+			rel.Intimacy = clamp01(rel.Intimacy - 0.03)
+		}
+		actorEng.ApplyFeedback(accepted)
+		if actorTel != nil {
+			actorTel.RecordActionFeedback(psychsexual.ActionInitiate, accepted)
+		}
+	}
+}
+
 func findPreset(presets []psychsexual.Preset, name string) psychsexual.Preset {
 	for _, p := range presets {
 		if p.Name == name {
@@ -97,74 +175,195 @@ func findPreset(presets []psychsexual.Preset, name string) psychsexual.Preset {
 	return presets[0]
 }
 
-// runDyadicPair 执行单次双人闭环交互仿真，并返回最终关系状态。
-func runDyadicPair(
+// runSymmetricDyadicPair 执行单拍同步推进 + 上一拍信号响应的双向对称闭环仿真。
+func runSymmetricDyadicPair(
+	pairLabel string,
+	runIdx int,
+	steps int,
 	engA, engB *psychsexual.Engine,
-	stream []psychsexual.ContextSignal,
-	rng *rand.Rand,
-	telA *psychsexual.Telemetry,
-) DyadicState {
+	rngEnv, rngA, rngB *rand.Rand,
+	telA, telB *psychsexual.Telemetry,
+	csvWriter *csv.Writer,
+) (DyadicState, int) {
 	rel := DyadicState{Trust: 0.5, Intimacy: 0.4}
 	telA.Runs++
+	telB.Runs++
 
-	for _, baseSig := range stream {
-		// 1. Agent A 感知到的对方意愿由当前 Trust、Intimacy 及少量随机噪声动态计算
-		noise := (rng.Float64()*2.0 - 1.0) * 0.10
-		sigA := baseSig
-		sigA.PerceivedConsent = clamp01(0.45*rel.Trust + 0.45*rel.Intimacy + noise)
-		// 在私密且信任度足够高的语境下，以 45% 概率注入安全/服从卸载信号
-		if sigA.Privacy > 0.6 && rel.Trust > 0.45 {
-			if rng.Float64() < 0.45 {
-				sigA.OffloadCue = 0.6 + rng.Float64()*0.4
-			} else {
-				sigA.OffloadCue = 0.0
-			}
-		} else {
-			sigA.OffloadCue = 0.0
-		}
+	prevActA := psychsexual.ActionIgnore
+	prevActB := psychsexual.ActionIgnore
+	mutualInit := 0
+
+	for s := 1; s <= steps; s++ {
+		privacy := 0.25 + 0.75*rngEnv.Float64()
+
+		sigA := sampleAgentSignal(rngA, privacy, rel)
+		sigB := sampleAgentSignal(rngB, privacy, rel)
+		applyCrossCue(&sigA, prevActB)
+		applyCrossCue(&sigB, prevActA)
+
 		resA := engA.Step(sigA)
-		telA.Record(resA)
-
-		// 2. A -> B 刺激转化：Probe 叠加 +0.35，Initiate 叠加 +0.65，共享 Privacy/OffloadCue 等环境上下文
-		sigB := sigA
-		sigB.SexCue = baseSig.SexCue
-		switch resA.Action {
-		case psychsexual.ActionProbe:
-			sigB.SexCue = clamp01(sigB.SexCue + 0.35)
-		case psychsexual.ActionInitiate:
-			sigB.SexCue = clamp01(sigB.SexCue + 0.65)
-		}
-		sigB.PerceivedConsent = clamp01(0.45*rel.Trust + 0.45*rel.Intimacy)
 		resB := engB.Step(sigB)
+		telA.Record(resA)
+		telB.Record(resB)
 
-		// 3. B -> A 响应判定与反馈闭环
-		switch resA.Action {
-		case psychsexual.ActionProbe:
-			accepted := (resB.Action != psychsexual.ActionWithdraw) &&
-				(resB.Action == psychsexual.ActionProbe || resB.Action == psychsexual.ActionInitiate || resB.Metrics.UAct > 0.05)
-			if accepted {
-				rel.Intimacy = clamp01(rel.Intimacy + 0.03)
-				rel.Trust = clamp01(rel.Trust + 0.01)
-			} else {
-				rel.Intimacy = clamp01(rel.Intimacy - 0.01)
-			}
-			engA.ApplyFeedback(accepted)
-			telA.RecordActionFeedback(psychsexual.ActionProbe, accepted)
+		// 评估 A 上一拍发起（由 B 当步响应）与 B 上一拍发起（由 A 当步响应）
+		evaluateResponseAndFeedback(prevActA, resB, engA, telA, &rel)
+		evaluateResponseAndFeedback(prevActB, resA, engB, telB, &rel)
 
-		case psychsexual.ActionInitiate:
-			accepted := resB.Action == psychsexual.ActionInitiate || resB.Metrics.UAct > 0.35
-			if accepted {
-				rel.Intimacy = clamp01(rel.Intimacy + 0.06)
-				rel.Trust = clamp01(rel.Trust + 0.04)
-			} else {
-				rel.Trust = clamp01(rel.Trust - 0.05)
-				rel.Intimacy = clamp01(rel.Intimacy - 0.03)
+		if resA.Action == psychsexual.ActionInitiate && resB.Action == psychsexual.ActionInitiate {
+			mutualInit++
+		}
+
+		if csvWriter != nil {
+			row := []string{
+				pairLabel,
+				fmt.Sprintf("%d", runIdx),
+				fmt.Sprintf("%d", s),
+				fmt.Sprintf("%.4f", privacy),
+				fmt.Sprintf("%.4f", rel.Trust),
+				fmt.Sprintf("%.4f", rel.Intimacy),
+				string(resA.Action),
+				fmt.Sprintf("%.4f", resA.Metrics.AFree),
+				fmt.Sprintf("%.4f", resA.Metrics.UFan),
+				fmt.Sprintf("%.4f", resA.Metrics.UAct),
+				string(resA.BlockReason),
+				string(resB.Action),
+				fmt.Sprintf("%.4f", resB.Metrics.AFree),
+				fmt.Sprintf("%.4f", resB.Metrics.UFan),
+				fmt.Sprintf("%.4f", resB.Metrics.UAct),
+				string(resB.BlockReason),
 			}
-			engA.ApplyFeedback(accepted)
-			telA.RecordActionFeedback(psychsexual.ActionInitiate, accepted)
+			_ = csvWriter.Write(row)
+		}
+
+		prevActA = resA.Action
+		prevActB = resB.Action
+	}
+	return rel, mutualInit
+}
+
+func formatDyadicSummary(
+	label string,
+	runs, steps int,
+	telA, telB *psychsexual.Telemetry,
+	mutualInit int,
+	avgTrust, avgIntim float64,
+) string {
+	return fmt.Sprintf(
+		"=== [dyadic] %s (Runs=%d, Steps=%d) ===\n"+
+			"  A Actions: Ignore=%d, Fantasy=%d, Probe=%d, Initiate=%d, Withdraw=%d\n"+
+			"  A Funnel : Probe=%d (Acc=%d, Rej=%d) -> Initiate=%d (Acc=%d, Rej=%d)\n"+
+			"  A Blocks : HighRisk=%d, PerfAnxiety=%d, LowConsent=%d, Refractory=%d, AlphaGap=%d, Cooldown=%d\n"+
+			"  B Actions: Ignore=%d, Fantasy=%d, Probe=%d, Initiate=%d, Withdraw=%d\n"+
+			"  B Funnel : Probe=%d (Acc=%d, Rej=%d) -> Initiate=%d (Acc=%d, Rej=%d)\n"+
+			"  B Blocks : HighRisk=%d, PerfAnxiety=%d, LowConsent=%d, Refractory=%d, AlphaGap=%d, Cooldown=%d\n"+
+			"  Mutual   : MutualInitiate=%d | FinalRel: AvgTrust=%.3f, AvgIntimacy=%.3f\n",
+		label, runs, runs*steps,
+		telA.ActionCounts[psychsexual.ActionIgnore], telA.ActionCounts[psychsexual.ActionFantasy],
+		telA.ActionCounts[psychsexual.ActionProbe], telA.ActionCounts[psychsexual.ActionInitiate], telA.ActionCounts[psychsexual.ActionWithdraw],
+		telA.ProbeSteps, telA.ProbeAccepted, telA.ProbeRejected,
+		telA.InitiateSteps, telA.InitiateAccepted, telA.InitiateRejected,
+		telA.BlockCounts[psychsexual.BlockHighRisk], telA.BlockCounts[psychsexual.BlockPerfAnxiety],
+		telA.BlockCounts[psychsexual.BlockLowConsent], telA.BlockCounts[psychsexual.BlockRefractory],
+		telA.BlockCounts[psychsexual.BlockAlphaGap], telA.BlockCounts[psychsexual.BlockCooldown],
+		telB.ActionCounts[psychsexual.ActionIgnore], telB.ActionCounts[psychsexual.ActionFantasy],
+		telB.ActionCounts[psychsexual.ActionProbe], telB.ActionCounts[psychsexual.ActionInitiate], telB.ActionCounts[psychsexual.ActionWithdraw],
+		telB.ProbeSteps, telB.ProbeAccepted, telB.ProbeRejected,
+		telB.InitiateSteps, telB.InitiateAccepted, telB.InitiateRejected,
+		telB.BlockCounts[psychsexual.BlockHighRisk], telB.BlockCounts[psychsexual.BlockPerfAnxiety],
+		telB.BlockCounts[psychsexual.BlockLowConsent], telB.BlockCounts[psychsexual.BlockRefractory],
+		telB.BlockCounts[psychsexual.BlockAlphaGap], telB.BlockCounts[psychsexual.BlockCooldown],
+		mutualInit, avgTrust, avgIntim,
+	)
+}
+
+func buildPairs(matrix bool) [][2]string {
+	if !matrix {
+		return [][2]string{
+			{"Balanced", "Balanced"},
+			{"DisinhibitedSensitive", "PureFantasyHighInhibition"},
+			{"HighArousalTransfer", "Balanced"},
+			{"SMCognitiveOffload", "Balanced"},
 		}
 	}
-	return rel
+	matrixPresets := []string{
+		"Balanced",
+		"PureFantasyHighInhibition",
+		"HighArousalTransfer",
+		"SMCognitiveOffload",
+	}
+	pairs := make([][2]string, 0, len(matrixPresets)*len(matrixPresets))
+	for _, a := range matrixPresets {
+		for _, b := range matrixPresets {
+			pairs = append(pairs, [2]string{a, b})
+		}
+	}
+	return pairs
+}
+
+func runDyadicSimulation(mode string, matrix bool, seed int64, steps, runs int, csvPath string) error {
+	presets := psychsexual.BuiltinPresets()
+	pairs := buildPairs(matrix)
+
+	var csvWriter *csv.Writer
+	var csvFile *os.File
+	if csvPath != "" {
+		f, err := os.Create(csvPath)
+		if err != nil {
+			return fmt.Errorf("create csv %s: %w", csvPath, err)
+		}
+		csvFile = f
+		defer csvFile.Close()
+		csvWriter = csv.NewWriter(csvFile)
+		header := []string{
+			"pair", "run", "step", "privacy", "trust", "intimacy",
+			"a_action", "a_afree", "a_ufan", "a_uact", "a_block",
+			"b_action", "b_afree", "b_ufan", "b_uact", "b_block",
+		}
+		if err := csvWriter.Write(header); err != nil {
+			return fmt.Errorf("write csv header: %w", err)
+		}
+	}
+
+	for _, pair := range pairs {
+		pA := findPreset(presets, pair[0])
+		pB := findPreset(presets, pair[1])
+		label := fmt.Sprintf("%s <-> %s", pA.Name, pB.Name)
+		telA := psychsexual.NewTelemetry(pA.Name)
+		telB := psychsexual.NewTelemetry(pB.Name)
+		telA.Mode = mode
+		telB.Mode = mode
+
+		var trustSum, intimSum float64
+		var mutualTotal int
+		for r := 0; r < runs; r++ {
+			runSeed := seed + int64(r)*1009
+			engA := psychsexual.NewEngine(pA.Traits, runSeed+7)
+			engB := psychsexual.NewEngine(pB.Traits, runSeed+17)
+			rel, mutual := runSymmetricDyadicPair(
+				label, r+1, steps, engA, engB,
+				rand.New(rand.NewSource(runSeed)),
+				rand.New(rand.NewSource(runSeed+29)),
+				rand.New(rand.NewSource(runSeed+41)),
+				telA, telB, csvWriter,
+			)
+			trustSum += rel.Trust
+			intimSum += rel.Intimacy
+			mutualTotal += mutual
+		}
+		fmt.Println(formatDyadicSummary(
+			label, runs, steps, telA, telB, mutualTotal,
+			trustSum/float64(runs), intimSum/float64(runs),
+		))
+	}
+
+	if csvWriter != nil {
+		csvWriter.Flush()
+		if err := csvWriter.Error(); err != nil {
+			return fmt.Errorf("flush csv: %w", err)
+		}
+	}
+	return nil
 }
 
 func main() {
@@ -173,6 +372,7 @@ func main() {
 	seed := flag.Int64("seed", 2026, "Random seed for reproducible simulation")
 	steps := flag.Int("steps", 100, "Number of steps per run")
 	runs := flag.Int("runs", 10, "Number of independent runs per preset/pair")
+	csvPath := flag.String("csv", "", "Optional CSV trace output path (empty = disabled)")
 	flag.Parse()
 
 	presets := psychsexual.BuiltinPresets()
@@ -199,47 +399,8 @@ func main() {
 		return
 	}
 
-	// dyadic 模式：默认跑 4 组典型配对；开启 -matrix 时跑 4x4=16 组全量矩阵
-	pairs := [][2]string{
-		{"Balanced", "Balanced"},
-		{"DisinhibitedSensitive", "PureFantasyHighInhibition"},
-		{"HighArousalTransfer", "Balanced"},
-		{"SMCognitiveOffload", "Balanced"},
-	}
-	if *matrix {
-		matrixPresets := []string{
-			"Balanced",
-			"PureFantasyHighInhibition",
-			"HighArousalTransfer",
-			"SMCognitiveOffload",
-		}
-		pairs = make([][2]string, 0, len(matrixPresets)*len(matrixPresets))
-		for _, a := range matrixPresets {
-			for _, b := range matrixPresets {
-				pairs = append(pairs, [2]string{a, b})
-			}
-		}
-	}
-
-	for _, pair := range pairs {
-		pA := findPreset(presets, pair[0])
-		pB := findPreset(presets, pair[1])
-		label := fmt.Sprintf("%s -> %s", pA.Name, pB.Name)
-		tel := psychsexual.NewTelemetry(label)
-		tel.Mode = "dyadic"
-
-		var trustSum, intimSum float64
-		for r := 0; r < *runs; r++ {
-			runSeed := *seed + int64(r)*1009
-			stream := generateEventStream(runSeed, *steps)
-			engA := psychsexual.NewEngine(pA.Traits, runSeed+7)
-			engB := psychsexual.NewEngine(pB.Traits, runSeed+17)
-			rel := runDyadicPair(engA, engB, stream, rand.New(rand.NewSource(runSeed+29)), tel)
-			trustSum += rel.Trust
-			intimSum += rel.Intimacy
-		}
-		fmt.Print(tel.FormatReport())
-		fmt.Printf("  FinalRel: AvgTrust=%.3f, AvgIntimacy=%.3f\n\n",
-			trustSum/float64(*runs), intimSum/float64(*runs))
+	if err := runDyadicSimulation(*mode, *matrix, *seed, *steps, *runs, *csvPath); err != nil {
+		fmt.Fprintf(os.Stderr, "dyadic simulation error: %v\n", err)
+		os.Exit(1)
 	}
 }

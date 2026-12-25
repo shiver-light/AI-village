@@ -10,6 +10,8 @@ import (
 	"between-mountains/engine/internal/behavior"
 	"between-mountains/engine/internal/config"
 	"between-mountains/engine/internal/conflict"
+	"between-mountains/engine/internal/groups"
+	"between-mountains/engine/internal/relationship"
 	"between-mountains/engine/internal/consent"
 	"between-mountains/engine/internal/courtship"
 	"between-mountains/engine/internal/drives"
@@ -84,6 +86,13 @@ func (e *Engine) stepSocialLocked(simDt float64, now int64, dayChanged bool) {
 	}
 	if dayChanged {
 		e.RelMgr.StepDailyLifecycle(now)
+		if e.Groups != nil {
+			var allRels []relationship.Relationship
+			for _, id := range e.AgentOrder {
+				allRels = append(allRels, e.RelMgr.ForAgent(id)...)
+			}
+			e.Groups.StepDaily(e.AgentOrder, allRels, now)
+		}
 	}
 
 	if dayChanged {
@@ -297,6 +306,15 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 			ag.SocialGoal = "尊重距离边界，暂不主动打扰"
 			return false
 		}
+	}
+	if e.SocialInfo != nil && out.TargetID != "" {
+		if rep, ok := e.SocialInfo.GetReputation(ag.ID, out.TargetID, "village"); ok && rep.Honesty < 0.25 && rep.Reliability < 0.35 && ag.Personality.Conscientiousness > 0.60 {
+			ag.SocialGoal = "对对方声誉存疑，暂保持观望"
+			return false
+		}
+	}
+	if e.Groups != nil && out.TargetID != "" {
+		_ = e.Groups.UtilityBonusForTarget(ag.ID, out.TargetID)
 	}
 
 	ag.SocialGoal = out.Reason
@@ -1123,6 +1141,42 @@ func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64)
 					map[string]any{"commitment_id": c.CommitmentID}, []string{mainEventID})
 				e.broadcastMsg("COMMITMENT_UPDATED", now, c)
 			}
+		}
+	}
+
+	// Phase 3.6B-4: Multi-agent group participation, reputation & social info diffusion
+	if e.Groups != nil && len(in.Participants) >= 3 {
+		modes := make(map[string]groups.ParticipationMode, len(in.Participants))
+		qualities := make(map[string]float64, len(in.Participants))
+		speakerCount := make(map[string]int)
+		for _, turn := range in.Turns {
+			speakerCount[turn.SpeakerID]++
+		}
+		for _, pid := range in.Participants {
+			if pid == in.InitiatorID {
+				modes[pid] = groups.PartInitiate
+			} else if isConflict {
+				modes[pid] = groups.PartDissent
+			} else if speakerCount[pid] > 0 {
+				modes[pid] = groups.PartActive
+			} else {
+				modes[pid] = groups.PartListen
+			}
+			if pag := e.Agents[pid]; pag != nil {
+				qualities[pid] = contactQuality(in, tone, pag, isConflict)
+			}
+		}
+		e.Groups.RecordGroupInteraction(in.Participants, modes, in.LocationName, qualities, now)
+	}
+	if e.SocialInfo != nil && len(in.Participants) == 2 {
+		a, b := in.Participants[0], in.Participants[1]
+		if in.Type == interaction.TypeHelp {
+			e.SocialInfo.UpdateReputation(b, a, "village", 0.04, 0.06, 0.06, 0.08, now)
+		} else if isConflict {
+			e.SocialInfo.UpdateReputation(b, a, "village", -0.04, -0.05, -0.06, 0.06, now)
+		}
+		if isPositive && !isMinor {
+			e.SocialInfo.TransmitMessage("tx_"+mainEventID, a, b, "prop_"+mainEventID, "SharedActivity", mainEventID, 0.70, 0.75, false, 0.20, now)
 		}
 	}
 

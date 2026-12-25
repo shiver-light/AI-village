@@ -111,6 +111,9 @@ func (s *Server) Handler() http.Handler {
 	// Phase 3.6B-3 Planning & Schedule HTTP APIs
 	mux.HandleFunc("/planning/statistics", s.handlePlanningStats)
 
+	// Phase 3.6B-4 Social Network & Group Dynamics HTTP APIs
+	mux.HandleFunc("/network/groups", s.handleNetworkGroups)
+
 	mux.HandleFunc("/ws", s.handleWS)
 	return mux
 }
@@ -552,6 +555,12 @@ func (s *Server) handleAgentByID(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, http.StatusOK, s.engine.Planning.ForAgent(id))
+	case "groups":
+		if s.engine.Groups == nil {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "groups system disabled"})
+			return
+		}
+		writeJSON(w, http.StatusOK, s.engine.Groups.ForAgent(id))
 	default:
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "unknown agent subresource"})
 	}
@@ -611,6 +620,21 @@ func (s *Server) handlePlanningStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, s.engine.Planning.Stats())
+}
+
+func (s *Server) handleNetworkGroups(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	if s.engine.Groups == nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "groups system disabled"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"metrics": s.engine.Groups.NetworkMetrics(),
+		"stats":   s.engine.Groups.Stats(),
+	})
 }
 
 func (s *Server) handleSocialInfoStats(w http.ResponseWriter, r *http.Request) {

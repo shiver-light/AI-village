@@ -101,6 +101,10 @@
 - `GET /agents/{id}/schedule`：返回 `{id}` 的 `PlanningProfile`、`ScheduleEntry` 列表与 `PlanAdjustment` 调整历史。
 - `GET /planning/statistics`：返回日程总数、协商接受/反建议/拒绝次数、提前取消、改期、日程冲突及失约原因分类统计。
 
+### Phase 3.6B-4 社会网络与群体动力学接口
+- `GET /agents/{id}/groups`：返回 `{id}` 的所属 `SocialGroup`、群体角色、中心性指标与孤立状态。
+- `GET /network/groups`：返回全局客观网络指标（`DegreeCentrality`、`BetweennessCentrality`、`ClusteringCoefficient`、`Reciprocity`、`EmergentCircles`）与群体统计。
+
 ## 4. 断线重连
 Godot 断线后按指数退避重连，收到 `WORLD_SNAPSHOT` 后校验 `map_version` 与 `sequence`，过滤过期/重复序列号并恢复全部人物与移动插值。
 

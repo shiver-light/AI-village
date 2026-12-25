@@ -47,6 +47,7 @@ type WorldSnapshot struct {
 	ConflictJSON      json.RawMessage `json:"conflict,omitempty"`
 	GoalsJSON         json.RawMessage `json:"goals,omitempty"`
 	PlanningJSON      json.RawMessage `json:"planning,omitempty"`
+	GroupsJSON        json.RawMessage `json:"groups,omitempty"`
 }
 
 type SQLiteStore struct {
@@ -722,6 +723,12 @@ CREATE TABLE IF NOT EXISTS schedule_entries (
 	source_type TEXT NOT NULL,
 	preferred_start INTEGER NOT NULL,
 	status TEXT NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS social_groups (
+	group_id TEXT PRIMARY KEY,
+	creation_time INTEGER NOT NULL,
+	active INTEGER NOT NULL,
 	data_json TEXT NOT NULL
 );
 

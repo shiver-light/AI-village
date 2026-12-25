@@ -153,6 +153,7 @@ func main() {
 				"courtship":    e.Courtship.Stats(),
 				"conflict":     e.Conflict.Stats(),
 				"planning":     e.Planning.Stats(),
+				"groups":       e.Groups.Stats(),
 				"action_stats": e.Courtship.ActionStats(),
 			}
 			if err := json.NewEncoder(os.Stdout).Encode(rec); err != nil {

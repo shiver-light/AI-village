@@ -28,6 +28,7 @@ import (
 	"between-mountains/engine/internal/audit"
 	"between-mountains/engine/internal/goals"
 	"between-mountains/engine/internal/planning"
+	"between-mountains/engine/internal/groups"
 	"between-mountains/engine/internal/memory"
 	"between-mountains/engine/internal/metacognition"
 	"between-mountains/engine/internal/pathfinding"
@@ -138,6 +139,9 @@ type Engine struct {
 	// Phase 3.6B-3 Commitment, Scheduling & Autonomous Planning
 	Planning *planning.Manager
 
+	// Phase 3.6B-4 Social Networks & Group Dynamics
+	Groups *groups.Manager
+
 	TodayInteractions      int
 	TodayFirstMeetings     int
 	TodayPositiveEvents    int
@@ -209,6 +213,7 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 		LastBreakdowns: make(map[string][]behavior.DecisionBreakdown),
 		Goals:          goals.NewManager(cfg.Goals),
 		Planning:       planning.NewManager(),
+		Groups:         groups.NewManager(),
 	}
 
 	eng.Bus.Subscribe(func(ev event.Event) {
@@ -265,6 +270,7 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 		eng.Conflict.InitAgent(ag.ID, ag.Personality)
 		eng.Goals.InitAgent(ag.ID, ag.Occupation, ag.Likes, ag.Personality, ag.HomeID, ag.WorkplaceID, eng.validGoalLocations(), "", eng.Clock.WorldSeconds)
 		eng.Planning.InitAgent(ag.ID, ag.Personality)
+		eng.Groups.InitAgent(ag.ID, ag.Personality)
 		eng.Bus.Emit(
 			eng.Clock.WorldSeconds,
 			event.AgentCreated,
@@ -518,6 +524,16 @@ func (e *Engine) restoreSnapshot(snap *storage.WorldSnapshot) error {
 	} else if e.Planning != nil {
 		for _, id := range e.AgentOrder {
 			e.Planning.InitAgent(id, e.Agents[id].Personality)
+		}
+	}
+	if len(snap.GroupsJSON) > 0 && e.Groups != nil {
+		var gState groups.SnapshotPayload
+		if err := json.Unmarshal(snap.GroupsJSON, &gState); err == nil {
+			e.Groups.RestoreState(gState)
+		}
+	} else if e.Groups != nil {
+		for _, id := range e.AgentOrder {
+			e.Groups.InitAgent(id, e.Agents[id].Personality)
 		}
 	}
 	return nil
@@ -1135,6 +1151,10 @@ func (e *Engine) saveSnapshotLocked() error {
 	if e.Planning != nil {
 		rawPlanning, _ = json.Marshal(e.Planning.SnapshotState())
 	}
+	var rawGroups json.RawMessage
+	if e.Groups != nil {
+		rawGroups, _ = json.Marshal(e.Groups.SnapshotState())
+	}
 	snap := storage.WorldSnapshot{
 		WorldID:           e.Cfg.World.World.ID,
 		WorldName:         e.Cfg.World.World.Name,
@@ -1167,6 +1187,7 @@ func (e *Engine) saveSnapshotLocked() error {
 		ConflictJSON:      rawConflict,
 		GoalsJSON:         rawGoals,
 		PlanningJSON:      rawPlanning,
+		GroupsJSON:        rawGroups,
 	}
 	return e.Store.SaveSnapshot(snap)
 }

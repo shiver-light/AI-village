@@ -112,11 +112,22 @@ func runDyadicPair(
 		noise := (rng.Float64()*2.0 - 1.0) * 0.10
 		sigA := baseSig
 		sigA.PerceivedConsent = clamp01(0.45*rel.Trust + 0.45*rel.Intimacy + noise)
+		// 在私密且信任度足够高的语境下，以 45% 概率注入安全/服从卸载信号
+		if sigA.Privacy > 0.6 && rel.Trust > 0.45 {
+			if rng.Float64() < 0.45 {
+				sigA.OffloadCue = 0.6 + rng.Float64()*0.4
+			} else {
+				sigA.OffloadCue = 0.0
+			}
+		} else {
+			sigA.OffloadCue = 0.0
+		}
 		resA := engA.Step(sigA)
 		telA.Record(resA)
 
-		// 2. A -> B 刺激转化：Probe 叠加 +0.35，Initiate 叠加 +0.65，共享 Privacy 等环境上下文
-		sigB := baseSig
+		// 2. A -> B 刺激转化：Probe 叠加 +0.35，Initiate 叠加 +0.65，共享 Privacy/OffloadCue 等环境上下文
+		sigB := sigA
+		sigB.SexCue = baseSig.SexCue
 		switch resA.Action {
 		case psychsexual.ActionProbe:
 			sigB.SexCue = clamp01(sigB.SexCue + 0.35)
@@ -129,18 +140,19 @@ func runDyadicPair(
 		// 3. B -> A 响应判定与反馈闭环
 		switch resA.Action {
 		case psychsexual.ActionProbe:
-			accepted := resB.Action == psychsexual.ActionProbe || resB.Action == psychsexual.ActionInitiate
+			accepted := (resB.Action != psychsexual.ActionWithdraw) &&
+				(resB.Action == psychsexual.ActionProbe || resB.Action == psychsexual.ActionInitiate || resB.Metrics.UAct > 0.05)
 			if accepted {
 				rel.Intimacy = clamp01(rel.Intimacy + 0.03)
 				rel.Trust = clamp01(rel.Trust + 0.01)
 			} else {
-				rel.Intimacy = clamp01(rel.Intimacy - 0.02)
+				rel.Intimacy = clamp01(rel.Intimacy - 0.01)
 			}
 			engA.ApplyFeedback(accepted)
 			telA.RecordActionFeedback(psychsexual.ActionProbe, accepted)
 
 		case psychsexual.ActionInitiate:
-			accepted := resB.Action == psychsexual.ActionInitiate || resB.Metrics.UAct > 0.2
+			accepted := resB.Action == psychsexual.ActionInitiate || resB.Metrics.UAct > 0.35
 			if accepted {
 				rel.Intimacy = clamp01(rel.Intimacy + 0.06)
 				rel.Trust = clamp01(rel.Trust + 0.04)

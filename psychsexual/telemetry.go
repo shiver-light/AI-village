@@ -84,8 +84,9 @@ func (t *Telemetry) FormatReport() string {
 		t.ProbeSteps, t.ProbeAccepted, t.ProbeRejected,
 		t.InitiateSteps, t.InitiateAccepted, t.InitiateRejected,
 	)
-	fmt.Fprintf(&b, "  Blocks  : HighRisk=%d, LowConsent=%d, Refractory=%d, AlphaGap=%d, Cooldown=%d\n",
+	fmt.Fprintf(&b, "  Blocks  : HighRisk=%d, PerfAnxiety=%d, LowConsent=%d, Refractory=%d, AlphaGap=%d, Cooldown=%d\n",
 		t.BlockCounts[BlockHighRisk],
+		t.BlockCounts[BlockPerfAnxiety],
 		t.BlockCounts[BlockLowConsent],
 		t.BlockCounts[BlockRefractory],
 		t.BlockCounts[BlockAlphaGap],

@@ -123,6 +123,8 @@ func (e *Engine) Step(sig ContextSignal) ActionResult {
 	// 若幻想效用 > 0.4 但 Initiate 被阻断，按因果优先级记录精确拦截原因
 	blockReason := BlockNone
 	if uFan > 0.4 && !canInitiate {
+		riskPenalty := e.Traits.SIS2 * risk
+		perfPenalty := effectiveSIS1 * perfAnx
 		switch {
 		case e.State.Refractory > 0:
 			blockReason = BlockRefractory
@@ -131,7 +133,11 @@ func (e *Engine) Step(sig ContextSignal) ActionResult {
 		case e.Traits.AlphaGap >= 1.0:
 			blockReason = BlockAlphaGap
 		case uAct <= actionThreshold:
-			blockReason = BlockHighRisk
+			if perfPenalty > riskPenalty {
+				blockReason = BlockPerfAnxiety
+			} else {
+				blockReason = BlockHighRisk
+			}
 		case consent < 0.5:
 			blockReason = BlockLowConsent
 		}

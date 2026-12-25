@@ -15,12 +15,13 @@ const (
 type BlockReason string
 
 const (
-	BlockNone       BlockReason = "None"
-	BlockHighRisk   BlockReason = "HighRisk"
-	BlockLowConsent BlockReason = "LowConsent"
-	BlockRefractory BlockReason = "Refractory"
-	BlockAlphaGap   BlockReason = "AlphaGapBlock"
-	BlockCooldown   BlockReason = "Cooldown"
+	BlockNone        BlockReason = "None"
+	BlockHighRisk    BlockReason = "HighRisk"
+	BlockPerfAnxiety BlockReason = "PerfAnxiety"
+	BlockLowConsent  BlockReason = "LowConsent"
+	BlockRefractory  BlockReason = "Refractory"
+	BlockAlphaGap    BlockReason = "AlphaGapBlock"
+	BlockCooldown    BlockReason = "Cooldown"
 )
 
 // Traits 为慢变量特质参数（初始化后固定）。

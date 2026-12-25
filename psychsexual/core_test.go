@@ -260,3 +260,26 @@ func TestDyadicPureFantasyRejectionCooldown(t *testing.T) {
 		t.Fatalf("expected A Cooldown == 3 after rejection, got %d", engA.State.Cooldown)
 	}
 }
+
+func TestPerfAnxietyBlockReason(t *testing.T) {
+	// 验证当 perfPenalty > riskPenalty 时，BlockReason 准确返回 BlockPerfAnxiety
+	traits := Traits{
+		SES: 0.85, SIS1: 0.90, SIS2: 0.20, Wet: 0.30,
+		Gamma: 0.0, AlphaGap: 0.10, LambdaP: 0.15, LambdaC: 0.60, Tau: 0.10,
+	}
+	eng := NewEngine(traits, 2026)
+	res := eng.Step(ContextSignal{
+		Dt:               1,
+		SexCue:           0.85,
+		Privacy:          0.90, // Risk = 0.10 -> riskPenalty = 0.20*0.10 = 0.02
+		PerceivedConsent: 0.90,
+		PerfAnxiety:      0.90, // perfPenalty = 0.90*0.90 = 0.81 > riskPenalty
+		OffloadCue:       0.0,
+	})
+	if res.Metrics.UFan <= 0.4 {
+		t.Fatalf("expected UFan > 0.4, got %.3f", res.Metrics.UFan)
+	}
+	if res.BlockReason != BlockPerfAnxiety {
+		t.Fatalf("expected BlockPerfAnxiety, got %s", res.BlockReason)
+	}
+}

@@ -18,8 +18,12 @@ type TargetObservation struct {
 	TargetAge            int
 	SexCue               float64
 	PerceivedReciprocity float64
+	Trust                float64
+	HasCostumeCue        bool
+	HasFetishCue         bool
 	OffloadCue           float64
-	InputSource          string // e.g. "Attraction+RelCog", "Default", "Unavailable"
+	InputSource          string
+	InputMissingReasons  []string
 	SourceEventID        string
 }
 
@@ -40,33 +44,44 @@ type WorldAgentContext struct {
 	Targets       []TargetObservation
 }
 
-// TargetEval stores the latest directional target evaluation snapshot.
+// TargetEval stores directional adaptive & evaluation state per (ActorID, TargetID).
 type TargetEval struct {
 	TargetID             string                  `json:"target_id"`
 	SexCue               float64                 `json:"sex_cue"`
 	PerceivedReciprocity float64                 `json:"perceived_reciprocity"`
+	TrustSnapshot        float64                 `json:"trust_snapshot"`
+	DirectionalHabit     float64                 `json:"directional_habituation"`
+	DirectionalDepend    float64                 `json:"directional_dependence"`
+	SituationalShameMode psychsexual.ShameMode   `json:"situational_shame_mode"`
 	UFan                 float64                 `json:"u_fan"`
 	UAct                 float64                 `json:"u_act"`
 	ActionThreshold      float64                 `json:"action_threshold"`
 	BlockReason          psychsexual.BlockReason `json:"block_reason"`
 	Intent               psychsexual.Action      `json:"intent"`
 	InputSource          string                  `json:"input_source"`
+	InputMissingReasons  []string                `json:"input_missing_reasons,omitempty"`
 	UpdatedAt            int64                   `json:"updated_at"`
+	ExpiresAt            int64                   `json:"expires_at"`
+	WasActivated         bool                    `json:"was_activated"`
 }
 
-// AgentRuntime holds one adult resident's isolated psychsexual engine and history.
+// AgentRuntime holds one adult resident's isolated psychsexual engine with explicit ownership:
+// - BaselineTraits: immutable initial traits
+// - Engine.State: RuntimeState (APhys/C1/ECtrl/Cooldowns) + AdaptiveState (CurrSIS1/2/AlphaGap/Prefs/Stages/ShameMode)
+// - TargetEvaluations: DirectionalAdaptiveState per TargetID
 type AgentRuntime struct {
-	AgentID           string                  `json:"agent_id"`
-	Traits            psychsexual.Traits      `json:"traits"`
-	Engine            *psychsexual.Engine     `json:"-"`
-	LastUpdateAt      int64                   `json:"last_update_at"`
+	AgentID           string                   `json:"agent_id"`
+	BaselineTraits    psychsexual.Traits       `json:"baseline_traits"`
+	Traits            psychsexual.Traits       `json:"traits"` // kept for report compatibility; mirrors BaselineTraits
+	Engine            *psychsexual.Engine      `json:"-"`
+	LastUpdateAt      int64                    `json:"last_update_at"`
 	LastResult        psychsexual.ActionResult `json:"last_result"`
-	LastAFree         float64                 `json:"last_a_free"`
-	TraitSource       string                  `json:"trait_source"`
-	ProcessedEvents   []string                `json:"processed_events,omitempty"`
+	SelfEvaluation    *TargetEval              `json:"self_evaluation,omitempty"`
+	LastAFree         float64                  `json:"last_a_free"`
+	TraitSource       string                   `json:"trait_source"`
+	ProcessedEvents   []string                 `json:"processed_events,omitempty"`
 	processedSet      map[string]bool
-	TargetEvaluations map[string]*TargetEval  `json:"target_evaluations,omitempty"`
-	WasActivated      bool                    `json:"was_activated"`
+	TargetEvaluations map[string]*TargetEval   `json:"target_evaluations,omitempty"`
 }
 
 func (ar *AgentRuntime) markEventProcessed(eventID string) bool {
@@ -91,9 +106,13 @@ func (ar *AgentRuntime) markEventProcessed(eventID string) bool {
 
 // PersistedRuntimeState is serialized into WorldSnapshot.PsychSexualJSON.
 type PersistedRuntimeState struct {
-	Agents []PersistedAgentRuntime `json:"agents"`
-	Stats  RuntimeStats            `json:"stats"`
-	Seq    int64                   `json:"seq"`
+	SchemaVersion    int                        `json:"schema_version"`
+	LastEventSeq     int64                      `json:"last_event_seq"`
+	EvolutionEnabled bool                       `json:"evolution_enabled"`
+	EvolutionFlags   psychsexual.EvolutionConfig `json:"evolution_flags"`
+	Agents           []PersistedAgentRuntime    `json:"agents"`
+	Stats            RuntimeStats               `json:"stats"`
+	Seq              int64                      `json:"seq"`
 }
 
 type PersistedAgentRuntime struct {
@@ -101,25 +120,25 @@ type PersistedAgentRuntime struct {
 	EngineState       psychsexual.PersistedEngineState `json:"engine_state"`
 	LastUpdateAt      int64                            `json:"last_update_at"`
 	LastResult        psychsexual.ActionResult         `json:"last_result"`
+	SelfEvaluation    *TargetEval                      `json:"self_evaluation,omitempty"`
 	LastAFree         float64                          `json:"last_a_free"`
 	TraitSource       string                           `json:"trait_source"`
 	ProcessedEvents   []string                         `json:"processed_events,omitempty"`
 	TargetEvaluations map[string]*TargetEval           `json:"target_evaluations,omitempty"`
-	WasActivated      bool                             `json:"was_activated"`
 }
 
 // DailyStateRow records per-agent daily snapshot for reports.
 type DailyStateRow struct {
-	Day          int
-	WorldTime    int64
-	AgentID      string
-	APhys        float64
-	C1           float64
-	ECtrl        float64
-	AFree        float64
-	Refractory   float64
-	Cooldown     float64
-	LastIntent   string
+	Day           int
+	WorldTime     int64
+	AgentID       string
+	APhys         float64
+	C1            float64
+	ECtrl         float64
+	AFree         float64
+	Refractory    float64
+	Cooldown      float64
+	LastIntent    string
 	ActiveTargets int
 }
 
@@ -127,12 +146,16 @@ type DailyStateRow struct {
 type RuntimeManager struct {
 	mu                   sync.RWMutex
 	Enabled              bool
+	IntegrationMode      string // "off" | "shadow"
 	ShadowMode           bool
+	EvolutionEnabled     bool
+	EvolutionFlags       psychsexual.EvolutionConfig
 	UpdateIntervalSec    int64
 	StateChangeThreshold float64
 	PersistenceEnabled   bool
 	MinAdultAge          int
 	WorldSeed            int64
+	LastEventSeq         int64
 	ModCfg               config.PsychSexualModuleConfig
 	Agents               map[string]*AgentRuntime
 	Stats                RuntimeStats
@@ -142,6 +165,15 @@ type RuntimeManager struct {
 
 func NewRuntimeManager(modCfg config.PsychSexualModuleConfig, worldSeed int64) *RuntimeManager {
 	ps := modCfg.PsychSexual
+	mode := ps.IntegrationMode
+	if mode == "" {
+		if ps.Enabled || ps.ShadowMode {
+			mode = "shadow"
+		} else {
+			mode = "off"
+		}
+	}
+	enabled := ps.Enabled && mode != "off"
 	interval := ps.UpdateIntervalSimSeconds
 	if interval <= 0 {
 		interval = 300
@@ -150,9 +182,18 @@ func NewRuntimeManager(modCfg config.PsychSexualModuleConfig, worldSeed int64) *
 	if minAge <= 0 {
 		minAge = 18
 	}
+	evoFlags := psychsexual.EvolutionConfig{
+		IndividualAdaptationEnabled:  ps.Evolution.IndividualAdaptationEnabled,
+		DirectionalAdaptationEnabled: ps.Evolution.DirectionalAdaptationEnabled,
+		CoupledEvolutionEnabled:      ps.Evolution.CoupledEvolutionEnabled,
+		ShameModeEnabled:             ps.Evolution.ShameModeEnabled,
+	}
 	return &RuntimeManager{
-		Enabled:              ps.Enabled,
-		ShadowMode:           ps.ShadowMode || true, // Phase 3.7A-1 enforces Shadow Mode
+		Enabled:              enabled,
+		IntegrationMode:      mode,
+		ShadowMode:           true,
+		EvolutionEnabled:     ps.EvolutionEnabled,
+		EvolutionFlags:       evoFlags,
 		UpdateIntervalSec:    interval,
 		StateChangeThreshold: ps.StateChangeThreshold,
 		PersistenceEnabled:   ps.PersistenceEnabled,
@@ -169,7 +210,21 @@ func NewRuntimeManager(modCfg config.PsychSexualModuleConfig, worldSeed int64) *
 	}
 }
 
-// InitAgent initializes an adult resident's independent psychsexual runtime.
+func (m *RuntimeManager) GetLastEventSeq() int64 {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.LastEventSeq
+}
+
+func (m *RuntimeManager) SetLastEventSeq(seq int64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if seq > m.LastEventSeq {
+		m.LastEventSeq = seq
+	}
+}
+
+// InitAgent initializes an adult resident's independent psychsexual runtime using NewEngine.
 // Underage residents (< MinAdultAge) are never activated.
 func (m *RuntimeManager) InitAgent(ag *agent.Agent, charCfg *config.CharacterConfig, worldTime int64) bool {
 	if !m.Enabled || ag == nil || ag.Age < m.MinAdultAge {
@@ -187,15 +242,14 @@ func (m *RuntimeManager) InitAgent(ag *agent.Agent, charCfg *config.CharacterCon
 	}
 	traits, source := ResolveTraits(ag, explicit, m.ModCfg)
 	seed := DeriveAgentSeed(m.WorldSeed, ag.ID)
-	eng := psychsexual.RestoreEngine(psychsexual.PersistedEngineState{
-		Traits:  traits,
-		State:   psychsexual.State{ECtrl: 1.0},
-		RNGSeed: seed,
-	})
+	eng := psychsexual.NewEngine(traits, seed)
+	eng.EnableEvolution = m.EvolutionEnabled
+	eng.EvolutionFlags = m.EvolutionFlags
 
 	ar := &AgentRuntime{
 		AgentID:           ag.ID,
-		Traits:            traits,
+		BaselineTraits:    eng.Traits,
+		Traits:            eng.Traits,
 		Engine:            eng,
 		LastUpdateAt:      worldTime,
 		TraitSource:       source,
@@ -207,21 +261,28 @@ func (m *RuntimeManager) InitAgent(ag *agent.Agent, charCfg *config.CharacterCon
 	m.Stats.EligibleAgents = len(m.Agents)
 
 	m.Telemetry.Emit(CausalLogEntry{
-		EventType: "PsychSexualInitialized",
-		WorldTime: worldTime,
-		AgentID:   ag.ID,
-		Mode:      "shadow",
+		EventType:       "PsychSexualInitialized",
+		WorldTime:       worldTime,
+		AgentID:         ag.ID,
+		Mode:            "shadow",
+		IntegrationMode: m.IntegrationMode,
+		MechanismID:     "M19_PSYCHSEXUAL_DRIVE",
 		Details: map[string]any{
-			"trait_source": source,
-			"ses":          traits.SES,
-			"sis1":         traits.SIS1,
-			"sis2":         traits.SIS2,
-			"wet":          traits.Wet,
-			"gamma":        traits.Gamma,
-			"alpha_gap":    traits.AlphaGap,
-			"lambda_p":     traits.LambdaP,
-			"lambda_c":     traits.LambdaC,
-			"tau":          traits.Tau,
+			"trait_source":   source,
+			"ses":            traits.SES,
+			"sis1":           traits.SIS1,
+			"sis2":           traits.SIS2,
+			"wet":            traits.Wet,
+			"gamma":          traits.Gamma,
+			"alpha_gap":      traits.AlphaGap,
+			"lambda_p":       traits.LambdaP,
+			"lambda_c":       traits.LambdaC,
+			"tau":            traits.Tau,
+			"min_sis1":       traits.MinSIS1,
+			"min_sis2":       traits.MinSIS2,
+			"min_alpha_gap":  traits.MinAlphaGap,
+			"min_group_sis2": traits.MinGroupSIS2,
+			"plasticity":     traits.Plasticity,
 		},
 	})
 	return true
@@ -236,9 +297,115 @@ func (m *RuntimeManager) RemoveAgent(agentID string) {
 	m.Stats.EligibleAgents = len(m.Agents)
 }
 
+// ApplyObservedExperience runs the transactional evolution pipeline for a verified experience
+// and emits PsychSexualEvolutionEvaluated / AdaptiveStateChanged / StageChanged / Deferred / Blocked.
+func (m *RuntimeManager) ApplyObservedExperience(exp ObservedExperience) EvolutionTransactionResult {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	ar, ok := m.Agents[exp.ActorID]
+	if !ok {
+		return EvolutionTransactionResult{Blocked: true, Reason: "agent_not_found"}
+	}
+	tx := EvaluateEvolutionTransaction(ar, &exp, m.EvolutionEnabled, m.EvolutionFlags)
+	causalID := m.Telemetry.NextCausalID()
+
+	m.Telemetry.Emit(CausalLogEntry{
+		EventType:       "PsychSexualEvolutionEvaluated",
+		CausalID:        causalID,
+		SourceEventID:   exp.EventID,
+		MechanismID:     "M19A_INDIVIDUAL_ADAPTATION",
+		WorldTime:       exp.WorldTime,
+		AgentID:         exp.ActorID,
+		TargetID:        exp.TargetID,
+		Mode:            "shadow",
+		IntegrationMode: m.IntegrationMode,
+		StateBefore:     &tx.StateBefore,
+		StateAfter:      &tx.StateAfter,
+		ProposedDelta:   tx.Proposed,
+		CommittedDelta:  tx.CommittedDelta,
+		Reason:          tx.Reason,
+	})
+
+	if tx.InvariantBreach {
+		m.Telemetry.Emit(CausalLogEntry{
+			EventType:       "PsychSexualBoundaryInvariantViolation",
+			CausalID:        causalID,
+			SourceEventID:   exp.EventID,
+			MechanismID:     "M19A_INDIVIDUAL_ADAPTATION",
+			WorldTime:       exp.WorldTime,
+			AgentID:         exp.ActorID,
+			TargetID:        exp.TargetID,
+			Mode:            "shadow",
+			IntegrationMode: m.IntegrationMode,
+			Reason:          tx.Reason,
+		})
+	}
+	if tx.Blocked {
+		m.Telemetry.Emit(CausalLogEntry{
+			EventType:       "PsychSexualEvolutionBlocked",
+			CausalID:        causalID,
+			SourceEventID:   exp.EventID,
+			MechanismID:     "M19A_INDIVIDUAL_ADAPTATION",
+			WorldTime:       exp.WorldTime,
+			AgentID:         exp.ActorID,
+			TargetID:        exp.TargetID,
+			Mode:            "shadow",
+			IntegrationMode: m.IntegrationMode,
+			Reason:          tx.Reason,
+		})
+	} else if tx.Deferred {
+		m.Telemetry.Emit(CausalLogEntry{
+			EventType:       "PsychSexualEvolutionDeferred",
+			CausalID:        causalID,
+			SourceEventID:   exp.EventID,
+			MechanismID:     "M19A_INDIVIDUAL_ADAPTATION",
+			WorldTime:       exp.WorldTime,
+			AgentID:         exp.ActorID,
+			TargetID:        exp.TargetID,
+			Mode:            "shadow",
+			IntegrationMode: m.IntegrationMode,
+			Reason:          tx.Reason,
+		})
+	} else if tx.Committed {
+		m.Telemetry.Emit(CausalLogEntry{
+			EventType:       "PsychSexualAdaptiveStateChanged",
+			CausalID:        causalID,
+			SourceEventID:   exp.EventID,
+			MechanismID:     "M19A_INDIVIDUAL_ADAPTATION",
+			WorldTime:       exp.WorldTime,
+			AgentID:         exp.ActorID,
+			TargetID:        exp.TargetID,
+			Mode:            "shadow",
+			IntegrationMode: m.IntegrationMode,
+			StateBefore:     &tx.StateBefore,
+			StateAfter:      &tx.StateAfter,
+			ProposedDelta:   tx.Proposed,
+			CommittedDelta:  tx.CommittedDelta,
+			Reason:          tx.Reason,
+		})
+		if tx.StateAfter.Stage != tx.StateBefore.Stage {
+			m.Telemetry.Emit(CausalLogEntry{
+				EventType:       "PsychSexualStageChanged",
+				CausalID:        causalID,
+				SourceEventID:   exp.EventID,
+				MechanismID:     "M19A_INDIVIDUAL_ADAPTATION",
+				WorldTime:       exp.WorldTime,
+				AgentID:         exp.ActorID,
+				TargetID:        exp.TargetID,
+				Mode:            "shadow",
+				IntegrationMode: m.IntegrationMode,
+				StateBefore:     &tx.StateBefore,
+				StateAfter:      &tx.StateAfter,
+				Reason:          fmt.Sprintf("stage_%d_to_%d", tx.StateBefore.Stage, tx.StateAfter.Stage),
+			})
+		}
+	}
+	return tx
+}
+
 // StepAgent advances one adult agent's global state at most once per UpdateIntervalSec
-// (or when new negative events arrive), then evaluates any eligible target observations
-// against the updated state snapshot without re-advancing global state.
+// (or when new negative events arrive), prunes expired target evaluations, and evaluates
+// eligible targets (or self-state when no target is present) against the updated snapshot.
 func (m *RuntimeManager) StepAgent(ctx WorldAgentContext) {
 	if !m.Enabled || ctx.Agent == nil || ctx.Agent.Age < m.MinAdultAge {
 		return
@@ -259,6 +426,13 @@ func (m *RuntimeManager) StepAgent(ctx WorldAgentContext) {
 		return
 	}
 
+	// Prune expired directional target evaluations
+	for tid, ev := range ar.TargetEvaluations {
+		if ev.ExpiresAt > 0 && ctx.WorldTime > ev.ExpiresAt {
+			delete(ar.TargetEvaluations, tid)
+		}
+	}
+
 	// 1. Deduplicate one-time negative events
 	negIntensity := 0.0
 	var primaryEventID string
@@ -271,11 +445,13 @@ func (m *RuntimeManager) StepAgent(ctx WorldAgentContext) {
 			m.Stats.StimulusEventCount++
 			m.Stats.InputSourceDistribution[nev.InputSource]++
 			m.Telemetry.Emit(CausalLogEntry{
-				EventType:     "PsychSexualStimulus",
-				SourceEventID: nev.EventID,
-				WorldTime:     ctx.WorldTime,
-				AgentID:       ctx.Agent.ID,
-				Mode:          "shadow",
+				EventType:       "PsychSexualStimulus",
+				SourceEventID:   nev.EventID,
+				MechanismID:     "M19_PSYCHSEXUAL_DRIVE",
+				WorldTime:       ctx.WorldTime,
+				AgentID:         ctx.Agent.ID,
+				Mode:            "shadow",
+				IntegrationMode: m.IntegrationMode,
 				Context: map[string]any{
 					"stimulus_type":  "negative_event",
 					"stimulus_value": nev.Intensity,
@@ -307,7 +483,7 @@ func (m *RuntimeManager) StepAgent(ctx WorldAgentContext) {
 	}
 	m.Stats.StateUpdateCount++
 
-	aFreeAfter := after.APhys * (1.0 - (1.0-ar.Traits.Gamma)*after.C1)
+	aFreeAfter := after.APhys * (1.0 - (1.0-ar.BaselineTraits.Gamma)*after.C1)
 	maxDelta := math.Max(math.Abs(after.APhys-before.APhys), math.Abs(after.C1-before.C1))
 	maxDelta = math.Max(maxDelta, math.Abs(after.ECtrl-before.ECtrl))
 
@@ -317,27 +493,57 @@ func (m *RuntimeManager) StepAgent(ctx WorldAgentContext) {
 			reason = "negative_stimulus"
 		}
 		m.Telemetry.Emit(CausalLogEntry{
-			EventType:     "PsychSexualStateChanged",
-			SourceEventID: primaryEventID,
-			WorldTime:     ctx.WorldTime,
-			AgentID:       ctx.Agent.ID,
-			Mode:          "shadow",
-			StateBefore:   &before,
-			StateAfter:    &after,
+			EventType:       "PsychSexualStateChanged",
+			SourceEventID:   primaryEventID,
+			MechanismID:     "M19_PSYCHSEXUAL_DRIVE",
+			WorldTime:       ctx.WorldTime,
+			AgentID:         ctx.Agent.ID,
+			Mode:            "shadow",
+			IntegrationMode: m.IntegrationMode,
+			StateBefore:     &before,
+			StateAfter:      &after,
+			Reason:          reason,
 			Details: map[string]any{
 				"simulated_delta_time_sec": dtSec,
 				"a_free_before":            ar.LastAFree,
 				"a_free_after":             aFreeAfter,
-				"change_reason":            reason,
 			},
 		})
 	}
 	ar.LastAFree = aFreeAfter
 
-	// 3. Directional target evaluation against the SAME updated state snapshot
 	perfAnx := clamp01(0.4*ctx.Agent.Emotions.Fear + 0.6*ctx.Agent.Emotions.Anxiety)
 	m.Stats.InputSourceDistribution[ctx.PrivacySource]++
 
+	// 3. No-target internal psychological evaluation path
+	if len(ctx.Targets) == 0 {
+		sig := psychsexual.ContextSignal{
+			Dt:               dtMinutes,
+			SexCue:           0.0,
+			Privacy:          ctx.Privacy,
+			PerceivedConsent: 0.35,
+			Disinhibition:    disinhibition,
+			PerfAnxiety:      perfAnx,
+		}
+		intent := ar.Engine.EvaluateIntent(sig, false)
+		drv := intent.Drive
+		ar.SelfEvaluation = &TargetEval{
+			TargetID:             "",
+			SexCue:               0.0,
+			PerceivedReciprocity: 0.35,
+			SituationalShameMode: drv.ShameMode,
+			UFan:                 drv.Metrics.UFan,
+			UAct:                 drv.Metrics.UAct,
+			ActionThreshold:      drv.Metrics.ActionThreshold,
+			BlockReason:          drv.BlockReason,
+			Intent:               intent.SelectedIntent,
+			InputSource:          "SelfOnly",
+			UpdatedAt:            ctx.WorldTime,
+		}
+		return
+	}
+
+	// 4. Per-target directional evaluation (strictly read-only on global state, per-target WasActivated & ShameMode)
 	for _, tgt := range ctx.Targets {
 		if tgt.TargetAge < m.MinAdultAge || tgt.TargetID == ctx.Agent.ID {
 			continue
@@ -351,9 +557,11 @@ func (m *RuntimeManager) StepAgent(ctx WorldAgentContext) {
 			Disinhibition:    disinhibition,
 			PerfAnxiety:      perfAnx,
 			OffloadCue:       tgt.OffloadCue,
+			Trust:            tgt.Trust,
+			HasCostumeCue:    tgt.HasCostumeCue,
+			HasFetishCue:     tgt.HasFetishCue,
 		}
 
-		// Read-only drive & intent evaluation (no state feedback in Shadow Mode)
 		intent := ar.Engine.EvaluateIntent(sig, true)
 		drv := intent.Drive
 		m.Stats.DriveEvaluationCount++
@@ -365,8 +573,16 @@ func (m *RuntimeManager) StepAgent(ctx WorldAgentContext) {
 
 		prevEval := ar.TargetEvaluations[tgt.TargetID]
 		prevUFan := 0.0
+		prevActivated := false
+		prevShame := psychsexual.ShameNormal
+		dirHabit := 0.0
+		dirDepend := 0.0
 		if prevEval != nil {
 			prevUFan = prevEval.UFan
+			prevActivated = prevEval.WasActivated
+			prevShame = prevEval.SituationalShameMode
+			dirHabit = prevEval.DirectionalHabit
+			dirDepend = prevEval.DirectionalDepend
 		}
 		if (prevUFan <= 0.4 && drv.Metrics.UFan > 0.4) || (prevUFan > 0.4 && drv.Metrics.UFan <= 0.4) {
 			m.Stats.ThresholdCrossingCount++
@@ -377,17 +593,48 @@ func (m *RuntimeManager) StepAgent(ctx WorldAgentContext) {
 			m.Stats.DriveActivationCount++
 		}
 
+		causalID := m.Telemetry.NextCausalID()
+		stateCopy := after
+		metricsCopy := drv.Metrics
+
+		if m.EvolutionFlags.ShameModeEnabled && drv.ShameMode != prevShame {
+			m.Telemetry.Emit(CausalLogEntry{
+				EventType:       "PsychSexualShameModeChanged",
+				CausalID:        causalID,
+				SourceEventID:   tgt.SourceEventID,
+				MechanismID:     "M19C_SHAME_MODE",
+				WorldTime:       ctx.WorldTime,
+				AgentID:         ctx.Agent.ID,
+				TargetID:        tgt.TargetID,
+				Mode:            "shadow",
+				IntegrationMode: m.IntegrationMode,
+				Reason:          fmt.Sprintf("%s_to_%s", prevShame, drv.ShameMode),
+				Details: map[string]any{
+					"shame_before": prevShame,
+					"shame_after":  drv.ShameMode,
+					"trust":        tgt.Trust,
+				},
+			})
+		}
+
 		ar.TargetEvaluations[tgt.TargetID] = &TargetEval{
 			TargetID:             tgt.TargetID,
 			SexCue:               tgt.SexCue,
 			PerceivedReciprocity: tgt.PerceivedReciprocity,
+			TrustSnapshot:        tgt.Trust,
+			DirectionalHabit:     dirHabit,
+			DirectionalDepend:    dirDepend,
+			SituationalShameMode: drv.ShameMode,
 			UFan:                 drv.Metrics.UFan,
 			UAct:                 drv.Metrics.UAct,
 			ActionThreshold:      drv.Metrics.ActionThreshold,
 			BlockReason:          drv.BlockReason,
 			Intent:               intent.SelectedIntent,
 			InputSource:          tgt.InputSource,
+			InputMissingReasons:  append([]string(nil), tgt.InputMissingReasons...),
 			UpdatedAt:            ctx.WorldTime,
+			ExpiresAt:            ctx.WorldTime + 1800,
+			WasActivated:         activated,
 		}
 		ar.LastResult = psychsexual.ActionResult{
 			Action:      intent.SelectedIntent,
@@ -395,44 +642,43 @@ func (m *RuntimeManager) StepAgent(ctx WorldAgentContext) {
 			Metrics:     drv.Metrics,
 		}
 
-		causalID := m.Telemetry.NextCausalID()
-		stateCopy := after
-		metricsCopy := drv.Metrics
-
-		if activated && !ar.WasActivated {
-			ar.WasActivated = true
+		if activated && !prevActivated {
 			m.Telemetry.Emit(CausalLogEntry{
 				EventType:       "PsychSexualDriveActivated",
 				CausalID:        causalID,
 				SourceEventID:   tgt.SourceEventID,
+				MechanismID:     "M19_PSYCHSEXUAL_DRIVE",
 				WorldTime:       ctx.WorldTime,
 				AgentID:         ctx.Agent.ID,
 				TargetID:        tgt.TargetID,
 				Mode:            "shadow",
+				IntegrationMode: m.IntegrationMode,
 				State:           &stateCopy,
 				Metrics:         &metricsCopy,
 				Intent:          string(intent.SelectedIntent),
 				ExecutionStatus: "NotSubmitted",
 			})
-		} else if !activated && ar.WasActivated {
-			ar.WasActivated = false
 		}
 
-		// Emit DriveEvaluated & IntentEvaluated on significant events or Debug
 		if activated || intent.SelectedIntent != psychsexual.ActionIgnore || m.Telemetry.level == "Debug" {
 			m.Telemetry.Emit(CausalLogEntry{
-				EventType:     "PsychSexualDriveEvaluated",
-				CausalID:      causalID,
-				SourceEventID: tgt.SourceEventID,
-				WorldTime:     ctx.WorldTime,
-				AgentID:       ctx.Agent.ID,
-				TargetID:      tgt.TargetID,
-				Mode:          "shadow",
+				EventType:       "PsychSexualDriveEvaluated",
+				CausalID:        causalID,
+				SourceEventID:   tgt.SourceEventID,
+				MechanismID:     "M19_PSYCHSEXUAL_DRIVE",
+				WorldTime:       ctx.WorldTime,
+				AgentID:         ctx.Agent.ID,
+				TargetID:        tgt.TargetID,
+				Mode:            "shadow",
+				IntegrationMode: m.IntegrationMode,
 				Context: map[string]any{
-					"sex_cue":      tgt.SexCue,
-					"privacy":      ctx.Privacy,
-					"perf_anxiety": perfAnx,
-					"input_source": tgt.InputSource,
+					"sex_cue":         tgt.SexCue,
+					"privacy":         ctx.Privacy,
+					"perf_anxiety":    perfAnx,
+					"trust":           tgt.Trust,
+					"input_source":    tgt.InputSource,
+					"missing_reasons": tgt.InputMissingReasons,
+					"shame_mode":      drv.ShameMode,
 				},
 				State:   &stateCopy,
 				Metrics: &metricsCopy,
@@ -442,6 +688,13 @@ func (m *RuntimeManager) StepAgent(ctx WorldAgentContext) {
 					"sis1_penalty":           drv.SIS1Penalty,
 					"sis2_penalty":           drv.SIS2Penalty,
 					"alpha_gap_contribution": drv.AlphaGapContribution,
+					"baseline_sis1":          drv.BaselineSIS1,
+					"dynamic_sis1":           drv.DynamicSIS1,
+					"effective_sis1":         drv.EffectiveSIS1,
+					"baseline_sis2":          drv.BaselineSIS2,
+					"dynamic_sis2":           drv.DynamicSIS2,
+					"baseline_alpha_gap":     drv.BaselineAlphaGap,
+					"dynamic_alpha_gap":      drv.DynamicAlphaGap,
 				},
 				Intent:          string(intent.SelectedIntent),
 				BlockReason:     string(drv.BlockReason),
@@ -452,10 +705,12 @@ func (m *RuntimeManager) StepAgent(ctx WorldAgentContext) {
 				EventType:       "PsychSexualIntentEvaluated",
 				CausalID:        causalID,
 				SourceEventID:   tgt.SourceEventID,
+				MechanismID:     "M19_PSYCHSEXUAL_DRIVE",
 				WorldTime:       ctx.WorldTime,
 				AgentID:         ctx.Agent.ID,
 				TargetID:        tgt.TargetID,
 				Mode:            "shadow",
+				IntegrationMode: m.IntegrationMode,
 				Intent:          string(intent.SelectedIntent),
 				ExecutionStatus: "NotSubmitted",
 				Details: map[string]any{
@@ -471,10 +726,12 @@ func (m *RuntimeManager) StepAgent(ctx WorldAgentContext) {
 					EventType:       "PsychSexualBlocked",
 					CausalID:        causalID,
 					SourceEventID:   tgt.SourceEventID,
+					MechanismID:     "M19_PSYCHSEXUAL_DRIVE",
 					WorldTime:       ctx.WorldTime,
 					AgentID:         ctx.Agent.ID,
 					TargetID:        tgt.TargetID,
 					Mode:            "shadow",
+					IntegrationMode: m.IntegrationMode,
 					BlockReason:     string(drv.BlockReason),
 					ExecutionStatus: "NotSubmitted",
 				})
@@ -535,16 +792,21 @@ func (m *RuntimeManager) SnapshotState() PersistedRuntimeState {
 			cp := *v
 			te[k] = &cp
 		}
+		var selfEval *TargetEval
+		if ar.SelfEvaluation != nil {
+			cp := *ar.SelfEvaluation
+			selfEval = &cp
+		}
 		agents = append(agents, PersistedAgentRuntime{
 			AgentID:           ar.AgentID,
 			EngineState:       ar.Engine.ExportState(),
 			LastUpdateAt:      ar.LastUpdateAt,
 			LastResult:        ar.LastResult,
+			SelfEvaluation:    selfEval,
 			LastAFree:         ar.LastAFree,
 			TraitSource:       ar.TraitSource,
 			ProcessedEvents:   pe,
 			TargetEvaluations: te,
-			WasActivated:      ar.WasActivated,
 		})
 	}
 
@@ -553,13 +815,17 @@ func (m *RuntimeManager) SnapshotState() PersistedRuntimeState {
 	m.Telemetry.mu.Unlock()
 
 	return PersistedRuntimeState{
-		Agents: agents,
-		Stats:  m.Stats,
-		Seq:    seq,
+		SchemaVersion:    psychsexual.SnapshotSchemaVersion,
+		LastEventSeq:     m.LastEventSeq,
+		EvolutionEnabled: m.EvolutionEnabled,
+		EvolutionFlags:   m.EvolutionFlags,
+		Agents:           agents,
+		Stats:            m.Stats,
+		Seq:              seq,
 	}
 }
 
-// RestoreState restores the complete runtime state from a snapshot.
+// RestoreState restores the complete runtime state from a snapshot (migrating v1/3.7A-1 safely).
 func (m *RuntimeManager) RestoreState(ps PersistedRuntimeState) {
 	if !m.Enabled {
 		return
@@ -567,9 +833,20 @@ func (m *RuntimeManager) RestoreState(ps PersistedRuntimeState) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
+	if ps.SchemaVersion >= psychsexual.SnapshotSchemaVersion {
+		m.LastEventSeq = ps.LastEventSeq
+		m.EvolutionEnabled = ps.EvolutionEnabled
+		m.EvolutionFlags = ps.EvolutionFlags
+	}
+
 	m.Agents = make(map[string]*AgentRuntime, len(ps.Agents))
 	for _, pa := range ps.Agents {
 		eng := psychsexual.RestoreEngine(pa.EngineState)
+		// Ensure runtime evolution flags align with module config on v1 migration
+		if ps.SchemaVersion < psychsexual.SnapshotSchemaVersion {
+			eng.EnableEvolution = m.EvolutionEnabled
+			eng.EvolutionFlags = m.EvolutionFlags
+		}
 		pset := make(map[string]bool, len(pa.ProcessedEvents))
 		for _, eid := range pa.ProcessedEvents {
 			pset[eid] = true
@@ -579,18 +856,24 @@ func (m *RuntimeManager) RestoreState(ps PersistedRuntimeState) {
 			cp := *v
 			te[k] = &cp
 		}
+		var selfEval *TargetEval
+		if pa.SelfEvaluation != nil {
+			cp := *pa.SelfEvaluation
+			selfEval = &cp
+		}
 		m.Agents[pa.AgentID] = &AgentRuntime{
 			AgentID:           pa.AgentID,
-			Traits:            pa.EngineState.Traits,
+			BaselineTraits:    eng.Traits,
+			Traits:            eng.Traits,
 			Engine:            eng,
 			LastUpdateAt:      pa.LastUpdateAt,
 			LastResult:        pa.LastResult,
+			SelfEvaluation:    selfEval,
 			LastAFree:         pa.LastAFree,
 			TraitSource:       pa.TraitSource,
 			ProcessedEvents:   append([]string(nil), pa.ProcessedEvents...),
 			processedSet:      pset,
 			TargetEvaluations: te,
-			WasActivated:      pa.WasActivated,
 		}
 	}
 	m.Stats = ps.Stats
@@ -622,10 +905,26 @@ func validateStateRange(st psychsexual.State) error {
 		{"APhys", st.APhys, 0, 1.5},
 		{"C1", st.C1, 0, 1},
 		{"ECtrl", st.ECtrl, 0.2, 1.0},
+		{"CurrSIS1", st.CurrSIS1, 0, 1},
+		{"CurrSIS2", st.CurrSIS2, 0, 1},
+		{"CurrAlphaGap", st.CurrAlphaGap, 0, 1.5},
+		{"CurrExhPref", st.CurrExhPref, 0, 1},
+		{"CurrNTRPref", st.CurrNTRPref, 0, 1},
+		{"CurrGroupPref", st.CurrGroupPref, 0, 1},
+		{"Habituation", st.Habituation, 0, 1},
+		{"Dependence", st.Dependence, 0, 1},
 	} {
 		if math.IsNaN(chk.v) || math.IsInf(chk.v, 0) || chk.v < chk.l || chk.v > chk.h {
 			return fmt.Errorf("%s=%v out of range [%v,%v]", chk.n, chk.v, chk.l, chk.h)
 		}
+	}
+	if st.Stage < 0 || st.Stage > 3 || st.NTRStage < 0 || st.NTRStage > 3 || st.GroupStage < 0 || st.GroupStage > 3 {
+		return fmt.Errorf("stage out of range [0,3]: stage=%d ntr=%d group=%d", st.Stage, st.NTRStage, st.GroupStage)
+	}
+	switch st.ShameMode {
+	case "", psychsexual.ShameNormal, psychsexual.ShameInverted, psychsexual.ShameBroken:
+	default:
+		return fmt.Errorf("invalid ShameMode %q", st.ShameMode)
 	}
 	return nil
 }

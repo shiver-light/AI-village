@@ -74,23 +74,36 @@ type CharacterAppearance struct {
 }
 
 type PsychSexualTraitsConfig struct {
-	SES         *float64           `yaml:"ses,omitempty" json:"ses,omitempty"`
-	SIS1        *float64           `yaml:"sis1,omitempty" json:"sis1,omitempty"`
-	SIS2        *float64           `yaml:"sis2,omitempty" json:"sis2,omitempty"`
-	Wet         *float64           `yaml:"wet,omitempty" json:"wet,omitempty"`
-	Gamma       *float64           `yaml:"gamma,omitempty" json:"gamma,omitempty"`
-	AlphaGap    *float64           `yaml:"alpha_gap,omitempty" json:"alpha_gap,omitempty"`
-	LambdaP     *float64           `yaml:"lambda_p,omitempty" json:"lambda_p,omitempty"`
-	LambdaC     *float64           `yaml:"lambda_c,omitempty" json:"lambda_c,omitempty"`
-	Tau         *float64           `yaml:"tau,omitempty" json:"tau,omitempty"`
-	Preferences map[string]float64 `yaml:"preferences,omitempty" json:"preferences,omitempty"`
-	HardLimits  map[string]bool    `yaml:"hard_limits,omitempty" json:"hard_limits,omitempty"`
+	SES          *float64           `yaml:"ses,omitempty" json:"ses,omitempty"`
+	SIS1         *float64           `yaml:"sis1,omitempty" json:"sis1,omitempty"`
+	SIS2         *float64           `yaml:"sis2,omitempty" json:"sis2,omitempty"`
+	Wet          *float64           `yaml:"wet,omitempty" json:"wet,omitempty"`
+	Gamma        *float64           `yaml:"gamma,omitempty" json:"gamma,omitempty"`
+	AlphaGap     *float64           `yaml:"alpha_gap,omitempty" json:"alpha_gap,omitempty"`
+	LambdaP      *float64           `yaml:"lambda_p,omitempty" json:"lambda_p,omitempty"`
+	LambdaC      *float64           `yaml:"lambda_c,omitempty" json:"lambda_c,omitempty"`
+	Tau          *float64           `yaml:"tau,omitempty" json:"tau,omitempty"`
+	MinSIS1      *float64           `yaml:"min_sis1,omitempty" json:"min_sis1,omitempty"`
+	MinSIS2      *float64           `yaml:"min_sis2,omitempty" json:"min_sis2,omitempty"`
+	MinAlphaGap  *float64           `yaml:"min_alpha_gap,omitempty" json:"min_alpha_gap,omitempty"`
+	MinGroupSIS2 *float64           `yaml:"min_group_sis2,omitempty" json:"min_group_sis2,omitempty"`
+	Plasticity   *float64           `yaml:"plasticity,omitempty" json:"plasticity,omitempty"`
+	Preferences  map[string]float64 `yaml:"preferences,omitempty" json:"preferences,omitempty"`
+	HardLimits   map[string]bool    `yaml:"hard_limits,omitempty" json:"hard_limits,omitempty"`
 }
 
 type PsychSexualModuleConfig struct {
 	PsychSexual struct {
-		Enabled                  bool    `yaml:"enabled"`
-		ShadowMode               bool    `yaml:"shadow_mode"`
+		Enabled         bool   `yaml:"enabled"`
+		IntegrationMode string `yaml:"integration_mode"` // off | shadow
+		ShadowMode      bool   `yaml:"shadow_mode"`
+		EvolutionEnabled bool  `yaml:"evolution_enabled"`
+		Evolution        struct {
+			IndividualAdaptationEnabled  bool `yaml:"individual_adaptation_enabled"`
+			DirectionalAdaptationEnabled bool `yaml:"directional_adaptation_enabled"`
+			CoupledEvolutionEnabled      bool `yaml:"coupled_evolution_enabled"`
+			ShameModeEnabled             bool `yaml:"shame_mode_enabled"`
+		} `yaml:"evolution"`
 		UpdateIntervalSimSeconds int64   `yaml:"update_interval_sim_seconds"`
 		TraitDerivationEnabled   bool    `yaml:"trait_derivation_enabled"`
 		TelemetryEnabled         bool    `yaml:"telemetry_enabled"`
@@ -99,15 +112,20 @@ type PsychSexualModuleConfig struct {
 		PersistenceEnabled       bool    `yaml:"persistence_enabled"`
 		MinAdultAge              int     `yaml:"min_adult_age"`
 		DefaultTraits            struct {
-			SES      float64 `yaml:"ses"`
-			SIS1     float64 `yaml:"sis1"`
-			SIS2     float64 `yaml:"sis2"`
-			Wet      float64 `yaml:"wet"`
-			Gamma    float64 `yaml:"gamma"`
-			AlphaGap float64 `yaml:"alpha_gap"`
-			LambdaP  float64 `yaml:"lambda_p"`
-			LambdaC  float64 `yaml:"lambda_c"`
-			Tau      float64 `yaml:"tau"`
+			SES          float64 `yaml:"ses"`
+			SIS1         float64 `yaml:"sis1"`
+			SIS2         float64 `yaml:"sis2"`
+			Wet          float64 `yaml:"wet"`
+			Gamma        float64 `yaml:"gamma"`
+			AlphaGap     float64 `yaml:"alpha_gap"`
+			LambdaP      float64 `yaml:"lambda_p"`
+			LambdaC      float64 `yaml:"lambda_c"`
+			Tau          float64 `yaml:"tau"`
+			MinSIS1      float64 `yaml:"min_sis1"`
+			MinSIS2      float64 `yaml:"min_sis2"`
+			MinAlphaGap  float64 `yaml:"min_alpha_gap"`
+			MinGroupSIS2 float64 `yaml:"min_group_sis2"`
+			Plasticity   float64 `yaml:"plasticity"`
 		} `yaml:"default_traits"`
 	} `yaml:"psychsexual"`
 }
@@ -1208,6 +1226,21 @@ func checkFiniteRange(name string, v, lo, hi float64) error {
 // ValidatePsychSexualConfig validates module-level and per-character psychsexual trait bounds.
 func ValidatePsychSexualConfig(c *PsychSexualModuleConfig, chars []CharacterConfig) error {
 	ps := &c.PsychSexual
+	if ps.IntegrationMode == "" {
+		if ps.Enabled || ps.ShadowMode {
+			ps.IntegrationMode = "shadow"
+		} else {
+			ps.IntegrationMode = "off"
+		}
+	}
+	switch ps.IntegrationMode {
+	case "off", "shadow":
+	default:
+		return fmt.Errorf("invalid integration_mode %q (Phase 3.7A-1B only supports off | shadow)", ps.IntegrationMode)
+	}
+	if ps.IntegrationMode == "off" {
+		ps.Enabled = false
+	}
 	if ps.UpdateIntervalSimSeconds <= 0 {
 		ps.UpdateIntervalSimSeconds = 300
 	}
@@ -1249,6 +1282,11 @@ func ValidatePsychSexualConfig(c *PsychSexualModuleConfig, chars []CharacterConf
 		{"default_traits.lambda_p", dt.LambdaP, 0.0001, 10},
 		{"default_traits.lambda_c", dt.LambdaC, 0.0001, 10},
 		{"default_traits.tau", dt.Tau, 0.001, 10},
+		{"default_traits.min_sis1", dt.MinSIS1, 0, 1},
+		{"default_traits.min_sis2", dt.MinSIS2, 0, 1},
+		{"default_traits.min_alpha_gap", dt.MinAlphaGap, 0, 1.5},
+		{"default_traits.min_group_sis2", dt.MinGroupSIS2, 0, 1},
+		{"default_traits.plasticity", dt.Plasticity, 0, 1},
 	} {
 		if err := checkFiniteRange(chk.n, chk.v, chk.l, chk.h); err != nil {
 			return err
@@ -1274,6 +1312,11 @@ func ValidatePsychSexualConfig(c *PsychSexualModuleConfig, chars []CharacterConf
 			{"lambda_p", p.LambdaP, 0.0001, 10},
 			{"lambda_c", p.LambdaC, 0.0001, 10},
 			{"tau", p.Tau, 0.001, 10},
+			{"min_sis1", p.MinSIS1, 0, 1},
+			{"min_sis2", p.MinSIS2, 0, 1},
+			{"min_alpha_gap", p.MinAlphaGap, 0, 1.5},
+			{"min_group_sis2", p.MinGroupSIS2, 0, 1},
+			{"plasticity", p.Plasticity, 0, 1},
 		}
 		for _, pc := range ptrChecks {
 			if pc.ptr != nil {
@@ -1281,6 +1324,18 @@ func ValidatePsychSexualConfig(c *PsychSexualModuleConfig, chars []CharacterConf
 					return err
 				}
 			}
+		}
+		if p.MinSIS1 != nil && p.SIS1 != nil && *p.MinSIS1 > *p.SIS1 {
+			return fmt.Errorf("%s.psychsexual.min_sis1 (%v) > sis1 (%v)", ch.ID, *p.MinSIS1, *p.SIS1)
+		}
+		if p.MinSIS2 != nil && p.SIS2 != nil && *p.MinSIS2 > *p.SIS2 {
+			return fmt.Errorf("%s.psychsexual.min_sis2 (%v) > sis2 (%v)", ch.ID, *p.MinSIS2, *p.SIS2)
+		}
+		if p.MinGroupSIS2 != nil && p.SIS2 != nil && *p.MinGroupSIS2 > *p.SIS2 {
+			return fmt.Errorf("%s.psychsexual.min_group_sis2 (%v) > sis2 (%v)", ch.ID, *p.MinGroupSIS2, *p.SIS2)
+		}
+		if p.MinAlphaGap != nil && p.AlphaGap != nil && *p.MinAlphaGap > *p.AlphaGap {
+			return fmt.Errorf("%s.psychsexual.min_alpha_gap (%v) > alpha_gap (%v)", ch.ID, *p.MinAlphaGap, *p.AlphaGap)
 		}
 		for pref, val := range p.Preferences {
 			if err := checkFiniteRange(fmt.Sprintf("%s.psychsexual.preferences.%s", ch.ID, pref), val, 0, 1); err != nil {

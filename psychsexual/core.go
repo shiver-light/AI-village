@@ -11,6 +11,7 @@ type Engine struct {
 	Traits          Traits
 	State           State
 	EnableEvolution bool
+	EvolutionFlags  EvolutionConfig
 	rng             *rand.Rand
 	rngSeed         int64
 	rngCalls        int64
@@ -93,10 +94,30 @@ func (e *Engine) activeAlphaGap() float64 {
 	return e.Traits.AlphaGap
 }
 
-// RestoreEngine 从持久化快照确定性恢复引擎实例。
+// RestoreEngine 从持久化快照确定性恢复引擎实例，兼容旧版 SchemaVersion < 2 快照。
 func RestoreEngine(ps PersistedEngineState) *Engine {
 	eng := NewEngine(ps.Traits, ps.RNGSeed)
-	eng.State = ps.State
+	eng.EnableEvolution = ps.EnableEvolution
+	eng.EvolutionFlags = ps.EvolutionFlags
+	if ps.SchemaVersion < SnapshotSchemaVersion {
+		// 迁移 Phase 3.7A-1 旧快照：保留动态即时状态，安全补齐 3.7A-1B 新增适应状态默认值
+		st := eng.State
+		st.APhys = ps.State.APhys
+		st.C1 = ps.State.C1
+		if ps.State.ECtrl >= 0.2 {
+			st.ECtrl = ps.State.ECtrl
+		}
+		st.Refractory = ps.State.Refractory
+		st.Cooldown = ps.State.Cooldown
+		st.RefractorySec = ps.State.RefractorySec
+		st.CooldownSec = ps.State.CooldownSec
+		eng.State = st
+	} else {
+		eng.State = ps.State
+		if eng.State.ShameMode == "" {
+			eng.State.ShameMode = ShameNormal
+		}
+	}
 	eng.rngCalls = ps.RNGCalls
 	for i := int64(0); i < ps.RNGCalls; i++ {
 		_ = eng.rng.Float64()
@@ -107,10 +128,13 @@ func RestoreEngine(ps PersistedEngineState) *Engine {
 // ExportState 导出可确定性恢复的引擎状态快照。
 func (e *Engine) ExportState() PersistedEngineState {
 	return PersistedEngineState{
-		Traits:   e.Traits,
-		State:    e.State,
-		RNGSeed:  e.rngSeed,
-		RNGCalls: e.rngCalls,
+		SchemaVersion:   SnapshotSchemaVersion,
+		Traits:          e.Traits,
+		State:           e.State,
+		EnableEvolution: e.EnableEvolution,
+		EvolutionFlags:  e.EvolutionFlags,
+		RNGSeed:         e.rngSeed,
+		RNGCalls:        e.rngCalls,
 	}
 }
 
@@ -185,7 +209,8 @@ func (e *Engine) EvaluateDrive(sig ContextSignal) DriveEvaluation {
 		effectiveSIS1 *= 0.60
 	}
 	shameMode := ShameNormal
-	if e.Traits.Preferences[PrefHumiliation] >= 0.50 && (offload >= 0.30 || (e.EnableEvolution && e.State.Stage >= 1)) {
+	shameActive := e.EvolutionFlags.ShameModeEnabled || (e.EnableEvolution && e.EvolutionFlags == (EvolutionConfig{}))
+	if shameActive && e.Traits.Preferences[PrefHumiliation] >= 0.50 && (offload >= 0.30 || (e.EnableEvolution && e.State.Stage >= 1)) {
 		if sig.Trust >= 0.70 && aFree >= 0.25 {
 			shameMode = ShameInverted
 			aFree += 0.40 * sis1 * e.Traits.Gamma
@@ -256,6 +281,13 @@ func (e *Engine) EvaluateDrive(sig ContextSignal) DriveEvaluation {
 		CanProbe:             canProbe,
 		CanInitiate:          canInitiate,
 		ShameMode:            shameMode,
+		BaselineSIS1:         e.Traits.SIS1,
+		DynamicSIS1:          sis1,
+		EffectiveSIS1:        effectiveSIS1,
+		BaselineSIS2:         e.Traits.SIS2,
+		DynamicSIS2:          sis2,
+		BaselineAlphaGap:     e.Traits.AlphaGap,
+		DynamicAlphaGap:      alphaGap,
 	}
 }
 

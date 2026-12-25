@@ -1,6 +1,13 @@
 psychsexual:
   enabled: true
+  integration_mode: "shadow" # off | shadow
   shadow_mode: true
+  evolution_enabled: false
+  evolution:
+    individual_adaptation_enabled: false
+    directional_adaptation_enabled: false
+    coupled_evolution_enabled: false
+    shame_mode_enabled: false
   update_interval_sim_seconds: 300
   trait_derivation_enabled: true
   telemetry_enabled: true
@@ -18,3 +25,8 @@ psychsexual:
     lambda_p: 0.15
     lambda_c: 0.60
     tau: 0.15
+    min_sis1: 0.15
+    min_sis2: 0.15
+    min_alpha_gap: 0.20
+    min_group_sis2: 0.15
+    plasticity: 0.50

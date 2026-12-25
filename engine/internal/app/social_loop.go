@@ -1687,8 +1687,14 @@ func (e *Engine) stepPsychSexualShadowLocked(now int64, dayChanged bool) {
 		e.PsychSexual.RecordDailySnapshot(day, now)
 	}
 
+	// Reliable monotonic event cursor instead of fixed-window Recent(30)
 	negByAgent := make(map[string][]psychsexualadapter.NegativeStimulusEvent)
-	for _, ev := range e.Bus.Recent(30) {
+	lastSeq := e.PsychSexual.GetLastEventSeq()
+	maxSeq := lastSeq
+	for _, ev := range e.Bus.Since(lastSeq) {
+		if ev.Sequence > maxSeq {
+			maxSeq = ev.Sequence
+		}
 		var intensity float64
 		switch ev.EventType {
 		case event.ConflictStarted, event.PromiseBroken:
@@ -1705,6 +1711,9 @@ func (e *Engine) stepPsychSexualShadowLocked(now int64, dayChanged bool) {
 				InputSource: "WorldEvent:" + string(ev.EventType),
 			})
 		}
+	}
+	if maxSeq > lastSeq {
+		e.PsychSexual.SetLastEventSeq(maxSeq)
 	}
 
 	for _, id := range e.AgentOrder {
@@ -1761,10 +1770,26 @@ func (e *Engine) stepPsychSexualShadowLocked(now int64, dayChanged bool) {
 
 			reciprocity := 0.35
 			recSrc := "Default"
+			var missing []string
 			if e.RelCog != nil {
 				if rc, ok := e.RelCog.GetDirection(id, tgtID); ok && rc != nil {
 					reciprocity = rc.MetaPerception.BelievedTargetAffection
 					recSrc = "RelCog"
+				} else {
+					missing = append(missing, "no_rel_cognition")
+				}
+			} else {
+				missing = append(missing, "rel_cog_unavailable")
+			}
+
+			trustVal := 0.50
+			trustSrc := "Default"
+			if e.RelMgr != nil {
+				if r, ok := e.RelMgr.Get(id, tgtID); ok {
+					trustVal = r.Trust
+					trustSrc = "RelMgr"
+				} else {
+					missing = append(missing, "no_rel_trust")
 				}
 			}
 
@@ -1773,8 +1798,12 @@ func (e *Engine) stepPsychSexualShadowLocked(now int64, dayChanged bool) {
 				TargetAge:            tgtAg.Age,
 				SexCue:               sexCue,
 				PerceivedReciprocity: reciprocity,
+				Trust:                trustVal,
+				HasCostumeCue:        false,
+				HasFetishCue:         false,
 				OffloadCue:           0.0,
-				InputSource:          fmt.Sprintf("%s+%s+%s", srcTag, cueSrc, recSrc),
+				InputSource:          fmt.Sprintf("%s+%s+%s+%s", srcTag, cueSrc, recSrc, trustSrc),
+				InputMissingReasons:  missing,
 			})
 		}
 

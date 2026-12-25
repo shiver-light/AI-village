@@ -11,23 +11,28 @@ import (
 
 // CausalLogEntry represents a structured causal telemetry record for Psychosexual Runtime.
 type CausalLogEntry struct {
-	EventType       string                 `json:"event_type"`
-	CausalID        string                 `json:"causal_id"`
-	SourceEventID   string                 `json:"source_event_id,omitempty"`
-	WorldTime       int64                  `json:"world_time"`
-	AgentID         string                 `json:"agent_id"`
-	TargetID        string                 `json:"target_id,omitempty"`
-	Mode            string                 `json:"mode"`
-	Context         map[string]any         `json:"context,omitempty"`
-	StateBefore     *psychsexual.State     `json:"state_before,omitempty"`
-	StateAfter      *psychsexual.State     `json:"state_after,omitempty"`
-	State           *psychsexual.State     `json:"state,omitempty"`
+	EventType       string                   `json:"event_type"`
+	CausalID        string                   `json:"causal_id"`
+	SourceEventID   string                   `json:"source_event_id,omitempty"`
+	MechanismID     string                   `json:"mechanism_id,omitempty"`
+	WorldTime       int64                    `json:"world_time"`
+	AgentID         string                   `json:"agent_id"`
+	TargetID        string                   `json:"target_id,omitempty"`
+	Mode            string                   `json:"mode"`
+	IntegrationMode string                   `json:"integration_mode,omitempty"`
+	Context         map[string]any           `json:"context,omitempty"`
+	StateBefore     *psychsexual.State       `json:"state_before,omitempty"`
+	StateAfter      *psychsexual.State       `json:"state_after,omitempty"`
+	State           *psychsexual.State       `json:"state,omitempty"`
 	Metrics         *psychsexual.StepMetrics `json:"metrics,omitempty"`
-	Breakdown       map[string]float64     `json:"breakdown,omitempty"`
-	Intent          string                 `json:"intent,omitempty"`
-	BlockReason     string                 `json:"block_reason,omitempty"`
-	ExecutionStatus string                 `json:"execution_status,omitempty"`
-	Details         map[string]any         `json:"details,omitempty"`
+	Breakdown       map[string]float64       `json:"breakdown,omitempty"`
+	ProposedDelta   any                      `json:"proposed_delta,omitempty"`
+	CommittedDelta  any                      `json:"committed_delta,omitempty"`
+	Reason          string                   `json:"reason,omitempty"`
+	Intent          string                   `json:"intent,omitempty"`
+	BlockReason     string                   `json:"block_reason,omitempty"`
+	ExecutionStatus string                   `json:"execution_status,omitempty"`
+	Details         map[string]any           `json:"details,omitempty"`
 }
 
 // RuntimeStats aggregates all required summary counters for Phase 3.7A-1.

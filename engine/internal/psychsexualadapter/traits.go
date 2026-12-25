@@ -3,6 +3,7 @@ package psychsexualadapter
 import (
 	"fmt"
 	"hash/fnv"
+	"math"
 
 	"between-mountains/engine/internal/agent"
 	"between-mountains/engine/internal/config"
@@ -20,6 +21,7 @@ func DeriveAgentSeed(worldSeed int64, agentID string) int64 {
 // 1. Explicit character config (*float64 fields, preserving explicit 0.0)
 // 2. Personality-based heuristic derivation (if traitDerivationEnabled)
 // 3. Module default_traits
+// Note: New preference types (Group, Fetish, Voyeurism, Humiliation) are NEVER auto-derived.
 func ResolveTraits(
 	ag *agent.Agent,
 	explicit *config.PsychSexualTraitsConfig,
@@ -27,17 +29,22 @@ func ResolveTraits(
 ) (psychsexual.Traits, string) {
 	def := modCfg.PsychSexual.DefaultTraits
 	base := psychsexual.Traits{
-		SES:         def.SES,
-		SIS1:        def.SIS1,
-		SIS2:        def.SIS2,
-		Wet:         def.Wet,
-		Gamma:       def.Gamma,
-		AlphaGap:    def.AlphaGap,
-		LambdaP:     def.LambdaP,
-		LambdaC:     def.LambdaC,
-		Tau:         def.Tau,
-		Preferences: map[psychsexual.PrefType]float64{psychsexual.PrefVanilla: 0.7},
-		HardLimits:  map[psychsexual.PrefType]bool{},
+		SES:          def.SES,
+		SIS1:         def.SIS1,
+		SIS2:         def.SIS2,
+		Wet:          def.Wet,
+		Gamma:        def.Gamma,
+		AlphaGap:     def.AlphaGap,
+		LambdaP:      def.LambdaP,
+		LambdaC:      def.LambdaC,
+		Tau:          def.Tau,
+		MinSIS1:      def.MinSIS1,
+		MinSIS2:      def.MinSIS2,
+		MinAlphaGap:  def.MinAlphaGap,
+		MinGroupSIS2: def.MinGroupSIS2,
+		Plasticity:   def.Plasticity,
+		Preferences:  map[psychsexual.PrefType]float64{psychsexual.PrefVanilla: 0.7},
+		HardLimits:   map[psychsexual.PrefType]bool{},
 	}
 	if base.LambdaP <= 0 {
 		base.LambdaP = 0.15
@@ -48,10 +55,20 @@ func ResolveTraits(
 	if base.Tau <= 0 {
 		base.Tau = 0.15
 	}
+	if base.Plasticity <= 0 {
+		base.Plasticity = 0.50
+	}
 
 	source := "default"
 	if modCfg.PsychSexual.TraitDerivationEnabled && ag != nil {
-		base = DeriveTraitsFromAgent(ag)
+		derived := DeriveTraitsFromAgent(ag)
+		// Preserve default evolution bounds unless explicitly configured
+		derived.MinSIS1 = math.Min(base.MinSIS1, derived.SIS1)
+		derived.MinSIS2 = math.Min(base.MinSIS2, derived.SIS2)
+		derived.MinAlphaGap = math.Min(base.MinAlphaGap, derived.AlphaGap)
+		derived.MinGroupSIS2 = math.Min(base.MinGroupSIS2, derived.SIS2)
+		derived.Plasticity = base.Plasticity
+		base = derived
 		source = "derived"
 	}
 
@@ -79,6 +96,25 @@ func ResolveTraits(
 	applyPtr(&base.LambdaP, explicit.LambdaP)
 	applyPtr(&base.LambdaC, explicit.LambdaC)
 	applyPtr(&base.Tau, explicit.Tau)
+	applyPtr(&base.MinSIS1, explicit.MinSIS1)
+	applyPtr(&base.MinSIS2, explicit.MinSIS2)
+	applyPtr(&base.MinAlphaGap, explicit.MinAlphaGap)
+	applyPtr(&base.MinGroupSIS2, explicit.MinGroupSIS2)
+	applyPtr(&base.Plasticity, explicit.Plasticity)
+
+	// Ensure valid floor relationships even when only base trait or only floor was explicit
+	if explicit.MinSIS1 == nil && base.MinSIS1 > base.SIS1 {
+		base.MinSIS1 = base.SIS1
+	}
+	if explicit.MinSIS2 == nil && base.MinSIS2 > base.SIS2 {
+		base.MinSIS2 = base.SIS2
+	}
+	if explicit.MinGroupSIS2 == nil && base.MinGroupSIS2 > base.SIS2 {
+		base.MinGroupSIS2 = base.SIS2
+	}
+	if explicit.MinAlphaGap == nil && base.MinAlphaGap > base.AlphaGap {
+		base.MinAlphaGap = base.AlphaGap
+	}
 
 	if len(explicit.Preferences) > 0 {
 		hasExplicit = true

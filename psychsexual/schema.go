@@ -150,6 +150,13 @@ type DriveEvaluation struct {
 	CanProbe             bool        `json:"can_probe"`
 	CanInitiate          bool        `json:"can_initiate"`
 	ShameMode            ShameMode   `json:"shame_mode"`
+	BaselineSIS1         float64     `json:"baseline_sis1"`
+	DynamicSIS1          float64     `json:"dynamic_sis1"`
+	EffectiveSIS1        float64     `json:"effective_sis1"`
+	BaselineSIS2         float64     `json:"baseline_sis2"`
+	DynamicSIS2          float64     `json:"dynamic_sis2"`
+	BaselineAlphaGap     float64     `json:"baseline_alpha_gap"`
+	DynamicAlphaGap      float64     `json:"dynamic_alpha_gap"`
 }
 
 // IntentEvaluation 为只读候选意图评估结果（不产生执行反馈）。
@@ -162,10 +169,23 @@ type IntentEvaluation struct {
 	Drive              DriveEvaluation `json:"drive"`
 }
 
+const SnapshotSchemaVersion = 2
+
+// EvolutionConfig 控制各演化与情境子机制的独立开关。
+type EvolutionConfig struct {
+	IndividualAdaptationEnabled  bool `json:"individual_adaptation_enabled" yaml:"individual_adaptation_enabled"`
+	DirectionalAdaptationEnabled bool `json:"directional_adaptation_enabled" yaml:"directional_adaptation_enabled"`
+	CoupledEvolutionEnabled      bool `json:"coupled_evolution_enabled" yaml:"coupled_evolution_enabled"`
+	ShameModeEnabled             bool `json:"shame_mode_enabled" yaml:"shame_mode_enabled"`
+}
+
 // PersistedEngineState 用于确定性存档与恢复。
 type PersistedEngineState struct {
-	Traits   Traits `json:"traits"`
-	State    State  `json:"state"`
-	RNGSeed  int64  `json:"rng_seed"`
-	RNGCalls int64  `json:"rng_calls"`
+	SchemaVersion   int             `json:"schema_version"`
+	Traits          Traits          `json:"traits"`
+	State           State           `json:"state"`
+	EnableEvolution bool            `json:"enable_evolution"`
+	EvolutionFlags  EvolutionConfig `json:"evolution_flags"`
+	RNGSeed         int64           `json:"rng_seed"`
+	RNGCalls        int64           `json:"rng_calls"`
 }

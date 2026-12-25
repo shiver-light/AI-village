@@ -48,11 +48,18 @@ type SocialMemory struct {
 	EventID       string   `json:"event_id"`
 	OtherAgentIDs []string `json:"other_agent_ids"`
 
-	Type       string  `json:"type"`
-	Summary    string  `json:"summary"`
-	Importance float64 `json:"importance"`
-	Valence    float64 `json:"valence"`    // [-1.0, 1.0]
-	Confidence float64 `json:"confidence"` // [0.0, 1.0]
+	Type          string  `json:"type"`
+	EventCategory string  `json:"event_category,omitempty"`
+	Summary       string  `json:"summary"`
+	Importance    float64 `json:"importance"`
+	Valence       float64 `json:"valence"`    // [-1.0, 1.0]
+	Confidence    float64 `json:"confidence"` // [0.0, 1.0]
+
+	PerceivedIntent       float64 `json:"perceived_intent,omitempty"`       // [0.0, 1.0]
+	AttributionConfidence float64 `json:"attribution_confidence,omitempty"` // [0.0, 1.0]
+	EmotionalIntensity    float64 `json:"emotional_intensity,omitempty"`    // [0.0, 1.0]
+	Unresolved            bool    `json:"unresolved,omitempty"`
+	RecallCount           int     `json:"recall_count,omitempty"`
 
 	CreatedAt    int64   `json:"created_at"`
 	LastRecallAt int64   `json:"last_recall_at"`
@@ -150,9 +157,15 @@ func (s *SocialStore) DecayAll(simSeconds, decayPerDay float64) {
 	for owner, list := range s.byOwner {
 		kept := list[:0]
 		for _, m := range list {
-			// Important memories decay slower
+			// Important or unresolved negative memories decay slower and retain a floor
 			rate := decayPerDay * (1.2 - 0.8*math.Min(1.0, m.Importance))
+			if m.Unresolved && m.Valence < 0 && m.Importance >= 0.65 {
+				rate *= 0.15
+			}
 			m.Strength -= rate * days
+			if m.Unresolved && m.Valence < 0 && m.Importance >= 0.65 && m.Strength < 0.25 {
+				m.Strength = 0.25
+			}
 			if m.Strength > 0.05 {
 				kept = append(kept, m)
 			}
@@ -196,4 +209,44 @@ func (s *SocialStore) CountTypeWith(ownerID, otherID, memType string) int {
 		}
 	}
 	return cnt
+}
+
+// Recall reinforces a memory when actively or emotionally recalled.
+func (s *SocialStore) Recall(ownerID, memID string, now int64) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	list := s.byOwner[ownerID]
+	for i := range list {
+		if list[i].ID == memID {
+			list[i].LastRecallAt = now
+			list[i].RecallCount++
+			list[i].Strength = math.Min(1.0, list[i].Strength+0.08)
+			return true
+		}
+	}
+	return false
+}
+
+// ResolveWith marks unresolved negative memories with otherID as resolved.
+func (s *SocialStore) ResolveWith(ownerID, otherID, category string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	count := 0
+	list := s.byOwner[ownerID]
+	for i := range list {
+		if !list[i].Unresolved {
+			continue
+		}
+		if category != "" && list[i].EventCategory != category && list[i].Type != category {
+			continue
+		}
+		for _, o := range list[i].OtherAgentIDs {
+			if o == otherID {
+				list[i].Unresolved = false
+				count++
+				break
+			}
+		}
+	}
+	return count
 }

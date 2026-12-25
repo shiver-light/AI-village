@@ -165,13 +165,18 @@ func (p *RuleBasedSocialDecisionProvider) Decide(_ context.Context, in SocialDec
 		if hasRecentConf || c.Relation.Affection < -25 {
 			confAvoid = 0.45 * (0.5 + in.ObserverTraits.Agreeableness)
 		}
+		// Phase 3.6B-2: Resentment, Disappointment, Avoidance & EmotionalSafety affect candidate score
+		ltPenalty := c.Relation.Resentment*0.55 + c.Relation.Disappointment*0.35 + c.Relation.Avoidance*0.45 - (c.Relation.EmotionalSafety-0.5)*0.25
+		if c.Relation.Terminated {
+			ltPenalty += 1.40
+		}
 		distCost := math.Min(0.45, dist/35.0)
 		noise := 0.0
 		if in.RNG != nil {
 			noise = (in.RNG.Float64()*2 - 1) * 0.06
 		}
 
-		total := needScore + affScore + trustScore + attrScore + curiosityScore + sharedScore + unfinishedScore - distCost - recentPenalty - rejPenalty - confAvoid + noise
+		total := needScore + affScore + trustScore + attrScore + curiosityScore + sharedScore + unfinishedScore - distCost - recentPenalty - rejPenalty - confAvoid - ltPenalty + noise
 		if total > best.Score {
 			typ, reason := pickInteractionType(in, c, hasRecentConf, shared)
 			best = SocialDecisionOutput{
@@ -193,11 +198,11 @@ func pickInteractionType(in SocialDecisionInput, c CandidateAgent, hasRecentConf
 	if c.Relation.FirstMetAt == 0 {
 		return interaction.TypeGreeting, "注意到尚未熟识的居民，主动上前打招呼"
 	}
-	if hasRecentConf && (in.ObserverTraits.Agreeableness > 0.60 || c.Relation.Guilt > 15) {
-		return interaction.TypeApologize, "想起先前的分歧，想尝试缓和关系"
+	if (hasRecentConf || c.Relation.Resentment > 0.30) && (in.ObserverTraits.Agreeableness > 0.55 || c.Relation.Guilt > 1.5) {
+		return interaction.TypeApologize, "想起先前的分歧或伤痕，想尝试道歉修复关系"
 	}
-	if c.Relation.Affection < -25 && in.ObserverEmo.Anger > 0.45 && in.ObserverTraits.Agreeableness < 0.55 {
-		return interaction.TypeArgue, "心怀不满，忍不住上前理论"
+	if (c.Relation.Affection < -25 || c.Relation.Disappointment > 0.35) && (in.ObserverEmo.Anger > 0.35 || in.ObserverTraits.Agreeableness < 0.50) {
+		return interaction.TypeArgue, "心怀不满或失望，忍不住上前理论"
 	}
 	if c.Relation.Attraction >= 25 && c.Relation.Familiarity >= 20 && in.RNG != nil && in.RNG.Float64() < 0.28 {
 		return interaction.TypeWalkTogether, "对对方颇有好感，想一起走走聊聊天"

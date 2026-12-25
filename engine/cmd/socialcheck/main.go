@@ -68,6 +68,9 @@ func main() {
 			case event.ConflictStarted, event.PromiseBroken, event.ConversationEnded, event.InvitationRejected:
 				counts[string(ev.EventType)]++
 			}
+			if mr, ok := ev.Payload["missed_reason"].(string); ok {
+				counts["missed_"+mr]++
+			}
 			if stage, ok := ev.Payload["courtship_stage"].(string); ok {
 				counts[stage]++
 			}
@@ -79,8 +82,9 @@ func main() {
 			if day != 30 && day != 90 && day != 180 && day != *days {
 				continue
 			}
-			var neg, sat, n int
+			var neg, negTrust, sat, degraded, terminated, n int
 			var aff, rom, interest float64
+			var affVals, trustVals []float64
 			for _, a := range e.AgentOrder {
 				for _, b := range e.AgentOrder {
 					if a == b {
@@ -89,11 +93,22 @@ func main() {
 					r, _ := e.RelMgr.Get(a, b)
 					n++
 					aff += r.Affection
+					affVals = append(affVals, r.Affection)
+					trustVals = append(trustVals, r.Trust)
 					if r.Affection < 0 {
 						neg++
 					}
+					if r.Trust < 0 {
+						negTrust++
+					}
 					if r.Affection >= 90 {
 						sat++
+					}
+					if r.Degraded {
+						degraded++
+					}
+					if r.Terminated {
+						terminated++
 					}
 					if s, ok := e.AttrGraph.GetAttraction(a, b); ok && s.Dimensions["Romantic"] != nil {
 						rom = max(rom, s.Dimensions["Romantic"].Current)
@@ -103,18 +118,40 @@ func main() {
 					}
 				}
 			}
+			sort.Float64s(affVals)
+			sort.Float64s(trustVals)
+			p50 := func(s []float64) float64 {
+				if len(s) == 0 {
+					return 0
+				}
+				return s[len(s)/2]
+			}
+			p90 := func(s []float64) float64 {
+				if len(s) == 0 {
+					return 0
+				}
+				return s[(len(s)*9)/10]
+			}
 			rec := map[string]any{
 				"seed":         e.Seed,
 				"day":          day,
 				"step":         *step,
 				"pairs":        n,
 				"mean":         aff / float64(n),
+				"aff_p50":      p50(affVals),
+				"aff_p90":      p90(affVals),
+				"trust_p50":    p50(trustVals),
+				"trust_p90":    p90(trustVals),
 				"negative":     neg,
+				"neg_trust":    negTrust,
 				"saturated":    sat,
+				"degraded":     degraded,
+				"terminated":   terminated,
 				"max_romantic": rom,
 				"max_interest": interest,
 				"events":       counts,
 				"courtship":    e.Courtship.Stats(),
+				"conflict":     e.Conflict.Stats(),
 				"action_stats": e.Courtship.ActionStats(),
 			}
 			if err := json.NewEncoder(os.Stdout).Encode(rec); err != nil {

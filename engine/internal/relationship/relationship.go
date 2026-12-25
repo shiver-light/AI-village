@@ -29,6 +29,20 @@ type Relationship struct {
 	Familiarity float64 `json:"familiarity"`
 	Interest    float64 `json:"interest"`
 
+	// Phase 3.6B-2 Long-Term Multi-Dimensional Evaluation & Trust Facets [0, 1]
+	Disappointment           float64 `json:"disappointment"`
+	Resentment               float64 `json:"resentment"`
+	EmotionalSafety          float64 `json:"emotional_safety"`
+	RelationshipSatisfaction float64 `json:"relationship_satisfaction"`
+	Avoidance                float64 `json:"avoidance"`
+	PerceivedReciprocity     float64 `json:"perceived_reciprocity"`
+	BenevolenceTrust         float64 `json:"benevolence_trust"`
+	CompetenceTrust          float64 `json:"competence_trust"`
+	ReliabilityTrust         float64 `json:"reliability_trust"`
+	Degraded                 bool    `json:"degraded,omitempty"`
+	Terminated               bool    `json:"terminated,omitempty"`
+	TerminationReason        string  `json:"termination_reason,omitempty"`
+
 	FirstMetAt       int64 `json:"first_met_at"`
 	LastContactAt    int64 `json:"last_contact_at"`
 	LastPositiveAt   int64 `json:"last_positive_at"`
@@ -123,10 +137,16 @@ func (m *Manager) EnsureAgents(agentIDs []string) {
 			k := keyOf(s, t)
 			if _, ok := m.rels[k]; !ok {
 				m.rels[k] = &Relationship{
-					ID:       k,
-					SourceID: s,
-					TargetID: t,
-					Labels:   []string{"Unknown"},
+					ID:                       k,
+					SourceID:                 s,
+					TargetID:                 t,
+					Labels:                   []string{"Unknown"},
+					EmotionalSafety:          0.50,
+					RelationshipSatisfaction: 0.50,
+					PerceivedReciprocity:     0.50,
+					BenevolenceTrust:         0.50,
+					CompetenceTrust:          0.50,
+					ReliabilityTrust:         0.50,
 				}
 			}
 		}
@@ -324,11 +344,22 @@ func (m *Manager) ApplyDelta(
 
 	// High-intimacy growth saturation for positive signed/familiarity dimensions
 	if adjDelta > 0 && (dimension == "affection" || dimension == "trust" || dimension == "respect" || dimension == "familiarity") {
-		sat := 1.0 - (math.Max(0, oldVal)/100.0)*0.55
-		if sat < 0.20 {
-			sat = 0.20
+		sat := 1.0 - (math.Max(0, oldVal)/100.0)*0.85
+		if sat < 0.05 {
+			sat = 0.05
 		}
 		adjDelta *= sat
+		// Routine small-talk cannot endlessly farm affection/trust above 65 or restore damaged trust
+		if isMinor || reason == "日常闲聊" || reason == "轻松交谈" {
+			if oldVal >= 75 && adjDelta > 0.02 {
+				adjDelta = 0.02
+			} else if oldVal >= 65 && adjDelta > 0.15 {
+				adjDelta = 0.15
+			}
+			if dimension == "trust" && (r.ReliabilityTrust < 0.35 || r.Resentment > 0.45) && oldVal < 0 {
+				return RelationshipDelta{}, false
+			}
+		}
 	}
 
 	// Daily minor cap prevents farming friendliness via 100 greetings in one day
@@ -663,6 +694,24 @@ func getDim(r *Relationship, dim string) float64 {
 		return r.Familiarity
 	case "interest":
 		return r.Interest
+	case "disappointment":
+		return r.Disappointment
+	case "resentment":
+		return r.Resentment
+	case "emotional_safety":
+		return r.EmotionalSafety
+	case "satisfaction":
+		return r.RelationshipSatisfaction
+	case "avoidance":
+		return r.Avoidance
+	case "perceived_reciprocity":
+		return r.PerceivedReciprocity
+	case "benevolence_trust":
+		return r.BenevolenceTrust
+	case "competence_trust":
+		return r.CompetenceTrust
+	case "reliability_trust":
+		return r.ReliabilityTrust
 	default:
 		return 0
 	}
@@ -690,6 +739,24 @@ func setDim(r *Relationship, dim string, v float64) {
 		r.Familiarity = v
 	case "interest":
 		r.Interest = v
+	case "disappointment":
+		r.Disappointment = v
+	case "resentment":
+		r.Resentment = v
+	case "emotional_safety":
+		r.EmotionalSafety = v
+	case "satisfaction":
+		r.RelationshipSatisfaction = v
+	case "avoidance":
+		r.Avoidance = v
+	case "perceived_reciprocity":
+		r.PerceivedReciprocity = v
+	case "benevolence_trust":
+		r.BenevolenceTrust = v
+	case "competence_trust":
+		r.CompetenceTrust = v
+	case "reliability_trust":
+		r.ReliabilityTrust = v
 	}
 }
 
@@ -708,6 +775,14 @@ func clampDim(dim string, v float64, cfg config.SocialConfig) float64 {
 		minU, maxU = 0, 100
 	}
 	switch dim {
+	case "disappointment", "resentment", "emotional_safety", "satisfaction", "avoidance", "perceived_reciprocity", "benevolence_trust", "competence_trust", "reliability_trust":
+		if v < 0 {
+			return 0
+		}
+		if v > 1 {
+			return 1
+		}
+		return v
 	case "affection", "trust", "respect":
 		if v < minS {
 			return minS
@@ -738,4 +813,67 @@ func clampRel(r *Relationship, cfg config.SocialConfig) {
 	r.Guilt = clampDim("guilt", r.Guilt, cfg)
 	r.Familiarity = clampDim("familiarity", r.Familiarity, cfg)
 	r.Interest = clampDim("interest", r.Interest, cfg)
+}
+
+// DegradeOrTerminate marks a directed relationship as degraded or terminated while preserving all history.
+func (m *Manager) DegradeOrTerminate(sourceID, targetID, reason string, terminate bool, now int64) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	r, ok := m.rels[keyOf(sourceID, targetID)]
+	if !ok {
+		return false
+	}
+	r.Degraded = true
+	if terminate {
+		r.Terminated = true
+		r.TerminationReason = reason
+		r.Labels = []string{"Estranged"}
+	} else {
+		r.Labels = []string{"Distant"}
+	}
+	r.Version++
+	m.history = append(m.history, RelationshipDelta{
+		SourceID:  sourceID,
+		TargetID:  targetID,
+		Dimension: "lifecycle",
+		Reason:    reason,
+		WorldTime: now,
+	})
+	return true
+}
+
+// StepDailyLifecycle evaluates natural cooling from long absence (>45 days) and chronic resentment termination.
+func (m *Manager) StepDailyLifecycle(now int64) (degradedCount, terminatedCount int) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, r := range m.rels {
+		if r.FirstMetAt == 0 || r.Terminated {
+			continue
+		}
+		// Chronic resentment + severe trust breach -> relationship termination (history preserved)
+		if r.Resentment >= 0.72 && r.Trust <= -30.0 {
+			r.Terminated = true
+			r.Degraded = true
+			r.TerminationReason = "chronic_resentment_and_trust_breach"
+			r.Labels = []string{"Estranged"}
+			r.Version++
+			terminatedCount++
+			continue
+		}
+		// Natural cooling only after >45 days without contact
+		if r.LastContactAt > 0 && now-r.LastContactAt > 45*86400 {
+			if r.Affection > 15 {
+				r.Affection -= 0.15
+			}
+			if !r.Degraded && r.RelationshipSatisfaction < 0.35 {
+				r.Degraded = true
+				degradedCount++
+			}
+		}
+		// Slow natural cooling of resentment only when not chronically reinforced
+		if r.Resentment > 0 && r.LastNegativeAt > 0 && now-r.LastNegativeAt > 3*86400 {
+			r.Resentment = math.Max(0, r.Resentment-0.008)
+		}
+	}
+	return degradedCount, terminatedCount
 }

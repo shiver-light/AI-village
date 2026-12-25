@@ -82,6 +82,9 @@ func (e *Engine) stepSocialLocked(simDt float64, now int64, dayChanged bool) {
 	if e.Conflict != nil && dayChanged {
 		e.Conflict.StepDecay(24.0, now)
 	}
+	if dayChanged {
+		e.RelMgr.StepDailyLifecycle(now)
+	}
 
 	if dayChanged {
 		day := e.Clock.Day() - 1
@@ -696,7 +699,8 @@ func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64)
 	case interaction.TypeArgue:
 		baseAff, baseTrust, baseResp, baseFam, baseGuilt = -7.5, -5.0, -3.5, 2.0, 2.0
 	case interaction.TypeApologize:
-		baseAff, baseTrust, baseResp, baseFam, baseGuilt = 4.0, 3.5, 2.5, 2.0, -4.0
+		// Apology no longer grants unconditional affection/trust; evaluated by Conflict/RespondToApology
+		baseAff, baseTrust, baseResp, baseFam, baseGuilt = 0.5, 0.0, 0.5, 1.5, -3.0
 	}
 
 	if isConflict && in.Type != interaction.TypeArgue {
@@ -1036,6 +1040,45 @@ func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64)
 								Now:               now,
 							})
 						}
+						// Phase 3.6B-2: Update multi-dimensional evaluation & repair without unconditional trust recovery
+						if isConflict {
+							e.applyAndEmitDelta(mainEventID, srcID, dstID, "disappointment", 0.12, false, "冲突失望", now)
+							e.applyAndEmitDelta(mainEventID, srcID, dstID, "resentment", 0.10, false, "冲突怨恨", now)
+							e.applyAndEmitDelta(mainEventID, srcID, dstID, "emotional_safety", -0.08, false, "情感安全下降", now)
+							e.applyAndEmitDelta(mainEventID, srcID, dstID, "avoidance", 0.08, false, "回避倾向增加", now)
+							e.applyAndEmitDelta(mainEventID, srcID, dstID, "reliability_trust", -0.04, false, "可靠性受损", now)
+						} else if in.Type == interaction.TypeHelp || in.Type == interaction.TypeComfort {
+							e.applyAndEmitDelta(mainEventID, srcID, dstID, "benevolence_trust", 0.06, false, "真实帮助与支持", now)
+							e.applyAndEmitDelta(mainEventID, srcID, dstID, "emotional_safety", 0.05, false, "安全感提升", now)
+							e.applyAndEmitDelta(mainEventID, srcID, dstID, "disappointment", -0.04, false, "失望缓解", now)
+						}
+						if in.Type == interaction.TypeApologize && e.Conflict != nil && srcID == in.InitiatorID {
+							sum := e.Conflict.ForAgent(dstID)
+							for _, ep := range sum.Episodes {
+								if !ep.Resolved && (ep.AgentA == srcID || ep.AgentB == srcID) {
+									rDS, _ := e.RelMgr.Get(dstID, srcID)
+									ap := e.Conflict.OfferApology(conflict.ApologyInput{
+										EpisodeID: ep.ID, SenderID: srcID, ReceiverID: dstID,
+										InternalMotivation: conflict.MotivationGenuineRemorse,
+										AcknowledgesHarm: 0.70, AcceptsResponsibility: 0.70,
+										OffersRepair: 0.65, ExpressesRegret: 0.75,
+										ReceiverTrust: max(0, rDS.Trust/100.0),
+										CommitmentDesc: "今后守约并尊重边界", CommitmentDueAt: now + 86400, Now: now,
+									})
+									if ap != nil {
+										e.Conflict.RespondToApology(ap.ID, 0.45, false, now)
+										if ap.Accepted {
+											e.applyAndEmitDelta(mainEventID, dstID, srcID, "resentment", -0.18, false, "接受道歉后怨恨缓和", now)
+											e.applyAndEmitDelta(mainEventID, dstID, srcID, "disappointment", -0.10, false, "接受道歉", now)
+											e.MemStore.ResolveWith(dstID, srcID, "")
+										} else {
+											e.applyAndEmitDelta(mainEventID, dstID, srcID, "disappointment", 0.06, false, "道歉未获认可", now)
+										}
+									}
+									break
+								}
+							}
+						}
 						if in.Type == interaction.TypeComfort || in.Type == interaction.TypeHelp {
 							respQ := 0.65
 							if isConflict {
@@ -1049,8 +1092,9 @@ func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64)
 		}
 	}
 
-	// Occasionally create a future commitment after positive interaction
-	if isPositive && !isMinor && len(in.Participants) == 2 && e.randSource().Float64() < 0.14 {
+	// Occasionally create a future commitment after positive interaction (only during waking hours 7..20)
+	schedHour := (e.Clock.Hour() + 4) % 24
+	if isPositive && !isMinor && len(in.Participants) == 2 && schedHour >= 7 && schedHour <= 20 && e.randSource().Float64() < 0.14 {
 		if tea, ok := e.Map.GetTarget("tea_house"); ok {
 			sched := now + 14400 // 4 hours later
 			c := e.IntMgr.CreateCommitment(in.InitiatorID, in.Participants, tea.ID, tea.Name, tea.Entrance, sched, 1800, 0.6, "相约稍后在茶馆一叙", now)
@@ -1208,6 +1252,9 @@ func (e *Engine) stepCommitmentsLocked(now int64) {
 					if s != d {
 						e.applyAndEmitDelta(ev.EventID, s, d, "trust", e.Cfg.Social.Social.Commitments.FulfilledTrustBonus, false, "如约相聚", now)
 						e.applyAndEmitDelta(ev.EventID, s, d, "affection", e.Cfg.Social.Social.Commitments.FulfilledAffectionBonus, false, "如约相聚", now)
+						e.applyAndEmitDelta(ev.EventID, s, d, "reliability_trust", 0.06, false, "履约", now)
+						e.applyAndEmitDelta(ev.EventID, s, d, "disappointment", -0.08, false, "如约相聚缓解失望", now)
+						e.MemStore.ResolveWith(s, d, "missed_promise")
 					}
 				}
 			}
@@ -1217,11 +1264,25 @@ func (e *Engine) stepCommitmentsLocked(now int64) {
 		if now > c.ScheduledTime+grace {
 			e.IntMgr.UpdateCommitmentStatus(c.CommitmentID, interaction.CommitMissed)
 			e.TodayMissedCommitments++
+			waitingCount := 0
+			for _, pid := range c.Participants {
+				if pag := e.Agents[pid]; pag != nil && distPoints(pag.GridPos(), c.TargetPoint) <= 3 {
+					waitingCount++
+				}
+			}
+			missedReason := "both_absent"
+			if waitingCount > 0 {
+				missedReason = "unilateral_no_show"
+			}
 			ev := e.Bus.Emit(now, event.PromiseBroken, c.Participants,
 				event.Location{X: float64(c.TargetPoint.X), Y: float64(c.TargetPoint.Y), Target: c.LocationID},
 				fmt.Sprintf("约定未按时成行：%s（%s）。", c.Reason, c.LocationName),
-				map[string]any{"commitment_id": c.CommitmentID}, nil)
-			// Penalize missing participants from the waiting participant's perspective
+				map[string]any{"commitment_id": c.CommitmentID, "missed_reason": missedReason, "waiting_count": waitingCount}, nil)
+			// Only penalize when someone actually waited; mutual no-show is a schedule collision, not intentional harm
+			if waitingCount == 0 {
+				e.broadcastMsg("COMMITMENT_UPDATED", now, c)
+				continue
+			}
 			for _, waitingID := range c.Participants {
 				wag := e.Agents[waitingID]
 				if wag == nil || distPoints(wag.GridPos(), c.TargetPoint) > 3 {
@@ -1233,8 +1294,15 @@ func (e *Engine) stepCommitmentsLocked(now int64) {
 					}
 					oag := e.Agents[otherID]
 					if oag != nil && distPoints(oag.GridPos(), c.TargetPoint) > 3 {
+						perceivedIntent := 0.65
+						if oag.CurrentAction != nil && (oag.CurrentAction.Type == behavior.ActionSleep || oag.CurrentAction.Type == behavior.ActionEat || oag.CurrentAction.Type == behavior.ActionSeekShelter) {
+							perceivedIntent = 0.25 // urgent physiological interruption lowers hostile intent attribution
+						}
 						e.applyAndEmitDelta(ev.EventID, waitingID, otherID, "trust", e.Cfg.Social.Social.Commitments.MissedTrustPenalty, false, "对方未按约定到达", now)
 						e.applyAndEmitDelta(ev.EventID, waitingID, otherID, "affection", e.Cfg.Social.Social.Commitments.MissedAffectionPenalty, false, "对方未按约定到达", now)
+						e.applyAndEmitDelta(ev.EventID, waitingID, otherID, "reliability_trust", -0.12, false, "失约导致可靠性下降", now)
+						e.applyAndEmitDelta(ev.EventID, waitingID, otherID, "disappointment", 0.16, false, "等待落空感到失望", now)
+						e.applyAndEmitDelta(ev.EventID, waitingID, otherID, "resentment", 0.10*perceivedIntent, false, "失约产生怨恨", now)
 						if e.Conflict != nil {
 							rWO, _ := e.RelMgr.Get(waitingID, otherID)
 							rOW, _ := e.RelMgr.Get(otherID, waitingID)

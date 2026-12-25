@@ -1,0 +1,19 @@
+mechanism_id,module,implementation_status,actual_activation_count,actual_behavior_effect
+M01_NEEDS_UTILITY,needs+behavior,Validated,2610,Drives Eat/Sleep/Rest/Work/Social selection
+M02_EMOTION_DYNAMICS,emotion,Validated,13440,"Modulates social need, conflict, and utility"
+M03_SELF_CONCEPT_APPRAISAL,psychology,Validated,10,Adds TendencyBiasForBehavior to candidates
+M04_BASIC_DRIVES,drives,Computed,0,Feeds intimacy/courtship context; not direct daily utility
+M05_MULTI_ATTRACTION,attraction,Validated,90,Updates RelMgr.Attraction & CourtshipMotivation
+M06_METACOGNITION,metacognition,Computed,0,Stepped every 60s; diagnostic & panel inspection
+M07_EXPERIENCE_LEARNING,experience,Validated,0,Adds HabitBonusForBehavior to candidates
+M08_REL_COGNITION,relcognition,Validated,0,Gates romantic actions & provides BelievedTargetRomantic
+M09_COURTSHIP_INTENT,courtship,Validated,89,Selects and executes proactive/indirect/direct courtship
+M10_INTIMACY_CONSENT,intimacy+consent,Connected,0,Evaluated on Comfort/Help; intimate acts gated
+M11_REL_FORMS_STRUCTURES,relforms+relstructures,Computed,0,Tracks structures and daily resource budgets
+M12_POST_INTIMACY,postintimacy,Computed,0,Evaluates scheduled post-intimacy tasks
+M13_SOCIAL_INFO_REPUTATION,socialinfo,Validated,160,Low honesty/reliability reputation suppresses contact
+M14_LONGTERM_REL_DYNAMICS,relationship+longterm,Validated,2738,Caps chat farming; resentment/avoidance alter partner choice
+M15_CONFLICT_REPAIR,conflict,Validated,10,Boundaries block approach; apology & repair alter resentment/trust
+M16_LIFE_GOALS_ARTIFACTS,goals,Validated,28,Drives goal tasks & produces verifiable artifacts
+M17_PLANNING_SCHEDULING,planning,Validated,183,Negotiates mutual times & competes for departure
+M18_GROUPS_NETWORK,groups,Validated,1,Forms recognized groups & tracks differentiated participation

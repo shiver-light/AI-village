@@ -1,0 +1,7 @@
+Parameter,Low_MeanAff,High_MeanAff,Low_Anxiety,High_Anxiety,Low_WorkHours,High_WorkHours
+Extraversion,0.03,1.63,0.2544,0.2635,40.38,40.02
+Agreeableness,0.10,1.12,0.2552,0.2601,40.80,39.65
+Openness,0.51,0.96,0.2548,0.2650,43.35,37.23
+Neuroticism,0.93,0.50,0.1574,0.3793,39.73,41.02
+Conscientiousness,1.11,1.03,0.2565,0.2582,29.98,48.10
+Independence,0.92,0.81,0.2576,0.2604,39.02,42.12

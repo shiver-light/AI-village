@@ -44,7 +44,8 @@
 - [x] **Phase 3.6B-2**：Long-term Relationship Dynamics（日常闲聊边际递减与高好感饱和抑制、失信后普通聊天不恢复信任、多维独立评价 `Disappointment`/`Resentment`/`EmotionalSafety`/`Avoidance`/`ReliabilityTrust`/`BenevolenceTrust`/`CompetenceTrust`、未解决负面记忆长程保留、道歉与信任修复分离、`PromiseBroken` 双方缺席 vs 单方等待责任归因、长期疏远降级与保留历史终止机制、3 种子 30/90/180/365 天实验与 18 项验收测试）。
 - [x] **Phase 3.6B-3**：Commitment, Scheduling & Autonomous Planning（`planning.Manager` 轻量日常/短期日程、保留自由时间与人生目标时段、双方独立日程协商与改期反建议、路程时间预算赴约效用竞争、提前取消/改期与主客观/技术失约分类、执行耗时学习、SQLite 持久化、Godot `"个人日程"` 页签及 18 项验收测试）。
 - [x] **Phase 3.6B-4**：Social Networks & Group Dynamics（`groups.Manager` 全局客观网络指标 `Degree`/`WeightedDegree`/`Betweenness`/`Clustering`/`Reciprocity`/`EmergentCircles` 与主观/群体分离、真实共同活动形成 `SocialGroup`、多人差异化参与角色与群体规范、信息性/规范性社会影响分离、声誉与社会信息传播接入决策、SQLite 持久化、Godot `"群体与网络"` 页签及 17 项验收测试）。
-- [ ] **Phase 3.6B-Z+**：Phase 3.6B 收口与长期社会演化总验证。
+- [x] **Phase 3.6B-Z**：Phase 3.6B 收口与长期社会演化总验证（全量机制注册表 `M01`–`M18`、多步长 `60s/300s/900s` 邀请死锁修复与跨步长不变性、运行中 SQLite 存档/恢复一致性、参数敏感性与机制消融实验、`S01`–`S15` 受控因果场景与 30 种子批量验证、`reports/experiments/phase_3_6b_z/` 统一验证报告）。
+- [ ] **Phase 3.7A**：完整职业与生活技能系统（下一步规划）。
 - [ ] **Phase 3.7**：Cognition, Intelligence and Bounded Rationality（认知能力、智力差异与有限理性）。
 - [ ] **Phase 3.8**：Skills, Learning, Work and Personal Development（技能、学习、工作与个人成长）。
 - [ ] **Phase 3.9**：Long-Term Memory, Life Experience and Personality Development（记忆整合、人生经历与人格发展）。

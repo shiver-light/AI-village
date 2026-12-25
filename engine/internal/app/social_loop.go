@@ -433,7 +433,8 @@ func (e *Engine) stepInteractionsLocked(now int64) {
 	for _, in := range list {
 		switch in.State {
 		case interaction.StatePendingResponse:
-			if now >= in.Deadline {
+			// Allow target at least one evaluation even if simDt (e.g. 900s) exceeds inviteTimeout (600s)
+			if now >= in.Deadline && now-in.CreatedAt > 1800 {
 				e.finishAndClearInteractionLocked(in, interaction.StateExpired, now, "邀请已超时")
 				continue
 			}

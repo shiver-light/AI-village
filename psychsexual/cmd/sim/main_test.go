@@ -19,6 +19,7 @@ func TestSymmetricDyadicInteraction(t *testing.T) {
 
 	const runs = 10
 	const steps = 100
+	catalog := psychsexual.DefaultActionCatalog()
 	for r := 0; r < runs; r++ {
 		runSeed := int64(2026) + int64(r)*1009
 		engA := psychsexual.NewEngine(pBal.Traits, runSeed+7)
@@ -28,7 +29,7 @@ func TestSymmetricDyadicInteraction(t *testing.T) {
 			rand.New(rand.NewSource(runSeed)),
 			rand.New(rand.NewSource(runSeed+29)),
 			rand.New(rand.NewSource(runSeed+41)),
-			telA, telB, nil,
+			telA, telB, catalog, nil,
 		)
 	}
 
@@ -63,7 +64,7 @@ func TestCSVExport(t *testing.T) {
 		t.Fatalf("read csv failed: %v", err)
 	}
 
-	wantHeader := "pair,run,step,privacy,trust,intimacy,a_action,a_afree,a_ufan,a_uact,a_block,b_action,b_afree,b_ufan,b_uact,b_block"
+	wantHeader := "pair,run,step,privacy,trust,intimacy,a_action,a_afree,a_ufan,a_uact,a_block,b_action,b_afree,b_ufan,b_uact,b_block,a_concrete_id,a_pref_type,b_concrete_id,b_pref_type"
 	if len(rows) == 0 || strings.Join(rows[0], ",") != wantHeader {
 		t.Fatalf("unexpected csv header: %v", rows[0])
 	}

@@ -12,7 +12,7 @@ func BuiltinPresets() []Preset {
 	return []Preset{
 		{
 			Name:        "Balanced",
-			Description: "常规平衡型：中等兴奋敏感度与现实风险抑制，无同步泄漏",
+			Description: "常规平衡型：中等兴奋敏感度与现实风险抑制，偏好常规亲密",
 			Traits: Traits{
 				SES:      0.65,
 				SIS1:     0.25,
@@ -23,11 +23,23 @@ func BuiltinPresets() []Preset {
 				LambdaP:  0.15,
 				LambdaC:  0.60,
 				Tau:      0.15,
+				Preferences: map[PrefType]float64{
+					PrefVanilla:       0.90,
+					PrefSMSub:         0.10,
+					PrefSMDom:         0.10,
+					PrefExhibitionism: 0.05,
+					PrefNTR:           0.00,
+					PrefRoleplayAGP:   0.15,
+				},
+				HardLimits: map[PrefType]bool{
+					PrefExhibitionism: true,
+					PrefNTR:           true,
+				},
 			},
 		},
 		{
 			Name:        "PureFantasyHighInhibition",
-			Description: "纯幻想高抑制型：AlphaGap>=1.0 阻断现实转化，高 SIS1/SIS2，倾向内部幻想",
+			Description: "纯幻想高抑制型：AlphaGap>=1.0 阻断现实转化，高 SIS1/SIS2，仅在 Fantasy 层触发",
 			Traits: Traits{
 				SES:      0.78,
 				SIS1:     0.75,
@@ -38,6 +50,14 @@ func BuiltinPresets() []Preset {
 				LambdaP:  0.12,
 				LambdaC:  0.55,
 				Tau:      0.15,
+				Preferences: map[PrefType]float64{
+					PrefVanilla:       0.50,
+					PrefSMSub:         0.20,
+					PrefSMDom:         0.10,
+					PrefExhibitionism: 0.15,
+					PrefNTR:           0.85,
+					PrefRoleplayAGP:   0.80,
+				},
 			},
 		},
 		{
@@ -53,6 +73,14 @@ func BuiltinPresets() []Preset {
 				LambdaP:  0.10,
 				LambdaC:  0.70,
 				Tau:      0.12,
+				Preferences: map[PrefType]float64{
+					PrefVanilla:       0.70,
+					PrefSMSub:         0.15,
+					PrefSMDom:         0.60,
+					PrefExhibitionism: 0.80,
+					PrefNTR:           0.15,
+					PrefRoleplayAGP:   0.25,
+				},
 			},
 		},
 		{
@@ -68,11 +96,22 @@ func BuiltinPresets() []Preset {
 				LambdaP:  0.14,
 				LambdaC:  0.50,
 				Tau:      0.14,
+				Preferences: map[PrefType]float64{
+					PrefVanilla:       0.60,
+					PrefSMSub:         0.90,
+					PrefSMDom:         0.15,
+					PrefExhibitionism: 0.05,
+					PrefNTR:           0.10,
+					PrefRoleplayAGP:   0.20,
+				},
+				HardLimits: map[PrefType]bool{
+					PrefExhibitionism: true,
+				},
 			},
 		},
 		{
 			Name:        "DisinhibitedSensitive",
-			Description: "去抑制敏感型：极高 SES、低抑制、低采样温度，易在性线索下快速发起行动",
+			Description: "去抑制敏感型：极高 SES、低抑制、低采样温度，无禁区限制",
 			Traits: Traits{
 				SES:      0.92,
 				SIS1:     0.08,
@@ -83,6 +122,14 @@ func BuiltinPresets() []Preset {
 				LambdaP:  0.12,
 				LambdaC:  0.65,
 				Tau:      0.10,
+				Preferences: map[PrefType]float64{
+					PrefVanilla:       0.80,
+					PrefSMSub:         0.20,
+					PrefSMDom:         0.65,
+					PrefExhibitionism: 0.75,
+					PrefNTR:           0.35,
+					PrefRoleplayAGP:   0.45,
+				},
 			},
 		},
 	}

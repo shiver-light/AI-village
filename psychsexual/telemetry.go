@@ -2,10 +2,11 @@ package psychsexual
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 )
 
-// Telemetry 统计仿真过程中的动作分布、转化漏斗与各类拦截原因。
+// Telemetry 统计仿真过程中的动作分布、转化漏斗、具体动作频次与各类拦截原因。
 type Telemetry struct {
 	PresetName       string              `json:"preset_name"`
 	Mode             string              `json:"mode"`
@@ -13,6 +14,7 @@ type Telemetry struct {
 	TotalSteps       int                 `json:"total_steps"`
 	ActionCounts     map[Action]int      `json:"action_counts"`
 	BlockCounts      map[BlockReason]int `json:"block_counts"`
+	ConcreteCounts   map[string]int      `json:"concrete_counts"`
 	HighFantasySteps int                 `json:"high_fantasy_steps"` // UFan > 0.4 的步数
 	ProbeSteps       int                 `json:"probe_steps"`
 	InitiateSteps    int                 `json:"initiate_steps"`
@@ -20,15 +22,17 @@ type Telemetry struct {
 	ProbeRejected    int                 `json:"probe_rejected"`
 	InitiateAccepted int                 `json:"initiate_accepted"`
 	InitiateRejected int                 `json:"initiate_rejected"`
+	HardLimitReject  int                 `json:"hard_limit_reject"`
 }
 
 // NewTelemetry 初始化遥测统计器。
 func NewTelemetry(presetName string) *Telemetry {
 	return &Telemetry{
-		PresetName:   presetName,
-		Mode:         "single",
-		ActionCounts: make(map[Action]int),
-		BlockCounts:  make(map[BlockReason]int),
+		PresetName:     presetName,
+		Mode:           "single",
+		ActionCounts:   make(map[Action]int),
+		BlockCounts:    make(map[BlockReason]int),
+		ConcreteCounts: make(map[string]int),
 	}
 }
 
@@ -48,6 +52,42 @@ func (t *Telemetry) Record(res ActionResult) {
 	if res.BlockReason != BlockNone {
 		t.BlockCounts[res.BlockReason]++
 	}
+}
+
+// RecordConcrete 记录解析出的具体动作 ID。
+func (t *Telemetry) RecordConcrete(c *ConcreteAction) {
+	if c != nil {
+		t.ConcreteCounts[c.ID]++
+	}
+}
+
+// TopConcrete 返回触发频次最高的前 n 个具体动作摘要。
+func (t *Telemetry) TopConcrete(n int) string {
+	if len(t.ConcreteCounts) == 0 {
+		return "none"
+	}
+	type kv struct {
+		id  string
+		cnt int
+	}
+	items := make([]kv, 0, len(t.ConcreteCounts))
+	for k, v := range t.ConcreteCounts {
+		items = append(items, kv{k, v})
+	}
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].cnt != items[j].cnt {
+			return items[i].cnt > items[j].cnt
+		}
+		return items[i].id < items[j].id
+	})
+	if n > len(items) {
+		n = len(items)
+	}
+	parts := make([]string, n)
+	for i := 0; i < n; i++ {
+		parts[i] = fmt.Sprintf("%s(%d)", items[i].id, items[i].cnt)
+	}
+	return strings.Join(parts, ", ")
 }
 
 // RecordActionFeedback 按动作类型分别记录接受/拒绝反馈。

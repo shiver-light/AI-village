@@ -42,7 +42,8 @@
 - [x] **Phase 3.6A**：Life Goals and Goal Hierarchy（6 层目标层级、`configs/goals.yaml` 与 `configs/tasks.yaml` 5 类可运行项目模板、`GoalEvidence` 去重与探索新颖性校验、轻量 `Artifact` 成果系统、受阻目标冷却与恢复、Utility AI 竞争集成、SQLite 持久化与旧存档兼容、Godot `"个人目标"` 页签及 30/365 天实验验证）。
 - [x] **Phase 3.6B-1**：Autonomous Courtship & Behavioral Integration（统一 `RomanticActionIntent` 执行路径并移除基础社交绕过、20 类恋爱候选行动与生命周期分级统计 `Evaluated/Selected/Started/Completed/Failed/Cancelled/Blocked`、等待机会成本与非线性能量/收益重校准、动态 `RelationshipReadiness`/`CommitmentReadiness` 与拒绝反馈学习、Godot 追求决策面板扩展及 `cmd/socialcheck` 3 种子 180 天对照验证）。
 - [x] **Phase 3.6B-2**：Long-term Relationship Dynamics（日常闲聊边际递减与高好感饱和抑制、失信后普通聊天不恢复信任、多维独立评价 `Disappointment`/`Resentment`/`EmotionalSafety`/`Avoidance`/`ReliabilityTrust`/`BenevolenceTrust`/`CompetenceTrust`、未解决负面记忆长程保留、道歉与信任修复分离、`PromiseBroken` 双方缺席 vs 单方等待责任归因、长期疏远降级与保留历史终止机制、3 种子 30/90/180/365 天实验与 18 项验收测试）。
-- [ ] **Phase 3.6B-3+**：Motivation Competition and Autonomous Planning（多目标竞争与跨日规划深化）。
+- [x] **Phase 3.6B-3**：Commitment, Scheduling & Autonomous Planning（`planning.Manager` 轻量日常/短期日程、保留自由时间与人生目标时段、双方独立日程协商与改期反建议、路程时间预算赴约效用竞争、提前取消/改期与主客观/技术失约分类、执行耗时学习、SQLite 持久化、Godot `"个人日程"` 页签及 18 项验收测试）。
+- [ ] **Phase 3.6B-4+**：Autonomous Planning & Multi-Goal Deepening（多日长期自主规划深化）。
 - [ ] **Phase 3.7**：Cognition, Intelligence and Bounded Rationality（认知能力、智力差异与有限理性）。
 - [ ] **Phase 3.8**：Skills, Learning, Work and Personal Development（技能、学习、工作与个人成长）。
 - [ ] **Phase 3.9**：Long-Term Memory, Life Experience and Personality Development（记忆整合、人生经历与人格发展）。

@@ -40,7 +40,7 @@ func _build_ui() -> void:
 	_tab_bar.add_theme_constant_override("separation", 6)
 	vbox.add_child(_tab_bar)
 
-	var tabs := ["当下", "自我画像", "镜中自我", "心理冲突", "心理轨迹", "行为背后", "基础驱力", "性心理", "身份偏好", "人际吸引", "四层认知", "经历成长", "关系认知", "追求决策", "亲密心理", "自主与同意", "关系形式", "多元网络", "亲密后效", "信息与秘密", "长期关系", "冲突修复", "心理观察", "个人目标"]
+	var tabs := ["当下", "自我画像", "镜中自我", "心理冲突", "心理轨迹", "行为背后", "基础驱力", "性心理", "身份偏好", "人际吸引", "四层认知", "经历成长", "关系认知", "追求决策", "亲密心理", "自主与同意", "关系形式", "多元网络", "亲密后效", "信息与秘密", "长期关系", "冲突修复", "心理观察", "个人目标", "个人日程"]
 	for i in range(tabs.size()):
 		var btn := Button.new()
 		btn.text = tabs[i]
@@ -83,8 +83,9 @@ var _longterm_data: Dictionary = {}
 var _conflict_data: Dictionary = {}
 var _mind_data: Dictionary = {}
 var _goals_data: Dictionary = {}
+var _schedule_data: Dictionary = {}
 
-func show_for_agent(agent_id: String, agent_name: String, data: Dictionary, attr_data: Array = [], meta_data: Dictionary = {}, dev_data: Dictionary = {}, relcog_data: Dictionary = {}, courtship_data: Dictionary = {}, intimacy_data: Dictionary = {}, autonomy_data: Dictionary = {}, network_data: Dictionary = {}, post_intimacy_data: Dictionary = {}, knowledge_data: Dictionary = {}, longterm_data: Dictionary = {}, conflict_data: Dictionary = {}, mind_data: Dictionary = {}, goals_data: Dictionary = {}) -> void:
+func show_for_agent(agent_id: String, agent_name: String, data: Dictionary, attr_data: Array = [], meta_data: Dictionary = {}, dev_data: Dictionary = {}, relcog_data: Dictionary = {}, courtship_data: Dictionary = {}, intimacy_data: Dictionary = {}, autonomy_data: Dictionary = {}, network_data: Dictionary = {}, post_intimacy_data: Dictionary = {}, knowledge_data: Dictionary = {}, longterm_data: Dictionary = {}, conflict_data: Dictionary = {}, mind_data: Dictionary = {}, goals_data: Dictionary = {}, schedule_data: Dictionary = {}) -> void:
 	_agent_id = agent_id
 	_agent_name = agent_name
 	_psych_data = data
@@ -102,7 +103,8 @@ func show_for_agent(agent_id: String, agent_name: String, data: Dictionary, attr
 	_conflict_data = conflict_data
 	_mind_data = mind_data
 	_goals_data = goals_data
-	_title_lbl.text = "%s · 内心世界 & 个人目标 (Phase 3.6A)" % agent_name
+	_schedule_data = schedule_data
+	_title_lbl.text = "%s · 内心世界 & 个人日程 (Phase 3.6B-3)" % agent_name
 	visible = true
 	_render_tab()
 
@@ -23897,4 +23899,25 @@ func _render_tab() -> void:
 				lines.append("\n=== 目标历史 ===" )
 				for h in hist:
 					lines.append("  • [t=%s] %s: %s" % [str(h.get("world_time", 0)), str(h.get("event", "")), str(h.get("detail", ""))])
+				_content.text = "\n".join(lines)
+		24: # 个人日程 (Phase 3.6B-3: Schedule, Commitments & Plan Adjustments)
+			var ents: Array = _schedule_data.get("entries", [])
+			var adjs: Array = _schedule_data.get("adjustments", [])
+			if ents.is_empty() and adjs.is_empty():
+				_content.text = "暂无个人日程与计划调整数据。"
+			else:
+				var lines := PackedStringArray(["=== 个人日程与承诺 ==="])
+				for en in ents:
+					lines.append("  • [%s/%s] %s @ %s (%s) | 优先级%.2f" % [
+						str(en.get("source_type", "")),
+						str(en.get("status", "")),
+						str(en.get("title", "")),
+						str(en.get("location_id", "")),
+						str(en.get("commitment_level", "")),
+						float(en.get("priority", 0.0))
+					])
+				if not adjs.is_empty():
+					lines.append("\n=== 计划调整历史 ===")
+					for ad in adjs:
+						lines.append("  • [t=%s] %s: %s" % [str(ad.get("world_time", 0)), str(ad.get("action", "")), str(ad.get("reason", ""))])
 				_content.text = "\n".join(lines)

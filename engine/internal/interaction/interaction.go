@@ -436,7 +436,6 @@ func (m *Manager) PendingCommitmentsFor(agentID string) []*Commitment {
 		}
 		return out[i].CommitmentID < out[j].CommitmentID
 	})
-	sort.Slice(out, func(i, j int) bool { return out[i].ScheduledTime < out[j].ScheduledTime })
 	return out
 }
 

@@ -193,14 +193,24 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 		return false
 	}
 
-	// Check if there is an upcoming commitment within 25 minutes
+	// Check if there is an upcoming commitment needing travel-budget departure
 	for _, c := range e.IntMgr.PendingCommitmentsFor(ag.ID) {
-		if c.ScheduledTime-now <= 1500 && c.ScheduledTime+600 >= now {
-			if distPoints(ag.GridPos(), c.TargetPoint) > 2 {
+		dx := float64(c.TargetPoint.X - ag.GridPos().X)
+		dy := float64(c.TargetPoint.Y - ag.GridPos().Y)
+		dTiles := math.Sqrt(dx*dx + dy*dy)
+		if dTiles <= 2 {
+			continue
+		}
+		if e.Planning != nil {
+			if dep, _, _ := e.Planning.ComputeDepartureUtility(ag.ID, c.ScheduledTime, c.Importance, dTiles, ag.Appearance.WalkSpeed, ag.Needs.Energy, ag.Needs.Hunger, now); dep {
 				ag.SocialGoal = fmt.Sprintf("前往%s赴约", c.LocationName)
 				e.startWalkActionLocked(ag, behavior.ActionApproach, c.LocationID, c.TargetPoint, ag.SocialGoal, now, occupied)
 				return true
 			}
+		} else if c.ScheduledTime-now <= 1500 && c.ScheduledTime+600 >= now {
+			ag.SocialGoal = fmt.Sprintf("前往%s赴约", c.LocationName)
+			e.startWalkActionLocked(ag, behavior.ActionApproach, c.LocationID, c.TargetPoint, ag.SocialGoal, now, occupied)
+			return true
 		}
 	}
 
@@ -1092,18 +1102,27 @@ func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64)
 		}
 	}
 
-	// Occasionally create a future commitment after positive interaction (only during waking hours 7..20)
+	// Occasionally create a future commitment after positive interaction (negotiated via both agents' schedules)
 	schedHour := (e.Clock.Hour() + 4) % 24
 	if isPositive && !isMinor && len(in.Participants) == 2 && schedHour >= 7 && schedHour <= 20 && e.randSource().Float64() < 0.14 {
 		if tea, ok := e.Map.GetTarget("tea_house"); ok {
 			sched := now + 14400 // 4 hours later
-			c := e.IntMgr.CreateCommitment(in.InitiatorID, in.Participants, tea.ID, tea.Name, tea.Entrance, sched, 1800, 0.6, "相约稍后在茶馆一叙", now)
-			e.TodayCommitments++
-			e.Bus.Emit(now, event.PromiseCreated, in.Participants,
-				event.Location{X: float64(tea.Entrance.X), Y: float64(tea.Entrance.Y), Target: tea.ID},
-				fmt.Sprintf("%s与%s约定稍后在%s相聚。", e.Agents[in.Participants[0]].Name, e.Agents[in.Participants[1]].Name, tea.Name),
-				map[string]any{"commitment_id": c.CommitmentID}, []string{mainEventID})
-			e.broadcastMsg("COMMITMENT_UPDATED", now, c)
+			agreedTime := sched
+			accepted := true
+			if e.Planning != nil {
+				neg := e.Planning.NegotiateCommitment(in.Participants[0], in.Participants[1], tea.ID, "茶馆相聚", sched, 1800, 300, 300, true, now)
+				accepted = neg.Outcome == "Accept" || neg.Outcome == "CounterProposal"
+				agreedTime = neg.AgreedTime
+			}
+			if accepted {
+				c := e.IntMgr.CreateCommitment(in.InitiatorID, in.Participants, tea.ID, tea.Name, tea.Entrance, agreedTime, 1800, 0.6, "相约稍后在茶馆一叙", now)
+				e.TodayCommitments++
+				e.Bus.Emit(now, event.PromiseCreated, in.Participants,
+					event.Location{X: float64(tea.Entrance.X), Y: float64(tea.Entrance.Y), Target: tea.ID},
+					fmt.Sprintf("%s与%s约定稍后在%s相聚。", e.Agents[in.Participants[0]].Name, e.Agents[in.Participants[1]].Name, tea.Name),
+					map[string]any{"commitment_id": c.CommitmentID}, []string{mainEventID})
+				e.broadcastMsg("COMMITMENT_UPDATED", now, c)
+			}
 		}
 	}
 
@@ -1280,6 +1299,9 @@ func (e *Engine) stepCommitmentsLocked(now int64) {
 				map[string]any{"commitment_id": c.CommitmentID, "missed_reason": missedReason, "waiting_count": waitingCount}, nil)
 			// Only penalize when someone actually waited; mutual no-show is a schedule collision, not intentional harm
 			if waitingCount == 0 {
+				if e.Planning != nil {
+					e.Planning.RecordFailure("both_absent")
+				}
 				e.broadcastMsg("COMMITMENT_UPDATED", now, c)
 				continue
 			}
@@ -1297,6 +1319,11 @@ func (e *Engine) stepCommitmentsLocked(now int64) {
 						perceivedIntent := 0.65
 						if oag.CurrentAction != nil && (oag.CurrentAction.Type == behavior.ActionSleep || oag.CurrentAction.Type == behavior.ActionEat || oag.CurrentAction.Type == behavior.ActionSeekShelter) {
 							perceivedIntent = 0.25 // urgent physiological interruption lowers hostile intent attribution
+							if e.Planning != nil {
+								e.Planning.RecordFailure("urgent_need")
+							}
+						} else if e.Planning != nil {
+							e.Planning.RecordFailure("task_conflict")
 						}
 						e.applyAndEmitDelta(ev.EventID, waitingID, otherID, "trust", e.Cfg.Social.Social.Commitments.MissedTrustPenalty, false, "对方未按约定到达", now)
 						e.applyAndEmitDelta(ev.EventID, waitingID, otherID, "affection", e.Cfg.Social.Social.Commitments.MissedAffectionPenalty, false, "对方未按约定到达", now)

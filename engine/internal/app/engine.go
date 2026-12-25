@@ -27,6 +27,7 @@ import (
 	"between-mountains/engine/internal/conflict"
 	"between-mountains/engine/internal/audit"
 	"between-mountains/engine/internal/goals"
+	"between-mountains/engine/internal/planning"
 	"between-mountains/engine/internal/memory"
 	"between-mountains/engine/internal/metacognition"
 	"between-mountains/engine/internal/pathfinding"
@@ -134,6 +135,9 @@ type Engine struct {
 	// Phase 3.6A Life Goals, Goal Hierarchy, Tasks, Evidence & Artifacts
 	Goals *goals.Manager
 
+	// Phase 3.6B-3 Commitment, Scheduling & Autonomous Planning
+	Planning *planning.Manager
+
 	TodayInteractions      int
 	TodayFirstMeetings     int
 	TodayPositiveEvents    int
@@ -204,6 +208,7 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 		Invariants:     audit.NewInvariantChecker(audit.InvariantObserve, cfg.World.World.Seed),
 		LastBreakdowns: make(map[string][]behavior.DecisionBreakdown),
 		Goals:          goals.NewManager(cfg.Goals),
+		Planning:       planning.NewManager(),
 	}
 
 	eng.Bus.Subscribe(func(ev event.Event) {
@@ -259,6 +264,7 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 		eng.LongTerm.InitAgent(ag.ID, ag.Personality)
 		eng.Conflict.InitAgent(ag.ID, ag.Personality)
 		eng.Goals.InitAgent(ag.ID, ag.Occupation, ag.Likes, ag.Personality, ag.HomeID, ag.WorkplaceID, eng.validGoalLocations(), "", eng.Clock.WorldSeconds)
+		eng.Planning.InitAgent(ag.ID, ag.Personality)
 		eng.Bus.Emit(
 			eng.Clock.WorldSeconds,
 			event.AgentCreated,
@@ -504,6 +510,16 @@ func (e *Engine) restoreSnapshot(snap *storage.WorldSnapshot) error {
 			e.Goals.InitAgent(id, ag.Occupation, ag.Likes, ag.Personality, ag.HomeID, ag.WorkplaceID, locs, "", e.Clock.WorldSeconds)
 		}
 	}
+	if len(snap.PlanningJSON) > 0 && e.Planning != nil {
+		var pState planning.SnapshotPayload
+		if err := json.Unmarshal(snap.PlanningJSON, &pState); err == nil {
+			e.Planning.RestoreState(pState)
+		}
+	} else if e.Planning != nil {
+		for _, id := range e.AgentOrder {
+			e.Planning.InitAgent(id, e.Agents[id].Personality)
+		}
+	}
 	return nil
 }
 
@@ -533,6 +549,26 @@ func (e *Engine) stepSimLocked(simDt float64, dayChanged bool) {
 			fmt.Sprintf("第 %d 天开始了（%s）。", e.Clock.Day(), e.Clock.FormattedDate()),
 			map[string]any{"day": e.Clock.Day()}, nil)
 		e.maybeChangeWeatherLocked(now)
+		if e.Planning != nil {
+			dayStart := now - (now % 86400)
+			for _, id := range e.AgentOrder {
+				ag := e.Agents[id]
+				var goalSched *planning.ScheduleEntry
+				if e.Goals != nil {
+					gc := e.Goals.CandidateActionsForAgent(id, 0.9, 0.9, nil, nil, now)
+					if len(gc) > 0 {
+						goalSched = &planning.ScheduleEntry{
+							SourceID:         gc[0].TaskID,
+							ActionType:       gc[0].ActionType,
+							Title:            gc[0].Reason,
+							ExpectedDuration: gc[0].DurationSec,
+							LocationID:       gc[0].TargetLocationID,
+						}
+					}
+				}
+				e.Planning.GenerateDailySchedule(id, ag.HomeID, ag.WorkplaceID, ag.Schedule, e.Clock.Day(), dayStart, goalSched, now)
+			}
+		}
 	}
 
 	isBadWeather := e.Weather == world.WeatherRain
@@ -647,6 +683,9 @@ func (e *Engine) stepSimLocked(simDt float64, dayChanged bool) {
 					event.Location{X: ag.X, Y: ag.Y, Target: act.Target},
 					fmt.Sprintf("%s完成了%s。", ag.Name, actionLabel(act.Type)),
 					map[string]any{"action_id": act.ActionID, "action_type": act.Type}, nil)
+				if e.Planning != nil {
+					e.Planning.RecordExecutionLearning(ag.ID, act.Type, now-act.ArriveTime, true, now)
+				}
 				if act.TaskID != "" && e.Goals != nil {
 					effDur := now - act.ArriveTime
 					if effDur < 0 {
@@ -801,6 +840,28 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 					BuildingID:     bID,
 					TaskID:         gc.TaskID,
 					GoalID:         gc.ProjectID,
+				})
+			}
+		}
+	}
+	if e.Planning != nil {
+		for _, c := range e.IntMgr.PendingCommitmentsFor(ag.ID) {
+			dx := float64(c.TargetPoint.X - ag.GridPos().X)
+			dy := float64(c.TargetPoint.Y - ag.GridPos().Y)
+			dTiles := math.Sqrt(dx*dx + dy*dy)
+			if dTiles <= 2 {
+				continue
+			}
+			if dep, u, _ := e.Planning.ComputeDepartureUtility(ag.ID, c.ScheduledTime, c.Importance, dTiles, ag.Appearance.WalkSpeed, ag.Needs.Energy, ag.Needs.Hunger, now); dep {
+				candidates = append(candidates, behavior.Candidate{
+					Type:          behavior.ActionApproach,
+					Target:        c.LocationID,
+					TargetPoint:   c.TargetPoint,
+					DurationSec:   600,
+					Priority:      0.85,
+					Score:         u,
+					Interruptible: true,
+					Reason:        fmt.Sprintf("按计划前往%s赴约", c.LocationName),
 				})
 			}
 		}
@@ -1070,6 +1131,10 @@ func (e *Engine) saveSnapshotLocked() error {
 	if e.Goals != nil {
 		rawGoals, _ = json.Marshal(e.Goals.SnapshotState())
 	}
+	var rawPlanning json.RawMessage
+	if e.Planning != nil {
+		rawPlanning, _ = json.Marshal(e.Planning.SnapshotState())
+	}
 	snap := storage.WorldSnapshot{
 		WorldID:           e.Cfg.World.World.ID,
 		WorldName:         e.Cfg.World.World.Name,
@@ -1101,6 +1166,7 @@ func (e *Engine) saveSnapshotLocked() error {
 		LongTermJSON:      rawLongTerm,
 		ConflictJSON:      rawConflict,
 		GoalsJSON:         rawGoals,
+		PlanningJSON:      rawPlanning,
 	}
 	return e.Store.SaveSnapshot(snap)
 }

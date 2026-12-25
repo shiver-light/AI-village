@@ -87,7 +87,10 @@ func _ready() -> void:
 																		var mindd: Dictionary = mdata if typeof(mdata) == TYPE_DICTIONARY else {}
 																		ws.fetch_json("/agents/%s/goals" % _current_agent_id, func(gdata):
 																			var gd: Dictionary = gdata if typeof(gdata) == TYPE_DICTIONARY else {}
-																			inner_world_panel.show_for_agent(_current_agent_id, ag_name, pdata, arr, md, dd, rcd, cd, idd, aud, nd, pid, kd, ltd, cfd, mindd, gd)
+																			ws.fetch_json("/agents/%s/schedule" % _current_agent_id, func(sdata):
+																				var sd: Dictionary = sdata if typeof(sdata) == TYPE_DICTIONARY else {}
+																				inner_world_panel.show_for_agent(_current_agent_id, ag_name, pdata, arr, md, dd, rcd, cd, idd, aud, nd, pid, kd, ltd, cfd, mindd, gd, sd)
+																			)
 																		)
 																	)
 																)

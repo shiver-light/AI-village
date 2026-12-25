@@ -108,6 +108,9 @@ func (s *Server) Handler() http.Handler {
 	// Phase 3.6A Life Goals & Artifacts HTTP APIs
 	mux.HandleFunc("/goals/statistics", s.handleGoalsStats)
 
+	// Phase 3.6B-3 Planning & Schedule HTTP APIs
+	mux.HandleFunc("/planning/statistics", s.handlePlanningStats)
+
 	mux.HandleFunc("/ws", s.handleWS)
 	return mux
 }
@@ -543,6 +546,12 @@ func (s *Server) handleAgentByID(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, http.StatusOK, s.engine.Goals.ForAgent(id))
+	case "schedule":
+		if s.engine.Planning == nil {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "planning system disabled"})
+			return
+		}
+		writeJSON(w, http.StatusOK, s.engine.Planning.ForAgent(id))
 	default:
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "unknown agent subresource"})
 	}
@@ -590,6 +599,18 @@ func (s *Server) handleGoalsStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, s.engine.Goals.WorldStats())
+}
+
+func (s *Server) handlePlanningStats(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	if s.engine.Planning == nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "planning system disabled"})
+		return
+	}
+	writeJSON(w, http.StatusOK, s.engine.Planning.Stats())
 }
 
 func (s *Server) handleSocialInfoStats(w http.ResponseWriter, r *http.Request) {

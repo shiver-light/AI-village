@@ -97,6 +97,10 @@
 ### Phase 3.6B-1 自主恋爱决策与行为追踪扩展
 - `GET /agents/{id}/courtship`：新增 `action_stats`（`Evaluated`/`Selected`/`Started`/`Completed`/`Failed`/`Cancelled`/`Blocked`）与 `decision_traces`（含 `no_action_reason`）。
 
+### Phase 3.6B-3 个人日程与承诺规划接口
+- `GET /agents/{id}/schedule`：返回 `{id}` 的 `PlanningProfile`、`ScheduleEntry` 列表与 `PlanAdjustment` 调整历史。
+- `GET /planning/statistics`：返回日程总数、协商接受/反建议/拒绝次数、提前取消、改期、日程冲突及失约原因分类统计。
+
 ## 4. 断线重连
 Godot 断线后按指数退避重连，收到 `WORLD_SNAPSHOT` 后校验 `map_version` 与 `sequence`，过滤过期/重复序列号并恢复全部人物与移动插值。
 

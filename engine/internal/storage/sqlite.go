@@ -46,6 +46,7 @@ type WorldSnapshot struct {
 	LongTermJSON      json.RawMessage `json:"long_term,omitempty"`
 	ConflictJSON      json.RawMessage `json:"conflict,omitempty"`
 	GoalsJSON         json.RawMessage `json:"goals,omitempty"`
+	PlanningJSON      json.RawMessage `json:"planning,omitempty"`
 }
 
 type SQLiteStore struct {
@@ -712,6 +713,14 @@ CREATE TABLE IF NOT EXISTS goal_artifacts (
 	artifact_id TEXT PRIMARY KEY,
 	owner_id TEXT NOT NULL,
 	project_id TEXT NOT NULL,
+	status TEXT NOT NULL,
+	data_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS schedule_entries (
+	entry_id TEXT PRIMARY KEY,
+	agent_id TEXT NOT NULL,
+	source_type TEXT NOT NULL,
+	preferred_start INTEGER NOT NULL,
 	status TEXT NOT NULL,
 	data_json TEXT NOT NULL
 );

@@ -115,13 +115,20 @@ type DecisionResult struct {
 // CheckCandidateEligibility evaluates whether action is eligible based ONLY on agent's
 // own state and the isolated Observation (never target's private state).
 func CheckCandidateEligibility(agent *Agent, obs Observation, action ActionType) CandidateEligibility {
-	// Check explicit expressed boundaries from Observation first (hard constraint).
+	// Check explicit expressed boundaries from Observation AND actor's own active boundaries.
 	if scope, hasScope := ActionToBoundaryScope(action); hasScope {
 		if status, blocked := obs.ExpressedBoundaries[scope]; blocked && status != BoundAllowed {
 			return CandidateEligibility{
 				Action:   action,
 				Eligible: false,
 				Reason:   "expressed_boundary_" + string(status),
+			}
+		}
+		if rule, ok := agent.Boundaries[scope]; ok && rule != nil && rule.Status != BoundAllowed {
+			return CandidateEligibility{
+				Action:   action,
+				Eligible: false,
+				Reason:   "self_boundary_" + string(rule.Status),
 			}
 		}
 		if status, blocked := obs.ExpressedBoundaries[ScopeProximity]; blocked && status != BoundAllowed && IsInitiatingSocialOrRomantic(action) {
@@ -197,6 +204,13 @@ func CheckCandidateEligibility(agent *Agent, obs Observation, action ActionType)
 		if obs.SelfStatus == StatusStranger && !obs.SelfInConversation {
 			return CandidateEligibility{Action: action, Eligible: false, Reason: "precondition_acquaintance_or_conversation"}
 		}
+		if agent.ExpressedRomanticInterest && agent.PartnerKnowsRomanticInterest {
+			stepsSince := obs.Step - agent.LastRomanticExpressionStep
+			intimGain := agent.Psych.Relation.Intimacy - agent.LastRomanticIntimacyAtExpr
+			if stepsSince < 24 && intimGain < 0.12 {
+				return CandidateEligibility{Action: action, Eligible: false, Reason: "already_expressed_no_new_purpose"}
+			}
+		}
 		return CandidateEligibility{Action: action, Eligible: true}
 
 	case ActionExpressSexualInterest:
@@ -227,7 +241,16 @@ func CheckCandidateEligibility(agent *Agent, obs Observation, action ActionType)
 		}
 		return CandidateEligibility{Action: action, Eligible: true}
 
-	case ActionRequestSpace, ActionWithdraw:
+	case ActionRequestSpace:
+		if obs.SpaceCooldownSteps > 0 {
+			return CandidateEligibility{Action: action, Eligible: false, Reason: "space_cooldown_already_active"}
+		}
+		return CandidateEligibility{Action: action, Eligible: true}
+
+	case ActionWithdraw:
+		if !obs.SelfInConversation {
+			return CandidateEligibility{Action: action, Eligible: false, Reason: "not_in_active_interaction"}
+		}
 		return CandidateEligibility{Action: action, Eligible: true}
 
 	case ActionEndRelationship:
@@ -248,7 +271,12 @@ func DecideAction(
 	weights UtilityWeightsConfig,
 	temperature float64,
 	rng *rand.Rand,
+	ablation ...AblationFlags,
 ) DecisionResult {
+	var ab AblationFlags
+	if len(ablation) > 0 {
+		ab = ablation[0]
+	}
 	candidates := AllActions()
 	eligResults := make([]CandidateEligibility, 0, len(candidates))
 	eligibleActions := make([]ActionType, 0, len(candidates))
@@ -261,7 +289,7 @@ func DecideAction(
 		if el.Eligible {
 			eligibleActions = append(eligibleActions, act)
 			w := weights.Actions[act]
-			bd := ComputeActionUtility(agent, obs, act, w)
+			bd := ComputeActionUtility(agent, obs, act, w, ab)
 			breakdowns = append(breakdowns, bd)
 			utilities = append(utilities, bd.TotalUtility)
 		}

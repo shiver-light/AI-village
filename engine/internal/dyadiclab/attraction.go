@@ -31,8 +31,6 @@ func ComputeProfileMatch(prefs AttractionPreferences, profile ObservableProfile)
 func InitializeAttractionFromPerception(observer *Agent, obs Observation, step int) []AttractionDeltaRecord {
 	rMatch, sMatch := ComputeProfileMatch(observer.AttractionPreferences, obs.TargetProfile)
 
-	// Sensitivity modulates how strongly preference match translates into initial attraction.
-	// Note: SexualDrive does NOT automatically create target-specific SexualAttraction without match.
 	rSens := observer.AttractionPreferences.RomanticSensitivity
 	if rSens <= 0 {
 		rSens = 0.65
@@ -45,9 +43,9 @@ func InitializeAttractionFromPerception(observer *Agent, obs Observation, step i
 	rBefore := observer.Psych.Relation.RomanticAttraction
 	sBefore := observer.Psych.Relation.SexualAttraction
 
-	// Only positive match above baseline (0.45) produces initial pull; below that stays low.
-	rInit := Clamp01(math.Max(0.05, (rMatch-0.30)*rSens*1.15))
-	sInit := Clamp01(math.Max(0.05, (sMatch-0.30)*sSens*1.15))
+	// Initial attraction reflects preference match modulated by sensitivity, bounded well below 1.0.
+	rInit := Clamp01(math.Max(0.05, (rMatch-0.25)*rSens*0.95))
+	sInit := Clamp01(math.Max(0.05, (sMatch-0.25)*sSens*0.95))
 
 	observer.Psych.Relation.RomanticAttraction = rInit
 	observer.Psych.Relation.SexualAttraction = sInit
@@ -79,35 +77,148 @@ func InitializeAttractionFromPerception(observer *Agent, obs Observation, step i
 	return deltas
 }
 
-// ApplyAttractionDelta updates one specific attraction channel with a documented reason.
-// Romantic and sexual channels are updated independently and never equated.
-func ApplyAttractionDelta(agent *Agent, channel string, delta float64, reason string, step int) *AttractionDeltaRecord {
-	if math.Abs(delta) < 1e-6 || reason == "" {
-		return nil
+// ComputeAttractionTargets computes the dynamic equilibrium targets for RomanticAttraction
+// and SexualAttraction independently from 4 explicit sources:
+// 1. BaselinePreferenceMatch
+// 2. SubjectiveEvaluation (ExpectedPositiveResponse)
+// 3. RelevantExperience (RomanticExperience / SexualExperience)
+// 4. ContextModifier (boundaries, cooldowns, formal status)
+// Note: Trust and Intimacy do NOT directly convert into RomanticAttraction.
+func ComputeAttractionTargets(
+	agent *Agent,
+	obs Observation,
+	usePresetBaseline bool,
+	presetRom, presetSex float64,
+) (targetRom float64, targetSex float64) {
+	rMatch, sMatch := ComputeProfileMatch(agent.AttractionPreferences, obs.TargetProfile)
+	rSens := agent.AttractionPreferences.RomanticSensitivity
+	if rSens <= 0 {
+		rSens = 0.65
 	}
-	var before, after float64
-	switch channel {
-	case "romantic":
-		before = agent.Psych.Relation.RomanticAttraction
-		after = Clamp01(before + delta)
-		agent.Psych.Relation.RomanticAttraction = after
-	case "sexual":
-		before = agent.Psych.Relation.SexualAttraction
-		after = Clamp01(before + delta)
-		agent.Psych.Relation.SexualAttraction = after
-	default:
-		return nil
+	sSens := agent.AttractionPreferences.SexualSensitivity
+	if sSens <= 0 {
+		sSens = 0.65
 	}
-	if math.Abs(after-before) < 1e-6 {
-		return nil
+
+	baseRom := Clamp01(math.Max(0.05, (rMatch-0.25)*rSens*0.95))
+	baseSex := Clamp01(math.Max(0.05, (sMatch-0.25)*sSens*0.95))
+	if usePresetBaseline {
+		baseRom = presetRom
+		baseSex = presetSex
 	}
-	return &AttractionDeltaRecord{
-		Step:    step,
-		AgentID: agent.ID,
-		Channel: channel,
-		Before:  before,
-		After:   after,
-		Delta:   after - before,
-		Reason:  reason,
+
+	// Subjective evaluation contribution (centered around 0.50).
+	subjEval := (agent.Psych.Predictions.ExpectedPositiveResponse - 0.50) * 0.20
+
+	// Context modifiers.
+	romCtx := 0.0
+	sexCtx := 0.0
+	if status, blocked := obs.ExpressedBoundaries[ScopeRomantic]; blocked && status != BoundAllowed {
+		romCtx -= 0.25
 	}
+	if status, blocked := obs.ExpressedBoundaries[ScopeSexual]; blocked && status != BoundAllowed {
+		sexCtx -= 0.30
+	}
+	if obs.SpaceCooldownSteps > 0 {
+		romCtx -= 0.05
+		sexCtx -= 0.05
+	}
+	if obs.SelfStatus == StatusDating || obs.SelfStatus == StatusPartner {
+		romCtx += 0.04
+	} else if obs.SelfStatus == StatusSeparated {
+		romCtx -= 0.15
+		sexCtx -= 0.15
+	}
+
+	targetRom = Clamp01(0.75*baseRom + subjEval + agent.RomanticExperience + romCtx)
+	targetSex = Clamp01(0.75*baseSex + 0.5*subjEval + agent.SexualExperience + sexCtx)
+	return targetRom, targetSex
+}
+
+// EquilibriumStep applies continuous-time target equilibrium:
+// new = old + (target - old) * (1 - exp(-rate * deltaTime))
+func EquilibriumStep(old, target, rate, deltaTime float64) float64 {
+	if rate <= 0 || deltaTime <= 0 {
+		return Clamp01(old)
+	}
+	alpha := 1.0 - math.Exp(-rate*deltaTime)
+	return Clamp01(old + (target-old)*alpha)
+}
+
+// UpdateAttractionEquilibrium updates RomanticAttraction and SexualAttraction toward
+// their respective dynamic targets using continuous-time equilibrium.
+func UpdateAttractionEquilibrium(
+	agent *Agent,
+	obs Observation,
+	rate float64,
+	deltaTime float64,
+	step int,
+	causalEventID string,
+	usePresetBaseline bool,
+	presetRom, presetSex float64,
+) ([]AttractionDeltaRecord, []PsychUpdateRecord) {
+	targetRom, targetSex := ComputeAttractionTargets(agent, obs, usePresetBaseline, presetRom, presetSex)
+
+	rBefore := agent.Psych.Relation.RomanticAttraction
+	sBefore := agent.Psych.Relation.SexualAttraction
+
+	rAfter := EquilibriumStep(rBefore, targetRom, rate, deltaTime)
+	sAfter := EquilibriumStep(sBefore, targetSex, rate, deltaTime)
+
+	agent.Psych.Relation.RomanticAttraction = rAfter
+	agent.Psych.Relation.SexualAttraction = sAfter
+
+	var attrDeltas []AttractionDeltaRecord
+	var updates []PsychUpdateRecord
+
+	if math.Abs(rAfter-rBefore) > 1e-6 {
+		attrDeltas = append(attrDeltas, AttractionDeltaRecord{
+			Step:    step,
+			AgentID: agent.ID,
+			Channel: "romantic",
+			Before:  rBefore,
+			After:   rAfter,
+			Delta:   rAfter - rBefore,
+			Reason:  "continuous_time_equilibrium",
+		})
+		updates = append(updates, PsychUpdateRecord{
+			Step:          step,
+			Function:      "UpdateAttractionEquilibrium",
+			CausalEventID: causalEventID,
+			AgentID:       agent.ID,
+			Variable:      "RomanticAttraction",
+			Before:        rBefore,
+			Delta:         rAfter - rBefore,
+			After:         rAfter,
+			Target:        targetRom,
+			Reason:        "continuous_time_equilibrium",
+			Clamped:       rAfter == 0.0 || rAfter == 1.0,
+		})
+	}
+	if math.Abs(sAfter-sBefore) > 1e-6 {
+		attrDeltas = append(attrDeltas, AttractionDeltaRecord{
+			Step:    step,
+			AgentID: agent.ID,
+			Channel: "sexual",
+			Before:  sBefore,
+			After:   sAfter,
+			Delta:   sAfter - sBefore,
+			Reason:  "continuous_time_equilibrium",
+		})
+		updates = append(updates, PsychUpdateRecord{
+			Step:          step,
+			Function:      "UpdateAttractionEquilibrium",
+			CausalEventID: causalEventID,
+			AgentID:       agent.ID,
+			Variable:      "SexualAttraction",
+			Before:        sBefore,
+			Delta:         sAfter - sBefore,
+			After:         sAfter,
+			Target:        targetSex,
+			Reason:        "continuous_time_equilibrium",
+			Clamped:       sAfter == 0.0 || sAfter == 1.0,
+		})
+	}
+
+	return attrDeltas, updates
 }

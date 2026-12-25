@@ -64,4 +64,4 @@
 - [ ] 扩充资源竞争、价值观分歧、分手和修复的现实触发来源。继续验证群聊中第三方与直接当事人的不同体验。
 
 ## 独立实验分支 (Experimental Branches)
-- [x] **Dyadic Psychology Lab V0.1 (`engine/internal/dyadiclab`, `engine/cmd/dyadiclab`)**：完全隔离于主世界的双成年 Agent 最小爱情与亲密关系心理实验平台（17 维核心心理变量、双通道吸引、统一效用竞争与 Softmax 选择、主观认知隔离、硬性边界与双边明确同意、预测误差学习、D01–D06 受控/自由演化实验、全链路行动漏斗与因果日志；详见 [DYADIC_PSYCHOLOGY_LAB.md](DYADIC_PSYCHOLOGY_LAB.md)）。
+- [x] **Dyadic Psychology Lab V0.2 (`engine/internal/dyadiclab`, `engine/cmd/dyadiclab`)**：在 V0.1 基础上完成动态平衡吸引更新（连续时间目标平衡 `new = old + (target - old)*(1 - exp(-rate*dt))`）、因果状态转移矩阵、事件幂等消费、行动语义与生命周期收口（消除空转 `Withdraw->Withdraw`/`RequestSpace->RequestSpace` 与无新意图的重复浪漫表达）、自身边界校验、`T01–T07` 验收测试、5 组消融实验及 30 种子 30/90/365 天对照验证；详见 [DYADIC_PSYCHOLOGY_LAB.md](DYADIC_PSYCHOLOGY_LAB.md)。

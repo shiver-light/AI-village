@@ -117,7 +117,7 @@ func TestC_AllActionsReachableAndExecutable(t *testing.T) {
 		m := NewMetrics()
 
 		switch act {
-		case ActionContinueConversation, ActionSelfDisclosure:
+		case ActionContinueConversation, ActionSelfDisclosure, ActionWithdraw:
 			a.InConversation = true
 			b.InConversation = true
 			a.Status = StatusAcquainted

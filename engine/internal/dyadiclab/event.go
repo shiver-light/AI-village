@@ -1,5 +1,33 @@
 package dyadiclab
 
+// LifecycleStatus tracks the minimal lifecycle of durable/response-requiring actions.
+type LifecycleStatus string
+
+const (
+	LifecycleProposed  LifecycleStatus = "Proposed"
+	LifecyclePending   LifecycleStatus = "Pending"
+	LifecycleAccepted  LifecycleStatus = "Accepted"
+	LifecycleDeclined  LifecycleStatus = "Declined"
+	LifecycleActive    LifecycleStatus = "Active"
+	LifecycleCompleted LifecycleStatus = "Completed"
+	LifecycleCancelled LifecycleStatus = "Cancelled"
+)
+
+// PsychUpdateRecord provides full causal auditability for every write to a psychological variable.
+type PsychUpdateRecord struct {
+	Step          int     `json:"step"`
+	Function      string  `json:"function"`
+	CausalEventID string  `json:"causal_event_id"`
+	AgentID       string  `json:"agent_id"`
+	Variable      string  `json:"variable"`
+	Before        float64 `json:"before"`
+	Delta         float64 `json:"delta"`
+	After         float64 `json:"after"`
+	Target        float64 `json:"target,omitempty"`
+	Reason        string  `json:"reason"`
+	Clamped       bool    `json:"clamped"`
+}
+
 // CausalEvent represents a real, causally traceable simulation event.
 type CausalEvent struct {
 	EventID       string                 `json:"event_id"`
@@ -7,6 +35,7 @@ type CausalEvent struct {
 	Day           int                    `json:"day"`
 	Slot          int                    `json:"slot"`
 	Type          string                 `json:"type"`
+	Lifecycle     LifecycleStatus        `json:"lifecycle,omitempty"`
 	ActorID       string                 `json:"actor_id"`
 	TargetID      string                 `json:"target_id,omitempty"`
 	Action        ActionType             `json:"action,omitempty"`

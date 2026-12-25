@@ -29,8 +29,28 @@ type UtilityBreakdown struct {
 }
 
 // ComputeActionUtility evaluates an eligible action for an agent given an Observation
-// and externalized ActionWeightProfile.
-func ComputeActionUtility(agent *Agent, obs Observation, action ActionType, w ActionWeightProfile) UtilityBreakdown {
+// and externalized ActionWeightProfile, respecting AblationFlags.
+func ComputeActionUtility(agent *Agent, obs Observation, action ActionType, w ActionWeightProfile, ablation ...AblationFlags) UtilityBreakdown {
+	var ab AblationFlags
+	if len(ablation) > 0 {
+		ab = ablation[0]
+	}
+	if ab.DisableRomanticMotivation {
+		w.RomanticNeedWeight = 0
+		w.RomanticAttractWeight = 0
+		w.CommitmentWeight = 0
+	}
+	if ab.DisableSexualMotivation {
+		w.SexualNeedWeight = 0
+		w.SexualAttractWeight = 0
+	}
+	if ab.DisableAvoidance {
+		w.AvoidanceCostWeight = 0
+	}
+	if ab.DisableLearning {
+		w.LearnedRewardWeight = 0
+	}
+
 	p := agent.Psych
 
 	// 1. ExpectedNeedSatisfaction: weighted sum of relevant dynamic needs,

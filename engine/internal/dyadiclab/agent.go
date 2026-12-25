@@ -133,11 +133,22 @@ type Agent struct {
 	ActionHistory         []ActionRecord        `json:"action_history"`
 	Availability          float64               `json:"availability"` // [0,1] current situational availability
 	InConversation        bool                  `json:"in_conversation"`
+	ConversationTurns     int                   `json:"conversation_turns"`
 	PendingInvitationFrom string                `json:"pending_invitation_from,omitempty"`
 	PendingProposalFrom   string                `json:"pending_proposal_from,omitempty"`
 	PendingIntimacyFrom   string                `json:"pending_intimacy_from,omitempty"`
 	SpaceCooldownSteps    int                   `json:"space_cooldown_steps"`
 	LastAction            ActionType            `json:"last_action"`
+
+	// Behavioral & communication state (non-psychological; tracks communicative purpose)
+	ExpressedRomanticInterest    bool            `json:"expressed_romantic_interest"`
+	PartnerKnowsRomanticInterest bool            `json:"partner_knows_romantic_interest"`
+	LastRomanticExpressionStep   int             `json:"last_romantic_expression_step"`
+	LastRomanticIntimacyAtExpr   float64         `json:"last_romantic_intimacy_at_expr"`
+	RomanticExperience           float64         `json:"romantic_experience"` // [-0.35, 0.35]
+	SexualExperience             float64         `json:"sexual_experience"`   // [-0.35, 0.35]
+	SocialExperience             float64         `json:"social_experience"`   // [-0.35, 0.35]
+	ConsumedEventIDs             map[string]bool `json:"-"`
 }
 
 // NewAgent creates an adult agent with validated initial state.
@@ -152,12 +163,13 @@ func NewAgent(id string, age int, profile ObservableProfile, prefs AttractionPre
 		AttractionPreferences: prefs,
 		Psych:                 psych,
 		Status:                StatusStranger,
-		Memory:                make([]MemoryEntry, 0, 32),
-		QValues:               make(map[string]float64),
-		Boundaries:            DefaultBoundaries(),
-		Consent:               NewConsentTracker(id),
-		ActionHistory:         make([]ActionRecord, 0, 64),
-		Availability:          1.0,
+		Memory:           make([]MemoryEntry, 0, 32),
+		QValues:          make(map[string]float64),
+		Boundaries:       DefaultBoundaries(),
+		Consent:          NewConsentTracker(id),
+		ActionHistory:    make([]ActionRecord, 0, 64),
+		Availability:     1.0,
+		ConsumedEventIDs: make(map[string]bool),
 	}
 	a.ClampAll()
 	if err := a.ValidateInvariants(); err != nil {

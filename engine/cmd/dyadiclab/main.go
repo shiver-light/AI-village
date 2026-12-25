@@ -21,6 +21,7 @@ func main() {
 	traceFlag := flag.Bool("trace", false, "Print per-step decision trace summary to stdout")
 	listFlag := flag.Bool("list-scenarios", false, "List available dyadic scenarios and exit")
 	configDirFlag := flag.String("config-dir", "", "Path to configs/experiments/dyadic (auto-detected if empty)")
+	ablationFlag := flag.String("ablation", "none", "Ablation mode: none|romantic|sexual|avoidance|learning|need_feedback")
 	flag.Parse()
 
 	configDir := *configDirFlag
@@ -45,6 +46,18 @@ func main() {
 	if err != nil {
 		slog.Error("failed to load scenario", "path", scenarioPath, "err", err)
 		os.Exit(1)
+	}
+	switch *ablationFlag {
+	case "romantic":
+		cfg.Ablation.DisableRomanticMotivation = true
+	case "sexual":
+		cfg.Ablation.DisableSexualMotivation = true
+	case "avoidance":
+		cfg.Ablation.DisableAvoidance = true
+	case "learning":
+		cfg.Ablation.DisableLearning = true
+	case "need_feedback":
+		cfg.Ablation.DisableNeedFeedback = true
 	}
 
 	if *samplesFlag == 1 && *traceFlag {

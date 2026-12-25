@@ -7,21 +7,33 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// AblationFlags allows disabling individual psychological mechanisms for ablation studies.
+// Consent, adult requirement, and personal boundaries are NEVER ablated.
+type AblationFlags struct {
+	DisableRomanticMotivation bool `json:"disable_romantic_motivation" yaml:"disable_romantic_motivation"`
+	DisableSexualMotivation   bool `json:"disable_sexual_motivation" yaml:"disable_sexual_motivation"`
+	DisableAvoidance          bool `json:"disable_avoidance" yaml:"disable_avoidance"`
+	DisableLearning           bool `json:"disable_learning" yaml:"disable_learning"`
+	DisableNeedFeedback       bool `json:"disable_need_feedback" yaml:"disable_need_feedback"`
+}
+
 // ScenarioConfig defines a complete dyadic psychology experiment configuration.
 type ScenarioConfig struct {
-	Name                   string               `json:"name" yaml:"name"`
-	Description            string               `json:"description" yaml:"description"`
-	Mode                   string               `json:"mode" yaml:"mode"` // "controlled" or "free_evolution"
-	Days                   int                  `json:"days" yaml:"days"`
-	StepsPerDay            int                  `json:"steps_per_day" yaml:"steps_per_day"`
-	Seed                   int64                `json:"seed" yaml:"seed"`
-	SoftmaxTemperature     float64              `json:"softmax_temperature" yaml:"softmax_temperature"`
-	LearningRate           float64              `json:"learning_rate" yaml:"learning_rate"`
-	InitialStatus          RelationshipStatus   `json:"initial_status" yaml:"initial_status"`
-	PresetInitialAttract   bool                 `json:"preset_initial_attraction" yaml:"preset_initial_attraction"`
-	ForceInitialSpace      bool                 `json:"force_initial_space_test" yaml:"force_initial_space_test"`
-	Agents                 [2]AgentInitConfig   `json:"agents" yaml:"agents"`
-	Weights                UtilityWeightsConfig `json:"weights" yaml:"weights"`
+	Name                      string               `json:"name" yaml:"name"`
+	Description               string               `json:"description" yaml:"description"`
+	Mode                      string               `json:"mode" yaml:"mode"` // "controlled" or "free_evolution"
+	Days                      int                  `json:"days" yaml:"days"`
+	StepsPerDay               int                  `json:"steps_per_day" yaml:"steps_per_day"`
+	Seed                      int64                `json:"seed" yaml:"seed"`
+	SoftmaxTemperature        float64              `json:"softmax_temperature" yaml:"softmax_temperature"`
+	LearningRate              float64              `json:"learning_rate" yaml:"learning_rate"`
+	AttractionEquilibriumRate float64              `json:"attraction_equilibrium_rate" yaml:"attraction_equilibrium_rate"`
+	InitialStatus             RelationshipStatus   `json:"initial_status" yaml:"initial_status"`
+	PresetInitialAttract      bool                 `json:"preset_initial_attraction" yaml:"preset_initial_attraction"`
+	ForceInitialSpace         bool                 `json:"force_initial_space_test" yaml:"force_initial_space_test"`
+	Ablation                  AblationFlags        `json:"ablation" yaml:"ablation"`
+	Agents                    [2]AgentInitConfig   `json:"agents" yaml:"agents"`
+	Weights                   UtilityWeightsConfig `json:"weights" yaml:"weights"`
 }
 
 // AgentInitConfig configures one of the two agents in a scenario.
@@ -279,6 +291,9 @@ func LoadScenarioConfig(path string) (ScenarioConfig, error) {
 	}
 	if cfg.LearningRate <= 0 {
 		cfg.LearningRate = 0.25
+	}
+	if cfg.AttractionEquilibriumRate <= 0 {
+		cfg.AttractionEquilibriumRate = 0.35
 	}
 	if cfg.InitialStatus == "" {
 		cfg.InitialStatus = StatusStranger

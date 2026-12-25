@@ -33,10 +33,22 @@ type Metrics struct {
 	SpaceRequests            int                       `json:"space_requests"`
 	Withdrawals              int                       `json:"withdrawals"`
 	EndedRelationships       int                       `json:"ended_relationships"`
-	BoundaryRejections       int                       `json:"boundary_rejections"`
-	BoundaryViolations       int                       `json:"boundary_violations"`
-	NonConsensualIntimacy    int                       `json:"non_consensual_intimacy"`
-	Funnels                  map[ActionType]*ActionFunnel `json:"funnels"`
+	BoundaryRejections        int                       `json:"boundary_rejections"`
+	BoundaryViolations        int                       `json:"boundary_violations"`
+	NonConsensualIntimacy     int                       `json:"non_consensual_intimacy"`
+	RepeatActionCount         int                       `json:"repeat_action_count"`
+	RepeatActionRatio         float64                   `json:"repeat_action_ratio"`
+	ApproachWithdrawCount     int                       `json:"approach_withdraw_count"`
+	WithdrawApproachCount     int                       `json:"withdraw_approach_count"`
+	WithdrawWithdrawCount     int                       `json:"withdraw_withdraw_count"`
+	SpaceSpaceCount           int                       `json:"space_space_count"`
+	MaxRomanticAttraction     float64                   `json:"max_romantic_attraction"`
+	MaxSexualAttraction       float64                   `json:"max_sexual_attraction"`
+	StepsAt095Plus            int                       `json:"steps_at_095_plus"`
+	StepsAt10                 int                       `json:"steps_at_10"`
+	UpperClampCount           int                       `json:"upper_clamp_count"`
+	RelationshipFirstStep     int                       `json:"relationship_first_confirmed_step"`
+	Funnels                   map[ActionType]*ActionFunnel `json:"funnels"`
 }
 
 func NewMetrics() *Metrics {

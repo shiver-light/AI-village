@@ -1,8 +1,8 @@
-# Dyadic Psychology Lab V0.1 (`dyadiclab`)
+# Dyadic Psychology Lab V0.2 (`dyadiclab`)
 
 ## 1. Overview & Isolation
 
-**Dyadic Psychology Lab V0.1** is an independent, self-contained two-agent psychological experiment and verification module under `engine/internal/dyadiclab/` and `engine/cmd/dyadiclab/`.
+**Dyadic Psychology Lab V0.2** extends V0.1 with continuous-time dynamic equilibrium, explicit causal state transition rules, idempotent event consumption, behavioral lifecycle/communicative-purpose gating, and multi-seed / ablation verification under `engine/internal/dyadiclab/` and `engine/cmd/dyadiclab/`.
 
 It validates whether a minimal love and intimacy psychological model can generate real, executable, autonomous social-romantic behavior through the full loop:
 

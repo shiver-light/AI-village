@@ -53,6 +53,8 @@ type StateSnapshotRow struct {
 type Engine struct {
 	Config           ScenarioConfig
 	Agents           [2]*Agent
+	PresetRom        [2]float64
+	PresetSex        [2]float64
 	RNG              *rand.Rand
 	StepNum          int
 	Day              int
@@ -62,6 +64,7 @@ type Engine struct {
 	DecisionLogs     []DecisionLogEntry
 	StateRows        []StateSnapshotRow
 	AttractionDeltas []AttractionDeltaRecord
+	PsychUpdates     []PsychUpdateRecord
 	RecentObservable []ObservableActionEvent
 	eventSeq         int64
 }
@@ -79,6 +82,9 @@ func NewEngine(cfg ScenarioConfig) (*Engine, error) {
 	}
 	if cfg.LearningRate <= 0 {
 		cfg.LearningRate = 0.25
+	}
+	if cfg.AttractionEquilibriumRate <= 0 {
+		cfg.AttractionEquilibriumRate = 0.35
 	}
 	cfg.Weights = cfg.Weights.MergeWithDefaults()
 
@@ -111,10 +117,12 @@ func NewEngine(cfg ScenarioConfig) (*Engine, error) {
 	}
 
 	eng := &Engine{
-		Config:  cfg,
-		Agents:  agents,
-		RNG:     rand.New(rand.NewSource(cfg.Seed)),
-		Metrics: NewMetrics(),
+		Config:    cfg,
+		Agents:    agents,
+		PresetRom: [2]float64{agents[0].Psych.Relation.RomanticAttraction, agents[1].Psych.Relation.RomanticAttraction},
+		PresetSex: [2]float64{agents[0].Psych.Relation.SexualAttraction, agents[1].Psych.Relation.SexualAttraction},
+		RNG:       rand.New(rand.NewSource(cfg.Seed)),
+		Metrics:   NewMetrics(),
 	}
 
 	// In free_evolution mode (or when preset_initial_attraction is false),
@@ -165,12 +173,24 @@ func (e *Engine) Step() error {
 	UpdateBeliefFromObservation(e.Agents[0], obsA)
 	UpdateBeliefFromObservation(e.Agents[1], obsB)
 
+	// Continuous-time dynamic equilibrium update for RomanticAttraction & SexualAttraction.
+	dt := 1.0 / float64(e.Config.StepsPerDay)
+	usePreset := e.Config.Mode != "free_evolution" && e.Config.PresetInitialAttract
+	eqEvtA := fmt.Sprintf("eq_%d_%s", e.StepNum, e.Agents[0].ID)
+	eqEvtB := fmt.Sprintf("eq_%d_%s", e.StepNum, e.Agents[1].ID)
+	adA, puA := UpdateAttractionEquilibrium(e.Agents[0], obsA, e.Config.AttractionEquilibriumRate, dt, e.StepNum, eqEvtA, usePreset, e.PresetRom[0], e.PresetSex[0])
+	adB, puB := UpdateAttractionEquilibrium(e.Agents[1], obsB, e.Config.AttractionEquilibriumRate, dt, e.StepNum, eqEvtB, usePreset, e.PresetRom[1], e.PresetSex[1])
+	e.AttractionDeltas = append(e.AttractionDeltas, adA...)
+	e.AttractionDeltas = append(e.AttractionDeltas, adB...)
+	e.PsychUpdates = append(e.PsychUpdates, puA...)
+	e.PsychUpdates = append(e.PsychUpdates, puB...)
+
 	stateBeforeA := e.Agents[0].ClonePsychState()
 	stateBeforeB := e.Agents[1].ClonePsychState()
 
 	// 4, 5, 6. Independently generate candidates, compute utility, and select action via seeded RNG.
-	decA := DecideAction(e.Agents[0], obsA, e.Config.Weights, e.Config.SoftmaxTemperature, e.RNG)
-	decB := DecideAction(e.Agents[1], obsB, e.Config.Weights, e.Config.SoftmaxTemperature, e.RNG)
+	decA := DecideAction(e.Agents[0], obsA, e.Config.Weights, e.Config.SoftmaxTemperature, e.RNG, e.Config.Ablation)
+	decB := DecideAction(e.Agents[1], obsB, e.Config.Weights, e.Config.SoftmaxTemperature, e.RNG, e.Config.Ablation)
 
 	e.Metrics.RecordDecision(decA)
 	e.Metrics.RecordDecision(decB)
@@ -226,6 +246,9 @@ func (e *Engine) Step() error {
 	// 12. Update both agents' psychological states and experience via prediction-error learning.
 	e.applyLearning(e.Agents[0], e.Agents[1], recA)
 	e.applyLearning(e.Agents[1], e.Agents[0], recB)
+
+	// Track oscillation, repetition, saturation, and first-confirmation metrics.
+	e.recordOscillationAndSaturation(decA.SelectedAction, decB.SelectedAction, puA, puB)
 
 	e.Agents[0].LastAction = decA.SelectedAction
 	e.Agents[1].LastAction = decB.SelectedAction
@@ -321,17 +344,25 @@ func (e *Engine) Step() error {
 }
 
 func (e *Engine) updateNeedsAndAvailability() {
+	dt := 1.0 / float64(e.Config.StepsPerDay)
 	for _, ag := range e.Agents {
 		if ag.SpaceCooldownSteps > 0 {
 			ag.SpaceCooldownSteps--
 		}
-		// Natural gradual need buildup per step, modulated by traits.
-		ag.Psych.Needs.RomanticNeed = Clamp01(ag.Psych.Needs.RomanticNeed + 0.015*(0.5+0.5*ag.Psych.Traits.RomanticDrive))
-		ag.Psych.Needs.SexualNeed = Clamp01(ag.Psych.Needs.SexualNeed + 0.015*(0.5+0.5*ag.Psych.Traits.SexualDrive))
-		ag.Psych.Needs.IntimacyNeed = Clamp01(ag.Psych.Needs.IntimacyNeed + 0.018)
-		ag.Psych.Needs.AutonomyNeed = Clamp01(ag.Psych.Needs.AutonomyNeed + 0.008*(0.5+0.5*ag.Psych.Traits.AttachmentAvoidance))
-		if ag.InConversation {
-			ag.Psych.Needs.AutonomyNeed = Clamp01(ag.Psych.Needs.AutonomyNeed + 0.012*ag.Psych.Traits.AttachmentAvoidance)
+		if !e.Config.Ablation.DisableNeedFeedback {
+			// Homeostatic need dynamics: needs drift toward trait-modulated baselines
+			// rather than unboundedly accumulating like pure hunger counters.
+			romBase := 0.25 + 0.45*ag.Psych.Traits.RomanticDrive
+			sexBase := 0.20 + 0.45*ag.Psych.Traits.SexualDrive
+			intimBase := 0.45
+			autoBase := 0.25 + 0.45*ag.Psych.Traits.AttachmentAvoidance
+			if ag.InConversation {
+				autoBase = Clamp01(autoBase + 0.15*ag.Psych.Traits.AttachmentAvoidance)
+			}
+			ag.Psych.Needs.RomanticNeed = EquilibriumStep(ag.Psych.Needs.RomanticNeed, romBase, 0.20, dt)
+			ag.Psych.Needs.SexualNeed = EquilibriumStep(ag.Psych.Needs.SexualNeed, sexBase, 0.20, dt)
+			ag.Psych.Needs.IntimacyNeed = EquilibriumStep(ag.Psych.Needs.IntimacyNeed, intimBase, 0.22, dt)
+			ag.Psych.Needs.AutonomyNeed = EquilibriumStep(ag.Psych.Needs.AutonomyNeed, autoBase, 0.22, dt)
 		}
 		// Situational availability: occasional busy slots (~12% chance) using deterministic RNG.
 		if e.RNG.Float64() < 0.12 {
@@ -345,16 +376,85 @@ func (e *Engine) updateNeedsAndAvailability() {
 
 func (e *Engine) applyLearning(actor, target *Agent, rec ActionExecutionRecord) {
 	outcome := outcomeLabel(rec)
-	_, d1 := EvaluateAndLearn(actor, rec.Action, outcome, e.Config.LearningRate, e.StepNum)
+	evtID := fmt.Sprintf("step_%d_%s_%s", e.StepNum, actor.ID, rec.Action)
+	if len(rec.CausalEventIDs) > 0 {
+		evtID = rec.CausalEventIDs[0]
+	}
+	eval1, d1 := EvaluateAndLearn(actor, rec.Action, outcome, e.Config.LearningRate, e.StepNum, evtID, e.Config.Ablation)
 	e.AttractionDeltas = append(e.AttractionDeltas, d1...)
+	e.PsychUpdates = append(e.PsychUpdates, eval1.Updates...)
 
 	// If target responded or experienced a mutual action, target also learns from its own perspective.
 	if rec.Execution == "executed" && rec.Response != "" && rec.Response != "none" {
-		_, d2 := EvaluateAndLearn(target, rec.ResponseAct, rec.Response, e.Config.LearningRate, e.StepNum)
+		tEvtID := evtID + "_resp"
+		eval2, d2 := EvaluateAndLearn(target, rec.ResponseAct, rec.Response, e.Config.LearningRate, e.StepNum, tEvtID, e.Config.Ablation)
 		e.AttractionDeltas = append(e.AttractionDeltas, d2...)
+		e.PsychUpdates = append(e.PsychUpdates, eval2.Updates...)
 	} else if rec.Execution == "executed" && (rec.Action == ActionStartConversation || rec.Action == ActionContinueConversation || rec.Action == ActionSelfDisclosure) {
-		_, d2 := EvaluateAndLearn(target, rec.Action, "executed", e.Config.LearningRate*0.6, e.StepNum)
+		tEvtID := evtID + "_mutual"
+		eval2, d2 := EvaluateAndLearn(target, rec.Action, "executed", e.Config.LearningRate*0.6, e.StepNum, tEvtID, e.Config.Ablation)
 		e.AttractionDeltas = append(e.AttractionDeltas, d2...)
+		e.PsychUpdates = append(e.PsychUpdates, eval2.Updates...)
+	}
+}
+
+func (e *Engine) recordOscillationAndSaturation(actA, actB ActionType, puA, puB []PsychUpdateRecord) {
+	pairs := []struct {
+		prev ActionType
+		cur  ActionType
+	}{
+		{e.Agents[0].LastAction, actA},
+		{e.Agents[1].LastAction, actB},
+	}
+	for _, p := range pairs {
+		if p.prev == "" {
+			continue
+		}
+		if p.prev == p.cur {
+			e.Metrics.RepeatActionCount++
+		}
+		if p.prev == ActionApproach && p.cur == ActionWithdraw {
+			e.Metrics.ApproachWithdrawCount++
+		}
+		if p.prev == ActionWithdraw && p.cur == ActionApproach {
+			e.Metrics.WithdrawApproachCount++
+		}
+		if p.prev == ActionWithdraw && p.cur == ActionWithdraw {
+			e.Metrics.WithdrawWithdrawCount++
+		}
+		if p.prev == ActionRequestSpace && p.cur == ActionRequestSpace {
+			e.Metrics.SpaceSpaceCount++
+		}
+	}
+	if e.Metrics.SelectedActions > 0 {
+		e.Metrics.RepeatActionRatio = float64(e.Metrics.RepeatActionCount) / float64(e.Metrics.SelectedActions)
+	}
+	for _, ag := range e.Agents {
+		if ag.Psych.Relation.RomanticAttraction > e.Metrics.MaxRomanticAttraction {
+			e.Metrics.MaxRomanticAttraction = ag.Psych.Relation.RomanticAttraction
+		}
+		if ag.Psych.Relation.SexualAttraction > e.Metrics.MaxSexualAttraction {
+			e.Metrics.MaxSexualAttraction = ag.Psych.Relation.SexualAttraction
+		}
+		if ag.Psych.Relation.RomanticAttraction >= 0.95 {
+			e.Metrics.StepsAt095Plus++
+		}
+		if ag.Psych.Relation.RomanticAttraction >= 1.0-1e-9 {
+			e.Metrics.StepsAt10++
+		}
+		if (ag.Status == StatusDating || ag.Status == StatusPartner) && e.Metrics.RelationshipFirstStep == 0 {
+			e.Metrics.RelationshipFirstStep = e.StepNum
+		}
+	}
+	for _, u := range puA {
+		if u.Clamped {
+			e.Metrics.UpperClampCount++
+		}
+	}
+	for _, u := range puB {
+		if u.Clamped {
+			e.Metrics.UpperClampCount++
+		}
 	}
 }
 

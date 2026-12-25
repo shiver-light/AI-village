@@ -191,6 +191,27 @@ func VerifyAndExecuteAction(
 
 	// 2. Hard boundary check (cannot be bypassed by utility, RNG, or drive).
 	if scope, hasScope := ActionToBoundaryScope(action); hasScope {
+		if rule, ok := actor.Boundaries[scope]; ok && rule != nil && rule.Status != BoundAllowed {
+			rec.Execution = "blocked"
+			rec.BlockReason = fmt.Sprintf("self_boundary_%s_%s", scope, rule.Status)
+			metrics.BoundaryRejections++
+			ev := CausalEvent{
+				EventID:   nextEventID(),
+				Step:      step,
+				Day:       day,
+				Slot:      slot,
+				Type:      "boundary_blocked",
+				Lifecycle: LifecycleCancelled,
+				ActorID:   actor.ID,
+				TargetID:  target.ID,
+				Action:    action,
+				Outcome:   "boundary_blocked",
+				Reason:    rec.BlockReason,
+			}
+			events = append(events, ev)
+			rec.CausalEventIDs = append(rec.CausalEventIDs, ev.EventID)
+			return rec, events
+		}
 		if blocked, reason := actor.IsBlockedBy(target, scope); blocked {
 			rec.Execution = "blocked"
 			rec.BlockReason = reason
@@ -271,16 +292,21 @@ func VerifyAndExecuteAction(
 		rec.Execution = "executed"
 		applyAcceptedOrDeclinedEffects(actor, target, action, resp, step)
 
+		lifecycle := LifecycleDeclined
+		if resp == "accepted" {
+			lifecycle = LifecycleAccepted
+		}
 		ev := CausalEvent{
-			EventID:  nextEventID(),
-			Step:     step,
-			Day:      day,
-			Slot:     slot,
-			Type:     "interaction_with_response",
-			ActorID:  actor.ID,
-			TargetID: target.ID,
-			Action:   action,
-			Outcome:  resp,
+			EventID:   nextEventID(),
+			Step:      step,
+			Day:       day,
+			Slot:      slot,
+			Type:      "interaction_with_response",
+			Lifecycle: lifecycle,
+			ActorID:   actor.ID,
+			TargetID:  target.ID,
+			Action:    action,
+			Outcome:   resp,
 			Details: map[string]interface{}{
 				"response_action": respAct,
 			},
@@ -336,6 +362,10 @@ func applyAcceptedOrDeclinedEffects(actor, target *Agent, action ActionType, res
 		target.PendingProposalFrom = ""
 
 	case ActionExpressRomanticInterest:
+		actor.ExpressedRomanticInterest = true
+		actor.PartnerKnowsRomanticInterest = true
+		actor.LastRomanticExpressionStep = step
+		actor.LastRomanticIntimacyAtExpr = actor.Psych.Relation.Intimacy
 		if resp == "accepted" && actor.Status == StatusStranger {
 			actor.Status = StatusAcquainted
 			target.Status = StatusAcquainted
@@ -366,6 +396,8 @@ func applyDirectActionEffects(actor, target *Agent, action ActionType, step int)
 	case ActionStartConversation:
 		actor.InConversation = true
 		target.InConversation = true
+		actor.ConversationTurns = 1
+		target.ConversationTurns = 1
 		if actor.Status == StatusStranger {
 			actor.Status = StatusAcquainted
 		}
@@ -376,11 +408,15 @@ func applyDirectActionEffects(actor, target *Agent, action ActionType, step int)
 	case ActionContinueConversation, ActionSelfDisclosure:
 		actor.InConversation = true
 		target.InConversation = true
+		actor.ConversationTurns++
+		target.ConversationTurns++
 
 	case ActionAcceptInvitation:
 		actor.PendingInvitationFrom = ""
 		actor.InConversation = true
 		target.InConversation = true
+		actor.ConversationTurns++
+		target.ConversationTurns++
 
 	case ActionDeclineInvitation:
 		actor.PendingInvitationFrom = ""
@@ -399,16 +435,22 @@ func applyDirectActionEffects(actor, target *Agent, action ActionType, step int)
 	case ActionRequestSpace:
 		actor.InConversation = false
 		target.InConversation = false
+		actor.ConversationTurns = 0
+		target.ConversationTurns = 0
 		actor.SpaceCooldownSteps = 3
 		target.SpaceCooldownSteps = 3
 
 	case ActionWithdraw:
 		actor.InConversation = false
 		target.InConversation = false
+		actor.ConversationTurns = 0
+		target.ConversationTurns = 0
 
 	case ActionEndRelationship:
 		actor.InConversation = false
 		target.InConversation = false
+		actor.ConversationTurns = 0
+		target.ConversationTurns = 0
 		actor.Status = StatusSeparated
 		target.Status = StatusSeparated
 		actor.Consent.Revoke(ScopeRelationship, ConsentWithdrawn, step)

@@ -287,7 +287,10 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 
 	socialMode, socialWeight, _ := e.Motivation.Resolve(ag.ID, motivation.ModSocial)
 	psychMode, psychWeight, _ := e.Motivation.Resolve(ag.ID, motivation.ModPsychsexual)
-	if socialMode == motivation.ModeOff && psychMode != motivation.ModeActive {
+	if socialMode != motivation.ModeActive && psychMode != motivation.ModeActive {
+		return false
+	}
+	if ag.CurrentAction != nil && ag.CurrentAction.Type != behavior.ActionIdle && !ag.CurrentAction.Interruptible {
 		return false
 	}
 
@@ -331,7 +334,7 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 		}
 	}
 
-	if socialMode == motivation.ModeOff {
+	if socialMode != motivation.ModeActive {
 		cands = nil
 	}
 	out, err := e.SocialDecider.Decide(context.Background(), social.SocialDecisionInput{

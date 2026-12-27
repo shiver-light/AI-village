@@ -244,6 +244,14 @@ func (r *Registry) ApplyPreset(name string) error {
 		s := r.world[ModPsychsexual]
 		s.Mode = ModeShadow
 		r.world[ModPsychsexual] = s
+	case "psychsexual_minimal":
+		setAll(ModeOff, 1.0)
+		for _, id := range []ModuleID{ModPhysiology, ModPsychsexual} {
+			s := r.world[id]
+			s.Mode = ModeActive
+			s.Weight = 1.0
+			r.world[id] = s
+		}
 	case "psychsexual_only":
 		setAll(ModeOff, 1.0)
 		for _, id := range []ModuleID{ModPhysiology, ModWork, ModRest, ModPsychsexual} {

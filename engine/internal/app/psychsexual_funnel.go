@@ -24,29 +24,41 @@ type PsychsexualFunnelReport struct {
 	PsychInteractions int              `json:"psych_interactions"`
 	CompletedPsychInt int              `json:"completed_psych_interactions"`
 	HomeVisits        int              `json:"home_visits"`
-	WinRate           float64          `json:"win_rate"`
-	ProbeToInitRate   float64          `json:"probe_to_init_rate"`
-	FeedbackConvRate  float64          `json:"feedback_conv_rate"`
-	BlockReasons      map[string]int64 `json:"block_reasons"`
+	WinRate               float64          `json:"win_rate"`
+	ProbeToInitRate       float64          `json:"probe_to_init_rate"`
+	FeedbackConvRate      float64          `json:"feedback_conv_rate"`
+	CausalUnique          int64            `json:"causal_unique"`
+	CausalProposed        int64            `json:"causal_proposed"`
+	CausalCompleted       int64            `json:"causal_completed"`
+	CausalRejected        int64            `json:"causal_rejected"`
+	CausalBlocked         int64            `json:"causal_blocked"`
+	CausalRelationChanged int64            `json:"causal_relation_changed"`
+	BlockReasons          map[string]int64 `json:"block_reasons"`
 }
 
 func BuildPsychsexualFunnelReport(eng *Engine, preset string, days int) PsychsexualFunnelReport {
 	st := eng.PsychSexual.Stats
 	rep := PsychsexualFunnelReport{
-		Preset:            preset,
-		Days:              days,
-		Seed:              eng.Seed,
-		IntentEvaluations: st.IntentEvaluationCount,
-		CompetitionCount:  st.CompetitionCount,
-		CompetitionWins:   st.CompetitionWins,
-		ExecutedProbes:    st.ExecutedProbeCount,
-		ExecutedInitiates: st.ExecutedInitiateCount,
-		ExecutedFantasies: st.ExecutedFantasyCount,
-		ExecutedWithdraws: st.ExecutedWithdrawCount,
-		ActiveBlocked:     st.ActiveBlockedCount,
-		ActiveRejected:    st.ActiveRejectedCount,
-		FeedbackApplied:   st.FeedbackAppliedCount,
-		BlockReasons:      make(map[string]int64),
+		Preset:                preset,
+		Days:                  days,
+		Seed:                  eng.Seed,
+		IntentEvaluations:     st.IntentEvaluationCount,
+		CompetitionCount:      st.CompetitionCount,
+		CompetitionWins:       st.CompetitionWins,
+		ExecutedProbes:        st.ExecutedProbeCount,
+		ExecutedInitiates:     st.ExecutedInitiateCount,
+		ExecutedFantasies:     st.ExecutedFantasyCount,
+		ExecutedWithdraws:     st.ExecutedWithdrawCount,
+		ActiveBlocked:         st.ActiveBlockedCount,
+		ActiveRejected:        st.ActiveRejectedCount,
+		FeedbackApplied:       st.FeedbackAppliedCount,
+		CausalUnique:          st.CausalUniqueCount,
+		CausalProposed:        st.CausalProposedCount,
+		CausalCompleted:       st.CausalCompletedCount,
+		CausalRejected:        st.CausalRejectedCount,
+		CausalBlocked:         st.CausalBlockedCount,
+		CausalRelationChanged: st.CausalRelationChangedCount,
+		BlockReasons:          make(map[string]int64),
 	}
 	for k, v := range st.BlockReasonDistribution {
 		rep.BlockReasons[k] = v
@@ -88,9 +100,10 @@ func BuildPsychsexualFunnelReport(eng *Engine, preset string, days int) Psychsex
 }
 
 func (r PsychsexualFunnelReport) SummaryLine() string {
-	return fmt.Sprintf("[%s | %dd] Comp=%d Wins=%d(%.1f%%) Probe=%d Init=%d Fan=%d Withd=%d PsychInts=%d(Done=%d) Visits=%d Blk=%d Rej=%d Fb=%d | Reasons=%v",
+	return fmt.Sprintf("[%s | %dd] Comp=%d Wins=%d(%.1f%%) Probe=%d Init=%d Fan=%d Withd=%d PsychInts=%d(Done=%d) Visits=%d | CausalFunnel(Uniq=%d Prop=%d Done=%d Rej=%d Blk=%d Rel=%d) | Reasons=%v",
 		r.Preset, r.Days, r.CompetitionCount, r.CompetitionWins, r.WinRate*100,
 		r.ExecutedProbes, r.ExecutedInitiates, r.ExecutedFantasies, r.ExecutedWithdraws,
 		r.PsychInteractions, r.CompletedPsychInt, r.HomeVisits,
-		r.ActiveBlocked, r.ActiveRejected, r.FeedbackApplied, r.BlockReasons)
+		r.CausalUnique, r.CausalProposed, r.CausalCompleted, r.CausalRejected, r.CausalBlocked, r.CausalRelationChanged,
+		r.BlockReasons)
 }

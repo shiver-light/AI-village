@@ -243,13 +243,13 @@ func _edge_value(r: Dictionary) -> float:
 	if layer_mode == "overall":
 		return float(r.get("affection", 0)) * 0.45 + float(r.get("trust", 0)) * 0.35 + float(r.get("familiarity", 0)) * 0.25
 	if layer_mode == "sexual_attr":
-		return float(r.get("attraction", 0)) * 0.8 + float(r.get("dependence", 0)) * 0.2
+		return float(r.get("sexual_attr", 0)) * 100.0
 	if layer_mode == "romantic_attr":
-		return float(r.get("attraction", 0)) * 0.7 + float(r.get("affection", 0)) * 0.3
+		return float(r.get("romantic_attr", 0)) * 100.0
 	if layer_mode == "intimacy":
-		return float(r.get("trust", 0)) * 0.5 + float(r.get("familiarity", 0)) * 0.5
+		return float(r.get("intimacy_score", 0)) * 100.0
 	if layer_mode == "psychsexual":
-		return float(r.get("attraction", 0)) * 0.6 + float(r.get("trust", 0)) * 0.4
+		return float(r.get("psychsexual_uact", 0)) * 100.0
 	return float(r.get(layer_mode, 0))
 
 func _edge_color(r: Dictionary, val: float) -> Color:

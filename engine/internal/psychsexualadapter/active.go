@@ -135,6 +135,7 @@ func (m *RuntimeManager) RecordCompetitionAndCounterfactual(
 	m.Stats.CompetitionCount++
 	if won {
 		m.Stats.CompetitionWins++
+		m.markCausalStageLocked(causalID, 1)
 	}
 	actionChanged := winnerWithPS != winnerWithoutPS
 	targetChanged := targetWithPS != targetWithoutPS
@@ -242,6 +243,7 @@ func (m *RuntimeManager) RecordExecutionOutcome(
 
 	switch outcome {
 	case "completed":
+		m.markCausalStageLocked(causalID, 2)
 		if intent == psychsexual.ActionInitiate {
 			ar.Engine.ApplyExecutionFeedback(psychsexual.ActionInitiate, true, true)
 			m.Stats.ExecutedInitiateCount++
@@ -260,10 +262,12 @@ func (m *RuntimeManager) RecordExecutionOutcome(
 			m.Stats.ExecutedWithdrawCount++
 		}
 	case "rejected":
+		m.markCausalStageLocked(causalID, 4)
 		ar.Engine.ApplyExecutionFeedback(intent, false, true)
 		m.Stats.ActiveRejectedCount++
 		feedbackApplied = true
 	case "environment_blocked":
+		m.markCausalStageLocked(causalID, 8)
 		m.Stats.ActiveBlockedCount++
 	case "competition_lost", "withdrawn":
 		// Do NOT apply premature refractory or rejection cooldown
@@ -293,4 +297,42 @@ func (m *RuntimeManager) RecordExecutionOutcome(
 			"feedback_applied": feedbackApplied,
 		},
 	})
+}
+
+func (m *RuntimeManager) markCausalStageLocked(causalID string, bit uint8) {
+	if causalID == "" {
+		return
+	}
+	if m.causalStages == nil {
+		m.causalStages = make(map[string]uint8)
+	}
+	prev, seen := m.causalStages[causalID]
+	if !seen {
+		m.Stats.CausalUniqueCount++
+	}
+	if prev&bit != 0 {
+		return
+	}
+	m.causalStages[causalID] = prev | bit
+	switch bit {
+	case 1:
+		m.Stats.CausalProposedCount++
+	case 2:
+		m.Stats.CausalCompletedCount++
+	case 4:
+		m.Stats.CausalRejectedCount++
+	case 8:
+		m.Stats.CausalBlockedCount++
+	case 16:
+		m.Stats.CausalRelationChangedCount++
+	}
+}
+
+func (m *RuntimeManager) RecordRelationChangedByCausalID(causalID string) {
+	if !m.IsActiveMode() || causalID == "" {
+		return
+	}
+	m.mu.Lock()
+	m.markCausalStageLocked(causalID, 16)
+	m.mu.Unlock()
 }

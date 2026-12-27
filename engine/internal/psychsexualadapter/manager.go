@@ -162,6 +162,7 @@ type RuntimeManager struct {
 	ModCfg                config.PsychSexualModuleConfig
 	Agents                map[string]*AgentRuntime
 	AppliedOutcomes       map[string]bool
+	causalStages          map[string]uint8
 	Stats                 RuntimeStats
 	Telemetry             *TelemetrySink
 	DailyRows             []DailyStateRow

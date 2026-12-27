@@ -15,6 +15,7 @@ import (
 	"between-mountains/engine/internal/interaction"
 	"between-mountains/engine/internal/motivation"
 	"between-mountains/engine/internal/psychology"
+	"between-mountains/engine/internal/psychsexualadapter"
 	"between-mountains/engine/internal/relcognition"
 )
 
@@ -1037,7 +1038,48 @@ func (s *Server) handleSnapshot(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleRelationships(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, s.engine.RelMgr.All())
+	rels := s.engine.RelMgr.All()
+	out := make([]map[string]any, 0, len(rels))
+	for _, rel := range rels {
+		raw, err := json.Marshal(rel)
+		if err != nil {
+			continue
+		}
+		var m map[string]any
+		if err := json.Unmarshal(raw, &m); err != nil {
+			continue
+		}
+		var sexAttr, romAttr, intScore, psUAct float64
+		if s.engine.AttrGraph != nil {
+			if att, ok := s.engine.AttrGraph.GetAttraction(rel.SourceID, rel.TargetID); ok && att != nil {
+				sexAttr = att.Dim("Sexual")
+				romAttr = att.Dim("Romantic")
+			}
+		}
+		if s.engine.Intimacy != nil {
+			if imSt, ok := s.engine.Intimacy.GetState(rel.SourceID, rel.TargetID); ok {
+				intScore = imSt.TargetSexualDesire*0.5 + imSt.Trust*0.5
+			}
+		}
+		if s.engine.PsychSexual != nil {
+			if snap, ok := s.engine.PsychSexual.GetAgentSnapshot(rel.SourceID); ok {
+				if tes, ok2 := snap["target_evaluations"].([]*psychsexualadapter.TargetEval); ok2 {
+					for _, te := range tes {
+						if te != nil && te.TargetID == rel.TargetID {
+							psUAct = te.UAct
+							break
+						}
+					}
+				}
+			}
+		}
+		m["sexual_attr"] = sexAttr
+		m["romantic_attr"] = romAttr
+		m["intimacy_score"] = intScore
+		m["psychsexual_uact"] = psUAct
+		out = append(out, m)
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (s *Server) handleRelationshipDetail(w http.ResponseWriter, r *http.Request) {

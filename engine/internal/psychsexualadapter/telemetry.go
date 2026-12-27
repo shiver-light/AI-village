@@ -65,6 +65,14 @@ type RuntimeStats struct {
 	ActiveRejectedCount       int64 `json:"active_rejected_count"`
 	ActiveBlockedCount        int64 `json:"active_blocked_count"`
 	FeedbackAppliedCount      int64 `json:"feedback_applied_count"`
+
+	// Full-lifecycle CausalID cumulative funnel counters (untruncated across 30/90d)
+	CausalUniqueCount          int64 `json:"causal_unique_count"`
+	CausalProposedCount        int64 `json:"causal_proposed_count"`
+	CausalCompletedCount       int64 `json:"causal_completed_count"`
+	CausalRejectedCount        int64 `json:"causal_rejected_count"`
+	CausalBlockedCount         int64 `json:"causal_blocked_count"`
+	CausalRelationChangedCount int64 `json:"causal_relation_changed_count"`
 }
 
 // TelemetrySink manages bounded in-memory logs and optional streaming JSONL output.

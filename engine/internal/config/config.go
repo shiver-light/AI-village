@@ -578,10 +578,11 @@ type Bundle struct {
 
 type PrivateSpaceConfig struct {
 	PrivateSpace struct {
-		Enabled               bool  `yaml:"enabled"`
-		AllowPartnerAutoEntry bool  `yaml:"allow_partner_auto_entry"`
-		VisitCooldownSeconds  int64 `yaml:"visit_cooldown_seconds"`
-		MaxGuestsPerHome      int   `yaml:"max_guests_per_home"`
+		Enabled                bool  `yaml:"enabled"`
+		JointActivitiesEnabled bool  `yaml:"joint_activities_enabled"`
+		AllowPartnerAutoEntry  bool  `yaml:"allow_partner_auto_entry"`
+		VisitCooldownSeconds   int64 `yaml:"visit_cooldown_seconds"`
+		MaxGuestsPerHome       int   `yaml:"max_guests_per_home"`
 	} `yaml:"private_space"`
 }
 
@@ -1172,6 +1173,7 @@ func LoadAll(rootDir string) (*Bundle, error) {
 		}
 	}
 	b.PrivateSpace.PrivateSpace.Enabled = true
+	b.PrivateSpace.PrivateSpace.JointActivitiesEnabled = true
 	b.PrivateSpace.PrivateSpace.AllowPartnerAutoEntry = true
 	b.PrivateSpace.PrivateSpace.VisitCooldownSeconds = 900
 	b.PrivateSpace.PrivateSpace.MaxGuestsPerHome = 3

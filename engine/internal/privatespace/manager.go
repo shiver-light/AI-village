@@ -7,18 +7,20 @@ import (
 )
 
 type Config struct {
-	Enabled               bool  `yaml:"enabled" json:"enabled"`
-	AllowPartnerAutoEntry bool  `yaml:"allow_partner_auto_entry" json:"allow_partner_auto_entry"`
-	VisitCooldownSeconds  int64 `yaml:"visit_cooldown_seconds" json:"visit_cooldown_seconds"`
-	MaxGuestsPerHome      int   `yaml:"max_guests_per_home" json:"max_guests_per_home"`
+	Enabled                bool  `yaml:"enabled" json:"enabled"`
+	JointActivitiesEnabled bool  `yaml:"joint_activities_enabled" json:"joint_activities_enabled"`
+	AllowPartnerAutoEntry  bool  `yaml:"allow_partner_auto_entry" json:"allow_partner_auto_entry"`
+	VisitCooldownSeconds   int64 `yaml:"visit_cooldown_seconds" json:"visit_cooldown_seconds"`
+	MaxGuestsPerHome       int   `yaml:"max_guests_per_home" json:"max_guests_per_home"`
 }
 
 func DefaultConfig() Config {
 	return Config{
-		Enabled:               true,
-		AllowPartnerAutoEntry: true,
-		VisitCooldownSeconds:  900,
-		MaxGuestsPerHome:      3,
+		Enabled:                true,
+		JointActivitiesEnabled: true,
+		AllowPartnerAutoEntry:  true,
+		VisitCooldownSeconds:   900,
+		MaxGuestsPerHome:       3,
 	}
 }
 
@@ -77,12 +79,14 @@ type VisitLogEntry struct {
 }
 
 type Manager struct {
-	mu      sync.RWMutex
-	Cfg     Config
-	spaces  map[string]*SpaceInfo
-	byOwner map[string]string
-	logs    []VisitLogEntry
-	maxLogs int
+	mu         sync.RWMutex
+	Cfg        Config
+	spaces     map[string]*SpaceInfo
+	byOwner    map[string]string
+	sessions   map[string]*VisitSession
+	sessionSeq int64
+	logs       []VisitLogEntry
+	maxLogs    int
 }
 
 func NewManager(cfg Config) *Manager {
@@ -93,10 +97,11 @@ func NewManager(cfg Config) *Manager {
 		cfg.MaxGuestsPerHome = 3
 	}
 	return &Manager{
-		Cfg:     cfg,
-		spaces:  make(map[string]*SpaceInfo),
-		byOwner: make(map[string]string),
-		maxLogs: 500,
+		Cfg:      cfg,
+		spaces:   make(map[string]*SpaceInfo),
+		byOwner:  make(map[string]string),
+		sessions: make(map[string]*VisitSession),
+		maxLogs:  500,
 	}
 }
 
@@ -329,9 +334,11 @@ func (m *Manager) Snapshot() map[string]any {
 		list = append(list, &cp)
 	}
 	return map[string]any{
-		"enabled":     m.Cfg.Enabled,
-		"spaces":      list,
-		"recent_logs": m.logs,
-		"count":       fmt.Sprintf("%d", len(list)),
+		"enabled":          m.Cfg.Enabled,
+		"joint_activities": m.Cfg.JointActivitiesEnabled,
+		"spaces":           list,
+		"recent_sessions":  m.RecentSessions(20),
+		"recent_logs":      m.logs,
+		"count":            fmt.Sprintf("%d", len(list)),
 	}
 }

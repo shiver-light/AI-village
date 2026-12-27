@@ -204,7 +204,12 @@ func (e *Engine) handleHomeVisitArrivalLocked(ag *agent.Agent, act *behavior.Act
 		fmt.Sprintf("%s进入了%s。", ag.Name, e.targetName(act.Target)),
 		map[string]any{"building_id": act.Target}, nil)
 
-	// Start joint indoor activity; psychsexual motive still goes through independent intimate consent
+	// Start multi-stage private joint activity session (or single-shot fallback if joint activities disabled)
+	if e.PrivateSpace.Cfg.JointActivitiesEnabled {
+		sess := e.PrivateSpace.StartSession(act.Target, owner.ID, ag.ID, now)
+		e.StartNextPrivateActivityLocked(sess, now)
+		return
+	}
 	if motive == "psychsexual" && e.PsychSexual != nil && e.PsychSexual.IsActiveMode() {
 		e.proposePsychsexualInteractionLocked(ag, owner, act, now)
 		return

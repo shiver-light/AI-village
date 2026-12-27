@@ -49,6 +49,7 @@ type WorldSnapshot struct {
 	PlanningJSON      json.RawMessage `json:"planning,omitempty"`
 	GroupsJSON        json.RawMessage `json:"groups,omitempty"`
 	PsychSexualJSON   json.RawMessage `json:"psychsexual,omitempty"`
+	PrivateSpaceJSON  json.RawMessage `json:"private_space,omitempty"`
 }
 
 type SQLiteStore struct {

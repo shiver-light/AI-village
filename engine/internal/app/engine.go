@@ -243,10 +243,11 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 		villagePsychAgents: make(map[string]bool),
 		Motivation:         motivation.NewRegistry(),
 		PrivateSpace: privatespace.NewManager(privatespace.Config{
-			Enabled:               cfg.PrivateSpace.PrivateSpace.Enabled,
-			AllowPartnerAutoEntry: cfg.PrivateSpace.PrivateSpace.AllowPartnerAutoEntry,
-			VisitCooldownSeconds:  cfg.PrivateSpace.PrivateSpace.VisitCooldownSeconds,
-			MaxGuestsPerHome:      cfg.PrivateSpace.PrivateSpace.MaxGuestsPerHome,
+			Enabled:                cfg.PrivateSpace.PrivateSpace.Enabled,
+			JointActivitiesEnabled: cfg.PrivateSpace.PrivateSpace.JointActivitiesEnabled,
+			AllowPartnerAutoEntry:  cfg.PrivateSpace.PrivateSpace.AllowPartnerAutoEntry,
+			VisitCooldownSeconds:   cfg.PrivateSpace.PrivateSpace.VisitCooldownSeconds,
+			MaxGuestsPerHome:       cfg.PrivateSpace.PrivateSpace.MaxGuestsPerHome,
 		}),
 	}
 	for _, ch := range cfg.Characters {
@@ -729,6 +730,12 @@ func (e *Engine) restoreSnapshot(snap *storage.WorldSnapshot) error {
 	} else if e.Groups != nil {
 		for _, id := range e.AgentOrder {
 			e.Groups.InitAgent(id, e.Agents[id].Personality)
+		}
+	}
+	if len(snap.PrivateSpaceJSON) > 0 && e.PrivateSpace != nil {
+		var ps privatespace.PersistedState
+		if err := json.Unmarshal(snap.PrivateSpaceJSON, &ps); err == nil {
+			e.PrivateSpace.RestoreState(ps)
 		}
 	}
 	if e.PsychSexual != nil && e.PsychSexual.Enabled {
@@ -1608,6 +1615,10 @@ func (e *Engine) saveSnapshotLocked() error {
 	if e.PsychSexual != nil && e.PsychSexual.Enabled && e.PsychSexual.PersistenceEnabled {
 		rawPsychSexual, _ = json.Marshal(e.PsychSexual.SnapshotState())
 	}
+	var rawPrivateSpace json.RawMessage
+	if e.PrivateSpace != nil {
+		rawPrivateSpace, _ = json.Marshal(e.PrivateSpace.SnapshotState())
+	}
 	snap := storage.WorldSnapshot{
 		WorldID:           e.Cfg.World.World.ID,
 		WorldName:         e.Cfg.World.World.Name,
@@ -1642,6 +1653,7 @@ func (e *Engine) saveSnapshotLocked() error {
 		PlanningJSON:      rawPlanning,
 		GroupsJSON:        rawGroups,
 		PsychSexualJSON:   rawPsychSexual,
+		PrivateSpaceJSON:  rawPrivateSpace,
 	}
 	return e.Store.SaveSnapshot(snap)
 }

@@ -1841,6 +1841,7 @@ func (e *Engine) finishAndClearInteractionLocked(in *interaction.Interaction, st
 	} else {
 		e.broadcastMsg("INTERACTION_CANCELLED", now, finished)
 	}
+	e.CompletePrivateActivityStageLocked(finished, st, now, reason)
 }
 
 func (e *Engine) startWalkActionLocked(ag *agent.Agent, actType behavior.ActionType, targetID string, goal config.Point, reason string, now int64, occupied map[config.Point]bool) {

@@ -162,6 +162,14 @@ func (e *Engine) finishDate(in *interaction.Interaction, now int64) {
 	switch response {
 	case courtship.RespAcceptRelationshipProposal:
 		e.dateEvent(in, now, "confirmed", "双方确认了恋爱关系")
+		if e.RunLogger != nil {
+			e.RunLogger.LogRelationship("partner_confirmed", map[string]any{
+				"world_time": now,
+				"agent_a":    a,
+				"agent_b":    b,
+				"status":     "RomanticPartner",
+			})
+		}
 	case courtship.RespReciprocateInterest:
 		e.dateEvent(in, now, "reciprocated", "双方表达了好感")
 	case courtship.RespNeedTime, courtship.RespInterestWithoutCommitment:

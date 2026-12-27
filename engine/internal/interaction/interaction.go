@@ -188,16 +188,28 @@ func (m *Manager) Restore(active []*Interaction, commits []*Commitment) {
 	defer m.mu.Unlock()
 	m.active = make(map[string]*Interaction)
 	m.agentBusy = make(map[string]string)
+	m.history = nil
+	seenHistory := make(map[string]bool)
 	for _, in := range active {
+		if in == nil {
+			continue
+		}
 		if in.State == StateCompleted || in.State == StateCancelled ||
 			in.State == StateInterrupted || in.State == StateExpired ||
 			in.State == StateRejected || in.State == StateFailed {
+			if !seenHistory[in.ID] {
+				seenHistory[in.ID] = true
+				m.history = append(m.history, in)
+			}
 			continue
 		}
 		m.active[in.ID] = in
 		for _, pid := range in.Participants {
 			m.agentBusy[pid] = in.ID
 		}
+	}
+	if len(m.history) > 500 {
+		m.history = m.history[len(m.history)-500:]
 	}
 	m.commitments = make(map[string]*Commitment)
 	for _, c := range commits {

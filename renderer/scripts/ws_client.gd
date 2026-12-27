@@ -94,9 +94,12 @@ func _handle_message(raw: String) -> void:
 	var payload = msg.get("payload", {})
 
 	if msg_type == "WORLD_SNAPSHOT":
+		var prev_seq := _last_seq
 		_last_seq = seq
 		if typeof(payload) == TYPE_DICTIONARY:
 			emit_signal("snapshot_received", payload)
+		if prev_seq > 0 and seq > prev_seq:
+			_backfill_missed_events(prev_seq)
 		return
 
 	if msg_type == "PONG":
@@ -151,14 +154,39 @@ func post_control(endpoint: String, body: Dictionary = {}) -> void:
 	var json_body := JSON.stringify(body) if not body.is_empty() else "{}"
 	req.request(http_base + endpoint, headers, HTTPClient.METHOD_POST, json_body)
 
+func _backfill_missed_events(since_seq: int) -> void:
+	fetch_json("/events?since=" + str(since_seq), func(ev_list):
+		if typeof(ev_list) != TYPE_ARRAY:
+			return
+		for ev in ev_list:
+			if typeof(ev) == TYPE_DICTIONARY:
+				var eseq := int(ev.get("sequence", 0))
+				if eseq > _last_seq:
+					_last_seq = eseq
+				emit_signal("event_created", ev)
+	)
+
 func fetch_json(endpoint: String, cb: Callable) -> void:
+	fetch_json_with_error(endpoint, cb)
+
+func fetch_json_with_error(endpoint: String, cb: Callable, err_cb: Callable = Callable()) -> void:
 	var req := HTTPRequest.new()
 	add_child(req)
-	req.request_completed.connect(func(_r, code, _h, body_bytes: PackedByteArray):
+	req.request_completed.connect(func(result: int, code: int, _h, body_bytes: PackedByteArray):
 		req.queue_free()
-		if code == 200:
-			var parsed = JSON.parse_string(body_bytes.get_string_from_utf8())
-			if parsed != null:
-				cb.call(parsed)
+		if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+			if err_cb.is_valid():
+				err_cb.call("HTTP %d (result=%d) on %s" % [code, result, endpoint])
+			return
+		var parsed = JSON.parse_string(body_bytes.get_string_from_utf8())
+		if parsed == null:
+			if err_cb.is_valid():
+				err_cb.call("Invalid JSON from %s" % endpoint)
+			return
+		cb.call(parsed)
 	)
-	req.request(http_base + endpoint)
+	var err := req.request(http_base + endpoint)
+	if err != OK:
+		req.queue_free()
+		if err_cb.is_valid():
+			err_cb.call("Request failed (%d) on %s" % [err, endpoint])

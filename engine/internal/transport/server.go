@@ -11,7 +11,10 @@ import (
 	"github.com/gorilla/websocket"
 
 	"between-mountains/engine/internal/app"
+	"between-mountains/engine/internal/event"
+	"between-mountains/engine/internal/interaction"
 	"between-mountains/engine/internal/psychology"
+	"between-mountains/engine/internal/relcognition"
 )
 
 type Server struct {
@@ -272,12 +275,22 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	view := s.engine.SnapshotView()
+	meta := s.engine.RunMeta
 	writeJSON(w, http.StatusOK, map[string]any{
-		"status":     "ok",
-		"world_id":   view.WorldID,
-		"day":        view.Day,
-		"time":       view.Time,
-		"population": view.Population,
+		"status":            "ok",
+		"world_id":          view.WorldID,
+		"day":               view.Day,
+		"time":              view.Time,
+		"population":        view.Population,
+		"last_sequence":     s.engine.Bus.Sequence(),
+		"run_id":            meta.RunID,
+		"git_commit":        meta.GitCommit,
+		"characters_config": meta.CharactersConfig,
+		"psychsexual_mode":  meta.PsychSexualMode,
+		"seed":              meta.Seed,
+		"snapshot_source":   meta.SnapshotSource,
+		"log_dir":           meta.LogDir,
+		"run_meta":          meta,
 	})
 }
 
@@ -340,17 +353,25 @@ func (s *Server) handleAgentByID(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, http.StatusOK, pst)
 	case "psychsexual":
-		if s.engine.VillagePsych != nil {
-			if sum, ok := s.engine.VillagePsych.GetAgentSummary(id); ok {
-				sum["enabled"] = s.engine.EnablePsychsexual
-				writeJSON(w, http.StatusOK, sum)
-				return
-			}
-		}
-		writeJSON(w, http.StatusOK, map[string]any{
+		out := map[string]any{
 			"id":      id,
 			"enabled": s.engine.EnablePsychsexual,
-		})
+		}
+		if s.engine.VillagePsych != nil {
+			if sum, ok := s.engine.VillagePsych.GetAgentSummary(id); ok {
+				for k, v := range sum {
+					out[k] = v
+				}
+			}
+		}
+		if s.engine.PsychSexual != nil {
+			if rtSnap, ok := s.engine.PsychSexual.GetAgentSnapshot(id); ok {
+				out["runtime"] = rtSnap
+			}
+		}
+		writeJSON(w, http.StatusOK, out)
+	case "observer":
+		s.handleAgentObserver(w, id)
 	case "self-concept":
 		pst, ok := s.engine.Psych.GetState(id)
 		if !ok {
@@ -806,7 +827,7 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	if sinceStr := q.Get("since"); sinceStr != "" {
+	if sinceStr := q.Get("since"); sinceStr != "" && q.Get("paged") == "" && q.Get("agent_id") == "" && q.Get("category") == "" {
 		since, err := strconv.ParseInt(sinceStr, 10, 64)
 		if err != nil || since < 0 {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid since parameter"})
@@ -815,6 +836,7 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, s.engine.Bus.Since(since))
 		return
 	}
+
 	limit := 50
 	if lStr := q.Get("limit"); lStr != "" {
 		l, err := strconv.Atoi(lStr)
@@ -824,7 +846,108 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 		}
 		limit = l
 	}
-	writeJSON(w, http.StatusOK, s.engine.Bus.Recent(limit))
+	offset := 0
+	if oStr := q.Get("offset"); oStr != "" {
+		o, err := strconv.Atoi(oStr)
+		if err != nil || o < 0 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid offset parameter"})
+			return
+		}
+		offset = o
+	}
+	agentFilter := strings.TrimSpace(q.Get("agent_id"))
+	catFilter := strings.TrimSpace(q.Get("category"))
+	var sinceTime, untilTime int64
+	if st := q.Get("since_time"); st != "" {
+		sinceTime, _ = strconv.ParseInt(st, 10, 64)
+	}
+	if ut := q.Get("until_time"); ut != "" {
+		untilTime, _ = strconv.ParseInt(ut, 10, 64)
+	}
+
+	var base []event.Event
+	if sinceStr := q.Get("since"); sinceStr != "" {
+		if since, err := strconv.ParseInt(sinceStr, 10, 64); err == nil && since >= 0 {
+			base = s.engine.Bus.Since(since)
+		}
+	} else {
+		base = s.engine.Bus.Recent(2000)
+	}
+
+	if agentFilter == "" && catFilter == "" && sinceTime == 0 && untilTime == 0 && offset == 0 && q.Get("paged") == "" {
+		if len(base) > limit {
+			base = base[len(base)-limit:]
+		}
+		writeJSON(w, http.StatusOK, base)
+		return
+	}
+
+	filtered := make([]event.Event, 0, len(base))
+	for i := len(base) - 1; i >= 0; i-- {
+		ev := base[i]
+		if sinceTime > 0 && ev.WorldTime < sinceTime {
+			continue
+		}
+		if untilTime > 0 && ev.WorldTime > untilTime {
+			continue
+		}
+		if catFilter != "" && catFilter != "all" && eventCategory(ev) != catFilter {
+			continue
+		}
+		if agentFilter != "" {
+			matched := false
+			for _, pid := range ev.ActorIDs {
+				if pid == agentFilter {
+					matched = true
+					break
+				}
+			}
+			if !matched {
+				continue
+			}
+		}
+		filtered = append(filtered, ev)
+	}
+
+	total := len(filtered)
+	start := offset
+	if start > total {
+		start = total
+	}
+	end := start + limit
+	if end > total {
+		end = total
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"events":        filtered[start:end],
+		"total":         total,
+		"offset":        offset,
+		"limit":         limit,
+		"last_sequence": s.engine.Bus.Sequence(),
+	})
+}
+
+func eventCategory(ev event.Event) string {
+	switch ev.EventType {
+	case event.ActionStarted, event.ActionCompleted, event.ActionCancelled,
+		event.AgentEnteredBuilding, event.AgentExitedBuilding, event.AgentMoved:
+		return "action"
+	case event.InvitationSent, event.InvitationAccepted, event.InvitationRejected,
+		event.InteractionStarted, event.InteractionEnded,
+		event.ConversationStarted, event.ConversationEnded,
+		event.FirstMeeting, event.Greeting, event.SharedActivity,
+		event.HelpOffered, event.HelpReceived,
+		event.ConflictStarted, event.ConflictEnded,
+		event.ApologyOffered, event.ApologyAccepted, event.ApologyRejected:
+		return "social"
+	case event.PsychSexualEvent, event.EmotionChanged, event.NeedChanged, event.BeliefChanged, event.MemoryCreated:
+		return "psych"
+	case event.RelationshipChanged, event.RelationshipMilestone,
+		event.FriendshipFormed, event.FriendshipLost, event.AttractionDeveloped:
+		return "relationship"
+	default:
+		return "world"
+	}
 }
 
 func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
@@ -941,9 +1064,73 @@ func (s *Server) handleRelationshipDetail(w http.ResponseWriter, r *http.Request
 }
 
 func (s *Server) handleInteractions(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	agentFilter := strings.TrimSpace(q.Get("agent_id"))
+	stateFilter := strings.TrimSpace(q.Get("state"))
+	limit := 100
+	if lStr := q.Get("limit"); lStr != "" {
+		if l, err := strconv.Atoi(lStr); err == nil && l > 0 && l <= 500 {
+			limit = l
+		}
+	}
+	offset := 0
+	if oStr := q.Get("offset"); oStr != "" {
+		if o, err := strconv.Atoi(oStr); err == nil && o >= 0 {
+			offset = o
+		}
+	}
+
+	activeAll := s.engine.IntMgr.ActiveList()
+	historyAll := s.engine.IntMgr.RecentHistory(500)
+
+	filterList := func(src []*interaction.Interaction) []*interaction.Interaction {
+		out := make([]*interaction.Interaction, 0, len(src))
+		for _, in := range src {
+			if in == nil {
+				continue
+			}
+			if stateFilter != "" && stateFilter != "all" && string(in.State) != stateFilter {
+				continue
+			}
+			if agentFilter != "" {
+				found := in.InitiatorID == agentFilter
+				if !found {
+					for _, pid := range in.Participants {
+						if pid == agentFilter {
+							found = true
+							break
+						}
+					}
+				}
+				if !found {
+					continue
+				}
+			}
+			out = append(out, in)
+		}
+		return out
+	}
+
+	active := filterList(activeAll)
+	historyFiltered := filterList(historyAll)
+	// Reverse history so newest is first
+	for i, j := 0, len(historyFiltered)-1; i < j; i, j = i+1, j-1 {
+		historyFiltered[i], historyFiltered[j] = historyFiltered[j], historyFiltered[i]
+	}
+	totalHistory := len(historyFiltered)
+	start := offset
+	if start > totalHistory {
+		start = totalHistory
+	}
+	end := start + limit
+	if end > totalHistory {
+		end = totalHistory
+	}
+
 	writeJSON(w, http.StatusOK, map[string]any{
-		"active":  s.engine.IntMgr.ActiveList(),
-		"history": s.engine.IntMgr.RecentHistory(30),
+		"active":        active,
+		"history":       historyFiltered[start:end],
+		"total_history": totalHistory,
 	})
 }
 
@@ -1052,5 +1239,216 @@ func (s *Server) handleAttractionPair(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"forward": ab,
 		"reverse": ba,
+	})
+}
+
+func (s *Server) handleAgentObserver(w http.ResponseWriter, id string) {
+	ag, ok := s.engine.GetAgent(id)
+	if !ok {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "agent not found"})
+		return
+	}
+
+	nameOf := func(aid string) string {
+		if target, ok := s.engine.GetAgent(aid); ok && target != nil {
+			return target.Name
+		}
+		return aid
+	}
+
+	var psychState any
+	var activeEmotions any
+	if s.engine.Psych != nil {
+		if pst, ok := s.engine.Psych.GetState(id); ok && pst != nil {
+			psychState = pst
+			activeEmotions = psychology.ActiveEmotionsSorted(pst.Episodes)
+		}
+	}
+
+	var rtSnap any
+	if s.engine.PsychSexual != nil {
+		if snap, ok := s.engine.PsychSexual.GetAgentSnapshot(id); ok {
+			rtSnap = snap
+		}
+	}
+
+	villagePsych := map[string]any{"enabled": s.engine.EnablePsychsexual}
+	if s.engine.VillagePsych != nil {
+		if sum, ok := s.engine.VillagePsych.GetAgentSummary(id); ok {
+			for k, v := range sum {
+				villagePsych[k] = v
+			}
+		}
+	}
+
+	var recentPsych any
+	if s.engine.RunLogger != nil {
+		recentPsych = s.engine.RunLogger.RecentPsych(id, 40)
+	}
+
+	// Interactions for this agent (active + completed/rejected/cancelled history)
+	activeInts := make([]*interaction.Interaction, 0)
+	var currentTarget map[string]any
+	for _, in := range s.engine.IntMgr.ActiveList() {
+		if in == nil {
+			continue
+		}
+		involved := in.InitiatorID == id
+		var otherID string
+		for _, pid := range in.Participants {
+			if pid == id {
+				involved = true
+			} else if otherID == "" {
+				otherID = pid
+			}
+		}
+		if involved {
+			activeInts = append(activeInts, in)
+			if currentTarget == nil && otherID != "" {
+				currentTarget = map[string]any{
+					"agent_id":         otherID,
+					"agent_name":       nameOf(otherID),
+					"interaction_id":   in.ID,
+					"interaction_type": in.Type,
+					"state":            in.State,
+				}
+			}
+		}
+	}
+
+	histAll := s.engine.IntMgr.RecentHistory(300)
+	histInts := make([]*interaction.Interaction, 0)
+	for i := len(histAll) - 1; i >= 0; i-- {
+		in := histAll[i]
+		if in == nil {
+			continue
+		}
+		involved := in.InitiatorID == id
+		if !involved {
+			for _, pid := range in.Participants {
+				if pid == id {
+					involved = true
+					break
+				}
+			}
+		}
+		if involved {
+			histInts = append(histInts, in)
+			if len(histInts) >= 100 {
+				break
+			}
+		}
+	}
+
+	// Partner & relationship breakdown (never auto-creates partners)
+	var confirmedPartner map[string]any
+	confirmedPartnerID := ""
+	if s.engine.RelCog != nil {
+		for _, pair := range s.engine.RelCog.AllPairsForAgent(id) {
+			if pair == nil {
+				continue
+			}
+			otherID := pair.AgentB
+			if otherID == id {
+				otherID = pair.AgentA
+			}
+			if dir, ok := s.engine.RelCog.GetDirection(id, otherID); ok && dir != nil {
+				if dir.Identity.HasRomantic(relcognition.RomanticPartner) ||
+					dir.Identity.HasRomantic(relcognition.RomanticLongTermPartner) ||
+					dir.Identity.HasRomantic(relcognition.RomanticEngaged) ||
+					dir.Identity.HasRomantic(relcognition.RomanticMarried) {
+					confirmedPartnerID = otherID
+					confirmedPartner = map[string]any{
+						"agent_id":   otherID,
+						"agent_name": nameOf(otherID),
+						"status":     "RomanticPartner",
+						"confirmed":  true,
+					}
+					break
+				}
+			}
+		}
+	}
+
+	friends := make([]map[string]any, 0)
+	romanticInterests := make([]map[string]any, 0)
+	relsOut := make([]map[string]any, 0)
+	if s.engine.RelMgr != nil {
+		for _, r := range s.engine.RelMgr.ForAgent(id) {
+			relsOut = append(relsOut, map[string]any{
+				"target_id":   r.TargetID,
+				"target_name": nameOf(r.TargetID),
+				"familiarity": r.Familiarity,
+				"affection":   r.Affection,
+				"trust":       r.Trust,
+				"attraction":  r.Attraction,
+				"respect":     r.Respect,
+			})
+			if r.TargetID != confirmedPartnerID && r.Familiarity >= 45 && r.Affection >= 20 {
+				friends = append(friends, map[string]any{
+					"agent_id":    r.TargetID,
+					"agent_name":  nameOf(r.TargetID),
+					"familiarity": r.Familiarity,
+					"affection":   r.Affection,
+					"trust":       r.Trust,
+				})
+			}
+			isRomCog := false
+			if s.engine.RelCog != nil {
+				if dir, ok := s.engine.RelCog.GetDirection(id, r.TargetID); ok && dir != nil {
+					isRomCog = dir.Identity.HasRomantic(relcognition.RomanticInterested) ||
+						dir.Identity.HasRomantic(relcognition.RomanticCrush) ||
+						dir.Identity.HasRomantic(relcognition.RomanticMutualInterestBelief) ||
+						dir.Identity.HasRomantic(relcognition.RomanticDating)
+				}
+			}
+			if r.TargetID != confirmedPartnerID && (r.Attraction >= 20 || isRomCog) {
+				romanticInterests = append(romanticInterests, map[string]any{
+					"agent_id":   r.TargetID,
+					"agent_name": nameOf(r.TargetID),
+					"attraction": r.Attraction,
+					"affection":  r.Affection,
+				})
+			}
+		}
+	}
+
+	sexualAttractions := make([]map[string]any, 0)
+	if s.engine.AttrGraph != nil {
+		for _, st := range s.engine.AttrGraph.GetTopAttractions(id, "Sexual", 5) {
+			if st == nil || st.Dim("Sexual") <= 0.15 {
+				continue
+			}
+			sexualAttractions = append(sexualAttractions, map[string]any{
+				"agent_id":   st.TargetID,
+				"agent_name": nameOf(st.TargetID),
+				"sexual":     st.Dim("Sexual"),
+				"romantic":   st.Dim("Romantic"),
+				"salience":   st.Salience,
+			})
+		}
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"agent":               ag,
+		"run_meta":            s.engine.RunMeta,
+		"psychology":          psychState,
+		"active_emotions":     activeEmotions,
+		"decision_breakdowns": s.engine.LastBreakdowns[id],
+		"psychsexual_runtime": rtSnap,
+		"village_psych":       villagePsych,
+		"recent_psych_logs":   recentPsych,
+		"interactions": map[string]any{
+			"active":  activeInts,
+			"history": histInts,
+		},
+		"partner_status": map[string]any{
+			"confirmed_partner":          confirmedPartner,
+			"friends":                    friends,
+			"romantic_interests":         romanticInterests,
+			"sexual_attractions":         sexualAttractions,
+			"current_interaction_target": currentTarget,
+			"relationships":              relsOut,
+		},
 	})
 }

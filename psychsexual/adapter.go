@@ -103,6 +103,7 @@ type AgentRuntime struct {
 	Engine     *Engine
 	LastAction Action
 	LastConc   *ConcreteAction
+	LastStep   ActionResult
 }
 
 // DyadicRel 维护双人关系的信任度与亲密度。
@@ -223,6 +224,12 @@ func (v *VillageAdapter) GetAgentSummary(id string) (map[string]any, bool) {
 		"id":               ag.ID,
 		"name":             ag.Name,
 		"preset":           string(ag.Preset),
+		"ses":              ag.Engine.Traits.SES,
+		"a_phys":           st.APhys,
+		"a_free":           ag.LastStep.Metrics.AFree,
+		"u_fan":            ag.LastStep.Metrics.UFan,
+		"u_act":            ag.LastStep.Metrics.UAct,
+		"block_reason":     string(ag.LastStep.BlockReason),
 		"stage":            st.Stage,
 		"ntr_stage":        st.NTRStage,
 		"group_stage":      st.GroupStage,
@@ -277,8 +284,10 @@ func (v *VillageAdapter) TickDyad(idA, idB string, ctx WorldContext) (dirA, dirB
 
 	agA.LastAction = resA.Action
 	agA.LastConc = concA
+	agA.LastStep = resA
 	agB.LastAction = resB.Action
 	agB.LastConc = concB
+	agB.LastStep = resB
 
 	dirA = buildDirective(agA.Engine.State, resA, concA, evA)
 	applyExchangeSceneGate(&dirA, ctx.NearbyCount)

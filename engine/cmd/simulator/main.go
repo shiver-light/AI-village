@@ -142,6 +142,24 @@ func main() {
 		slog.Error("failed to initialize engine", "err", err)
 		os.Exit(1)
 	}
+	charsCfg := *charactersFlag
+	if charsCfg == "" {
+		charsCfg = "configs/characters.yaml"
+	}
+	if err := eng.InitRunLogger(rootDir, os.Getenv("AI_VILLAGE_GIT_COMMIT"), charsCfg); err != nil {
+		slog.Warn("failed to initialize run logger", "err", err)
+	}
+	defer eng.CloseRunLogger()
+	slog.Info("engine run metadata",
+		"run_id", eng.RunMeta.RunID,
+		"git_commit", eng.RunMeta.GitCommit,
+		"characters_config", eng.RunMeta.CharactersConfig,
+		"population", eng.RunMeta.Population,
+		"psychsexual_mode", eng.RunMeta.PsychSexualMode,
+		"seed", eng.RunMeta.Seed,
+		"snapshot_source", eng.RunMeta.SnapshotSource,
+		"log_dir", eng.RunMeta.LogDir,
+	)
 
 	if *headless {
 		start := time.Now()

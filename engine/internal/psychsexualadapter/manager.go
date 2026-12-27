@@ -951,3 +951,83 @@ func validateStateRange(st psychsexual.State) error {
 	}
 	return nil
 }
+
+// GetAgentSnapshot returns a read-only observer snapshot of an agent's psychsexual runtime state.
+func (m *RuntimeManager) GetAgentSnapshot(agentID string) (map[string]any, bool) {
+	if m == nil || !m.Enabled {
+		return nil, false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	ar, ok := m.Agents[agentID]
+	if !ok || ar == nil || ar.Engine == nil {
+		return nil, false
+	}
+	st := ar.Engine.State
+	tr := ar.BaselineTraits
+	targets := make([]*TargetEval, 0, len(ar.TargetEvaluations))
+	for _, te := range ar.TargetEvaluations {
+		if te == nil {
+			continue
+		}
+		cp := *te
+		targets = append(targets, &cp)
+	}
+	sort.Slice(targets, func(i, j int) bool { return targets[i].TargetID < targets[j].TargetID })
+
+	var uFan, uAct float64
+	var blockReason string
+	if ar.SelfEvaluation != nil {
+		uFan = ar.SelfEvaluation.UFan
+		uAct = ar.SelfEvaluation.UAct
+		blockReason = string(ar.SelfEvaluation.BlockReason)
+	}
+	if len(targets) > 0 {
+		best := targets[0]
+		for _, te := range targets[1:] {
+			if te.UAct > best.UAct || (te.UAct == best.UAct && te.UFan > best.UFan) {
+				best = te
+			}
+		}
+		uFan = best.UFan
+		uAct = best.UAct
+		if best.BlockReason != "" {
+			blockReason = string(best.BlockReason)
+		}
+	}
+	if ar.LastResult.BlockReason != "" {
+		blockReason = string(ar.LastResult.BlockReason)
+	}
+
+	return map[string]any{
+		"enabled":            m.Enabled,
+		"mode":               m.modeLabel(),
+		"agent_id":           agentID,
+		"trait_source":       ar.TraitSource,
+		"last_update_at":     ar.LastUpdateAt,
+		"ses":                tr.SES,
+		"sis1":               st.CurrSIS1,
+		"sis2":               st.CurrSIS2,
+		"baseline_sis1":      tr.SIS1,
+		"baseline_sis2":      tr.SIS2,
+		"a_phys":             st.APhys,
+		"a_free":             ar.LastAFree,
+		"c1":                 st.C1,
+		"e_ctrl":             st.ECtrl,
+		"u_fan":              uFan,
+		"u_act":              uAct,
+		"curr_alpha_gap":     st.CurrAlphaGap,
+		"habituation":        st.Habituation,
+		"dependence":         st.Dependence,
+		"shame_mode":         string(st.ShameMode),
+		"stage":              st.Stage,
+		"ntr_stage":          st.NTRStage,
+		"group_stage":        st.GroupStage,
+		"refractory_sec":     st.RefractorySec,
+		"cooldown_sec":       st.CooldownSec,
+		"last_action":        string(ar.LastResult.Action),
+		"block_reason":       blockReason,
+		"last_result":        ar.LastResult,
+		"target_evaluations": targets,
+	}, true
+}

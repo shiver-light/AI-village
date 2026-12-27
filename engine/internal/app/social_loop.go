@@ -537,6 +537,9 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 		event.Location{X: ag.X, Y: ag.Y, Target: locID},
 		fmt.Sprintf("%s向%s发起%s。", ag.Name, target.Name, interactionLabel(in.Type)),
 		map[string]any{"interaction_id": in.ID, "type": in.Type}, nil)
+	if e.RunLogger != nil {
+		e.RunLogger.LogInteraction("proposed", in)
+	}
 	e.broadcastMsg("INTERACTION_PROPOSED", now, in)
 	return true
 }
@@ -631,6 +634,9 @@ func (e *Engine) stepInteractionsLocked(now int64) {
 
 			// Accepted!
 			e.IntMgr.Accept(in.ID, now)
+			if e.RunLogger != nil {
+				e.RunLogger.LogInteraction("accepted", in)
+			}
 			e.Bus.Emit(now, event.InvitationAccepted, []string{target.ID, initAg.ID},
 				event.Location{X: target.X, Y: target.Y},
 				fmt.Sprintf("%s接受了%s的%s。", target.Name, initAg.Name, interactionLabel(in.Type)),
@@ -830,6 +836,9 @@ func (e *Engine) advanceDialogueTurnLocked(in *interaction.Interaction, now int6
 		PsychPromptBlock: psychBlock,
 	}
 	in.Turns = append(in.Turns, turn)
+	if e.RunLogger != nil {
+		e.RunLogger.LogInteraction("turn", turn)
+	}
 	e.broadcastMsg("CONVERSATION_TURN", now, turn)
 
 	if psychActive {
@@ -837,6 +846,10 @@ func (e *Engine) advanceDialogueTurnLocked(in *interaction.Interaction, now int6
 		_ = e.VillagePsych.ApplyLLMOutcome(sp.ID, ls.ID, outcomeSp, outcomeLs)
 		e.recordPsychEvoMemoryLocked(sp, ls, in.LocationID, dirSp, now)
 		e.recordPsychEvoMemoryLocked(ls, sp, in.LocationID, dirLs, now)
+		if e.RunLogger != nil {
+			e.logVillagePsychDirectiveLocked(sp, ls.ID, dirSp, now)
+			e.logVillagePsychDirectiveLocked(ls, sp.ID, dirLs, now)
+		}
 	}
 
 	if !out.Continue {
@@ -1489,6 +1502,14 @@ func attrSnapFromState(st *attraction.AttractionState) relcognition.AttractionSn
 func (e *Engine) applyAndEmitDelta(evID, srcID, dstID, dim string, raw float64, isMinor bool, reason string, now int64) {
 	rd, ok := e.RelMgr.ApplyDelta(evID, srcID, dstID, dim, raw, isMinor, reason, now)
 	if ok {
+		if e.RunLogger != nil {
+			e.RunLogger.LogRelationship("delta", rd)
+		}
+		if math.Abs(rd.Delta) >= 0.02 {
+			e.Bus.Emit(now, event.RelationshipChanged, []string{srcID, dstID}, event.Location{},
+				fmt.Sprintf("%s对%s的%s变化 %+.3f（%s）", e.agentName(srcID), e.agentName(dstID), dim, rd.Delta, reason),
+				map[string]any{"dimension": dim, "delta": rd.Delta, "reason": reason}, nil)
+		}
 		e.broadcastMsg("RELATIONSHIP_UPDATED", now, rd)
 	}
 }
@@ -1748,6 +1769,9 @@ func (e *Engine) finishAndClearInteractionLocked(in *interaction.Interaction, st
 				ag.CurrentAction = nil
 			}
 		}
+	}
+	if e.RunLogger != nil {
+		e.RunLogger.LogInteraction(string(st), finished)
 	}
 	if st == interaction.StateCompleted {
 		e.broadcastMsg("INTERACTION_COMPLETED", now, finished)
@@ -2108,5 +2132,89 @@ func (e *Engine) stepPsychSexualShadowLocked(now int64, dayChanged bool) {
 			NegEvents:     negByAgent[id],
 			Targets:       targets,
 		})
+		if e.RunLogger != nil {
+			if snap, ok := e.PsychSexual.GetAgentSnapshot(id); ok {
+				e.logPsychRuntimeSnapshotLocked(ag, snap, now)
+			}
+		}
 	}
+}
+
+func (e *Engine) agentName(id string) string {
+	if ag, ok := e.Agents[id]; ok && ag != nil {
+		return ag.Name
+	}
+	return id
+}
+
+func (e *Engine) logVillagePsychDirectiveLocked(ag *agent.Agent, targetID string, dir psychsexual.PsychDirective, now int64) {
+	if e.RunLogger == nil || ag == nil {
+		return
+	}
+	var ses, sis1, sis2, aPhys, aFree, uFan, uAct float64
+	if sum, ok := e.VillagePsych.GetAgentSummary(ag.ID); ok {
+		ses, _ = sum["ses"].(float64)
+		sis1, _ = sum["curr_sis1"].(float64)
+		sis2, _ = sum["curr_sis2"].(float64)
+		aPhys, _ = sum["a_phys"].(float64)
+		aFree, _ = sum["a_free"].(float64)
+		uFan, _ = sum["u_fan"].(float64)
+		uAct, _ = sum["u_act"].(float64)
+	}
+	e.RunLogger.LogPsych(PsychLogEntry{
+		WorldTime:      now,
+		AgentID:        ag.ID,
+		AgentName:      ag.Name,
+		TargetID:       targetID,
+		Source:         "village_adapter",
+		SES:            ses,
+		SIS1:           sis1,
+		SIS2:           sis2,
+		APhys:          aPhys,
+		AFree:          aFree,
+		UFan:           uFan,
+		UAct:           uAct,
+		ShameMode:      string(dir.ShameMode),
+		Dependence:     dir.Dependence,
+		SelectedAction: string(dir.Action),
+		ConcreteID:     dir.ConcreteID,
+		BlockReason:    string(dir.BlockReason),
+		EvoEvent:       dir.EvoEvent,
+		Emotions: map[string]float64{
+			"joy": ag.Emotions.Joy, "sadness": ag.Emotions.Sadness, "anxiety": ag.Emotions.Anxiety,
+			"fear": ag.Emotions.Fear, "loneliness": ag.Emotions.Loneliness, "anger": ag.Emotions.Anger,
+			"curiosity": ag.Emotions.Curiosity, "calm": ag.Emotions.Calm,
+		},
+		Summary: dir.StageSummary,
+	})
+}
+
+func (e *Engine) logPsychRuntimeSnapshotLocked(ag *agent.Agent, snap map[string]any, now int64) {
+	if e.RunLogger == nil || ag == nil || snap == nil {
+		return
+	}
+	f := func(k string) float64 { v, _ := snap[k].(float64); return v }
+	s := func(k string) string { v, _ := snap[k].(string); return v }
+	e.RunLogger.LogPsych(PsychLogEntry{
+		WorldTime:      now,
+		AgentID:        ag.ID,
+		AgentName:      ag.Name,
+		Source:         "runtime",
+		SES:            f("ses"),
+		SIS1:           f("sis1"),
+		SIS2:           f("sis2"),
+		APhys:          f("a_phys"),
+		AFree:          f("a_free"),
+		UFan:           f("u_fan"),
+		UAct:           f("u_act"),
+		ShameMode:      s("shame_mode"),
+		Dependence:     f("dependence"),
+		SelectedAction: s("last_action"),
+		BlockReason:    s("block_reason"),
+		Emotions: map[string]float64{
+			"joy": ag.Emotions.Joy, "sadness": ag.Emotions.Sadness, "anxiety": ag.Emotions.Anxiety,
+			"fear": ag.Emotions.Fear, "loneliness": ag.Emotions.Loneliness, "anger": ag.Emotions.Anger,
+			"curiosity": ag.Emotions.Curiosity, "calm": ag.Emotions.Calm,
+		},
+	})
 }

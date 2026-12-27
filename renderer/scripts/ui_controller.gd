@@ -73,72 +73,12 @@ func _open_inner_world_for_current_agent() -> void:
 	if _current_agent_id == "":
 		return
 	_inner_world_req_seq += 1
-	var req_seq := _inner_world_req_seq
 	var target_id := _current_agent_id
 	var ws: WorldWSClient = _world.get_node("WSClient")
 	var ag_name := target_id
 	if _world.agent_nodes.has(target_id):
 		ag_name = str(_world.agent_nodes[target_id].agent_data.get("name", target_id))
-	ws.fetch_json("/agents/%s/psychology" % target_id, func(pdata):
-		if _current_agent_id != target_id or _inner_world_req_seq != req_seq:
-			return
-		if typeof(pdata) == TYPE_DICTIONARY:
-			ws.fetch_json("/agents/%s/attractions" % target_id, func(adata):
-				var arr: Array = adata if typeof(adata) == TYPE_ARRAY else []
-				ws.fetch_json("/agents/%s/metacognition" % target_id, func(mdata):
-					var md: Dictionary = mdata if typeof(mdata) == TYPE_DICTIONARY else {}
-					ws.fetch_json("/agents/%s/development" % target_id, func(ddata):
-						var dd: Dictionary = ddata if typeof(ddata) == TYPE_DICTIONARY else {}
-						ws.fetch_json("/agents/%s/relationship-cognition" % target_id, func(rcdata):
-							var rcd: Dictionary = rcdata if typeof(rcdata) == TYPE_DICTIONARY else {}
-							ws.fetch_json("/agents/%s/courtship" % target_id, func(cdata):
-								var cd: Dictionary = cdata if typeof(cdata) == TYPE_DICTIONARY else {}
-								ws.fetch_json("/agents/%s/intimacy" % target_id, func(idata):
-									var idd: Dictionary = idata if typeof(idata) == TYPE_DICTIONARY else {}
-									ws.fetch_json("/agents/%s/autonomy" % target_id, func(audata):
-										var aud: Dictionary = audata if typeof(audata) == TYPE_DICTIONARY else {}
-										ws.fetch_json("/agents/%s/network" % target_id, func(ndata):
-											var nd: Dictionary = ndata if typeof(ndata) == TYPE_DICTIONARY else {}
-											ws.fetch_json("/agents/%s/post-intimacy" % target_id, func(pidata):
-												var pid: Dictionary = pidata if typeof(pidata) == TYPE_DICTIONARY else {}
-												ws.fetch_json("/agents/%s/knowledge" % target_id, func(kdata):
-													var kd: Dictionary = kdata if typeof(kdata) == TYPE_DICTIONARY else {}
-													ws.fetch_json("/agents/%s/long-term" % target_id, func(ltdata):
-														var ltd: Dictionary = ltdata if typeof(ltdata) == TYPE_DICTIONARY else {}
-														ws.fetch_json("/agents/%s/relationship-conflicts" % target_id, func(cfdata):
-															var cfd: Dictionary = cfdata if typeof(cfdata) == TYPE_DICTIONARY else {}
-															ws.fetch_json("/agents/%s/mind-inspector" % target_id, func(mdata2):
-																var mindd: Dictionary = mdata2 if typeof(mdata2) == TYPE_DICTIONARY else {}
-																ws.fetch_json("/agents/%s/goals" % target_id, func(gdata):
-																	var gd: Dictionary = gdata if typeof(gdata) == TYPE_DICTIONARY else {}
-																	ws.fetch_json("/agents/%s/schedule" % target_id, func(sdata):
-																		var sd: Dictionary = sdata if typeof(sdata) == TYPE_DICTIONARY else {}
-																		ws.fetch_json("/agents/%s/groups" % target_id, func(grdata):
-																			var grd: Dictionary = grdata if typeof(grdata) == TYPE_DICTIONARY else {}
-																			ws.fetch_json("/agents/%s/psychsexual" % target_id, func(psdata):
-																				if _current_agent_id != target_id or _inner_world_req_seq != req_seq:
-																					return
-																				var psd: Dictionary = psdata if typeof(psdata) == TYPE_DICTIONARY else {}
-																				inner_world_panel.set_psychsexual_data(psd)
-																				inner_world_panel.show_for_agent(target_id, ag_name, pdata, arr, md, dd, rcd, cd, idd, aud, nd, pid, kd, ltd, cfd, mindd, gd, sd, grd)
-																			)
-																		)
-																	)
-																)
-															)
-														)
-													)
-												)
-											)
-										)
-									)
-								)
-							)
-						)
-					)
-				)
-			)
-	)
+	inner_world_panel.show_observer_for_agent(target_id, ag_name, ws)
 
 func update_live_clock(world_sec: float, scale: float, paused: bool, weather: String, ws_state: String) -> void:
 	var day := int(world_sec / 86400.0) + 1
@@ -211,6 +151,8 @@ func push_event(ev: Dictionary) -> void:
 	if _events.size() > 200:
 		_events.pop_front()
 	_refresh_event_feed()
+	if inner_world_panel != null:
+		inner_world_panel.on_live_event(ev)
 
 func _refresh_event_feed() -> void:
 	for c in event_feed_list.get_children():

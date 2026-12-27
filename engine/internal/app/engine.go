@@ -152,6 +152,11 @@ type Engine struct {
 	VillagePsych       *psychsexual.VillageAdapter
 	villagePsychAgents map[string]bool
 
+	// Phase 3.7O Run Observability & Persistent Logs
+	RunLogger      *RunLogger
+	RunMeta        RunManifest
+	SnapshotSource string
+
 	TodayInteractions      int
 	TodayFirstMeetings     int
 	TodayPositiveEvents    int
@@ -185,7 +190,7 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 		Clock:      clk,
 		Map:        m,
 		Pathfinder: pathfinding.NewPathfinder(m),
-		Bus:        event.NewBus(cfg.World.World.ID, 0, 1000),
+		Bus:        event.NewBus(cfg.World.World.ID, 0, 2000),
 		Store:      store,
 		LLM:        &llm.MockProvider{},
 		Budget: llm.NewBudgetTracker(
@@ -232,6 +237,9 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 
 	eng.Bus.Subscribe(func(ev event.Event) {
 		eng.pendingEvents = append(eng.pendingEvents, ev)
+		if eng.RunLogger != nil {
+			eng.RunLogger.LogEvent(ev)
+		}
 		if eng.wsBroadcast != nil {
 			eng.wsBroadcast(OutboundMsg{
 				Version:   1,
@@ -254,9 +262,11 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 			if err := eng.restoreSnapshot(snap); err != nil {
 				return nil, fmt.Errorf("restore snapshot: %w", err)
 			}
+			eng.SnapshotSource = "restored_sqlite"
 			return eng, nil
 		}
 	}
+	eng.SnapshotSource = "new_world"
 
 	// Fresh world initialization
 	for _, ch := range cfg.Characters {
@@ -456,9 +466,12 @@ func (e *Engine) restoreSnapshot(snap *storage.WorldSnapshot) error {
 		_ = e.RNG.Int63()
 	}
 	e.RNGCalls = snap.RNGCalls
-	e.Bus = event.NewBus(e.Cfg.World.World.ID, snap.EventSeq, 1000)
+	e.Bus = event.NewBus(e.Cfg.World.World.ID, snap.EventSeq, 2000)
 	e.Bus.Subscribe(func(ev event.Event) {
 		e.pendingEvents = append(e.pendingEvents, ev)
+		if e.RunLogger != nil {
+			e.RunLogger.LogEvent(ev)
+		}
 		if e.wsBroadcast != nil {
 			e.wsBroadcast(OutboundMsg{
 				Version:   1,
@@ -1301,7 +1314,8 @@ func (e *Engine) saveSnapshotLocked() error {
 		return err
 	}
 	rawRels, _ := json.Marshal(e.RelMgr.All())
-	rawInts, _ := json.Marshal(e.IntMgr.ActiveList())
+	allInts := append(e.IntMgr.RecentHistory(500), e.IntMgr.ActiveList()...)
+	rawInts, _ := json.Marshal(allInts)
 	rawCommits, _ := json.Marshal(e.IntMgr.AllCommitments())
 	rawMems, _ := json.Marshal(e.MemStore.All())
 	rawPsych, _ := json.Marshal(e.Psych.AllStates())
@@ -1533,6 +1547,10 @@ func (e *Engine) Metrics() map[string]any {
 		"database_size_bytes":      dbSize,
 		"llm_status":               "Disabled",
 		"interacting_agents":       interactingAgents,
+		"run_meta":                 e.RunMeta,
+		"run_id":                   e.RunMeta.RunID,
+		"snapshot_source":          e.SnapshotSource,
+		"psychsexual_mode":         e.RunMeta.PsychSexualMode,
 		"active_interactions":      len(activeInts),
 		"today_interactions":       e.TodayInteractions,
 		"today_first_meetings":     e.TodayFirstMeetings,

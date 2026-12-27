@@ -88,20 +88,24 @@ func (e *Engine) EvaluatePrivateActivityCandidatesLocked(
 		},
 	}
 
-	// Abstract Intimacy candidate: only for adults when PsychSexual is active; utility directly driven by PsychSexual params
+	// Abstract Intimacy candidate: only for adults when PsychSexual is active; target-bound PsychSexual params
 	if e.PsychSexual != nil && e.PsychSexual.IsActiveMode() &&
 		host.Age >= e.PsychSexual.MinAdultAge && visitor.Age >= e.PsychSexual.MinAdultAge {
 		var uActV, aFreeV, sis1V, sis2V, alphaV float64
+		if teV, okT := e.PsychSexual.GetTargetEval(visitor.ID, host.ID); okT {
+			uActV = teV.UAct
+		}
 		if snapV, ok := e.PsychSexual.GetAgentSnapshot(visitor.ID); ok {
-			uActV, _ = snapV["u_act"].(float64)
 			aFreeV, _ = snapV["a_free"].(float64)
 			sis1V, _ = snapV["sis1"].(float64)
 			sis2V, _ = snapV["sis2"].(float64)
 			alphaV, _ = snapV["curr_alpha_gap"].(float64)
 		}
 		var uActH, aFreeH float64
+		if teH, okT := e.PsychSexual.GetTargetEval(host.ID, visitor.ID); okT {
+			uActH = teH.UAct
+		}
 		if snapH, ok := e.PsychSexual.GetAgentSnapshot(host.ID); ok {
-			uActH, _ = snapH["u_act"].(float64)
 			aFreeH, _ = snapH["a_free"].(float64)
 		}
 		score := 0.20 + (uActV+uActH)*0.40 + (aFreeV+aFreeH)*0.22 + avgTrust*0.20 - sis1V*0.12 - sis2V*0.15 - alphaV*0.15 - repeatPenalty(privatespace.ActAbstractIntimacy)

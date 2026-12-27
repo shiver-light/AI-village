@@ -1033,6 +1033,24 @@ func (m *RuntimeManager) GetAgentSnapshot(agentID string) (map[string]any, bool)
 	}, true
 }
 
+// GetTargetEval returns a copy of the actor's directional TargetEval for a specific targetID.
+func (m *RuntimeManager) GetTargetEval(agentID, targetID string) (TargetEval, bool) {
+	if m == nil || !m.Enabled {
+		return TargetEval{}, false
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	ar, ok := m.Agents[agentID]
+	if !ok || ar == nil || ar.TargetEvaluations == nil {
+		return TargetEval{}, false
+	}
+	te, ok2 := ar.TargetEvaluations[targetID]
+	if !ok2 || te == nil {
+		return TargetEval{}, false
+	}
+	return *te, true
+}
+
 // GetAgentStateCopy returns a copy of an agent's psychsexual.State for synchronization with VillageAdapter.
 func (m *RuntimeManager) GetAgentStateCopy(agentID string) (psychsexual.State, bool) {
 	if m == nil || !m.Enabled {

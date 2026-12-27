@@ -113,6 +113,7 @@ func (e *Engine) stepSocialLocked(simDt float64, now int64, dayChanged bool) {
 
 	if e.PsychSexual != nil && e.PsychSexual.Enabled {
 		e.stepPsychSexualShadowLocked(now, dayChanged)
+		e.ReviewPendingCommitmentsLocked(now)
 	}
 
 	// Refresh perceptions every ~10 simulated seconds
@@ -2149,8 +2150,8 @@ func (e *Engine) stepPsychSexualShadowLocked(now int64, dayChanged bool) {
 			cueSrc := "Default"
 			if e.AttrGraph != nil {
 				if attr, ok := e.AttrGraph.GetAttraction(id, tgtID); ok && attr != nil {
-					if dim, exists := attr.Dimensions["sexual"]; exists && dim != nil {
-						sexCue = dim.Current
+					if val := attr.Dim("Sexual"); val > 0 {
+						sexCue = val
 						cueSrc = "Attraction"
 					}
 				}
@@ -2161,8 +2162,12 @@ func (e *Engine) stepPsychSexualShadowLocked(now int64, dayChanged bool) {
 			var missing []string
 			if e.RelCog != nil {
 				if rc, ok := e.RelCog.GetDirection(id, tgtID); ok && rc != nil {
-					reciprocity = rc.MetaPerception.BelievedTargetAffection
-					recSrc = "RelCog"
+					if rc.MetaPerception.BelievedTargetAffection > 0 {
+						reciprocity = math.Max(0, math.Min(1, rc.MetaPerception.BelievedTargetAffection))
+						recSrc = "RelCog"
+					} else {
+						missing = append(missing, "uninitialized_rel_cognition")
+					}
 				} else {
 					missing = append(missing, "no_rel_cognition")
 				}
@@ -2170,11 +2175,16 @@ func (e *Engine) stepPsychSexualShadowLocked(now int64, dayChanged bool) {
 				missing = append(missing, "rel_cog_unavailable")
 			}
 
-			trustVal := 0.50
+			trustVal := 0.35
 			trustSrc := "Default"
 			if e.RelMgr != nil {
 				if r, ok := e.RelMgr.Get(id, tgtID); ok {
-					trustVal = r.Trust
+					// Normalize RelMgr.Trust [-100, 100] (0=stranger) to [0, 1]
+					if r.Trust >= 0 {
+						trustVal = math.Max(0, math.Min(1, 0.35+r.Trust/100.0*0.65))
+					} else {
+						trustVal = math.Max(0, math.Min(1, 0.35+r.Trust/100.0*0.35))
+					}
 					trustSrc = "RelMgr"
 				} else {
 					missing = append(missing, "no_rel_trust")

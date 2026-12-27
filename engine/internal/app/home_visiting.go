@@ -89,17 +89,18 @@ func (e *Engine) homeVisitCandidatesLocked(ag *agent.Agent, now int64) []behavio
 			continue
 		}
 		out = append(out, behavior.Candidate{
-			Type:          behavior.ActionVisitHome,
-			Target:        owner.HomeID,
-			TargetPoint:   tgt.Entrance,
-			DurationSec:   120,
-			Priority:      0.66,
-			Score:         score,
-			Interruptible: true,
-			Reason:        fmt.Sprintf("前往%s家拜访 (%s)", owner.Name, motive),
-			TargetAgentID: oid,
-			PsychSubType:  "visit:" + motive,
-			PsychIntent:   "Probe",
+			Type:             behavior.ActionVisitHome,
+			Target:           owner.HomeID,
+			TargetPoint:      tgt.Entrance,
+			DurationSec:      120,
+			Priority:         0.66,
+			Score:            score,
+			Interruptible:    true,
+			Reason:           fmt.Sprintf("前往%s家拜访 (%s)", owner.Name, motive),
+			TargetAgentID:    oid,
+			PsychSubType:     "visit:" + motive,
+			PsychIntent:      "Probe",
+			MotivationSource: motive,
 		})
 	}
 	return out

@@ -28,11 +28,26 @@ var _detail_title: Label
 var _detail_body: RichTextLabel
 var _curve_ctrl: Control
 var _curve_points: Array = []
+var _pair_src: String = ""
+var _pair_dst: String = ""
+var _pair_req_seq: int = 0
+var _refresh_timer: Timer
 
 func _ready() -> void:
 	_font = ThemeDB.fallback_font
 	visible = false
 	_build_ui()
+	_refresh_timer = Timer.new()
+	_refresh_timer.wait_time = 2.5
+	_refresh_timer.autostart = true
+	_refresh_timer.timeout.connect(_on_refresh_timer)
+	add_child(_refresh_timer)
+
+func _on_refresh_timer() -> void:
+	if not visible:
+		return
+	if _detail_panel.visible and _pair_src != "" and _pair_dst != "":
+		_fetch_pair_v2(_pair_src, _pair_dst)
 
 func _build_ui() -> void:
 	var vbox := VBoxContainer.new()
@@ -45,7 +60,7 @@ func _build_ui() -> void:
 	vbox.add_child(bar)
 
 	var title := Label.new()
-	title.text = "山间社会关系图谱 (R 关闭)"
+	title.text = "山间社会关系图谱 V2 (R 关闭)"
 	title.add_theme_color_override("font_color", Color("#343D35"))
 	bar.add_child(title)
 
@@ -294,6 +309,8 @@ func _hit_test_edge(pos: Vector2) -> Dictionary:
 	return {}
 
 func show_pair_detail(src: String, dst: String) -> void:
+	_pair_src = src
+	_pair_dst = dst
 	_detail_panel.visible = true
 	var ag_a: Dictionary = agents_by_id.get(src, {})
 	var ag_b: Dictionary = agents_by_id.get(dst, {})
@@ -303,27 +320,88 @@ func show_pair_detail(src: String, dst: String) -> void:
 
 	var r_ab := _find_rel(src, dst)
 	var r_ba := _find_rel(dst, src)
+	var base_txt := _format_base_pair_text(name_a, name_b, r_ab, r_ba)
+	_detail_body.text = base_txt + "\n\n加载 V2 深度关系数据..."
+	emit_signal("pair_selected", src, dst)
+	_fetch_pair_v2(src, dst)
+
+func _format_base_pair_text(name_a: String, name_b: String, r_ab: Dictionary, r_ba: Dictionary) -> String:
 	var labels_ab := ", ".join(r_ab.get("labels", []))
 	var labels_ba := ", ".join(r_ba.get("labels", []))
-
-	_detail_body.text = (
+	return (
 		"互动次数：%d   |   标签：%s\n" % [int(r_ab.get("interaction_count", 0)), labels_ab] +
 		"双向对比 (%s→%s / %s→%s)：\n" % [name_a, name_b, name_b, name_a] +
-		"  好感：%.1f / %.1f\n" % [float(r_ab.get("affection", 0)), float(r_ba.get("affection", 0))] +
-		"  信任：%.1f / %.1f\n" % [float(r_ab.get("trust", 0)), float(r_ba.get("trust", 0))] +
-		"  尊重：%.1f / %.1f\n" % [float(r_ab.get("respect", 0)), float(r_ba.get("respect", 0))] +
-		"  爱慕：%.1f / %.1f\n" % [float(r_ab.get("attraction", 0)), float(r_ba.get("attraction", 0))] +
-		"  依赖：%.1f / %.1f\n" % [float(r_ab.get("dependence", 0)), float(r_ba.get("dependence", 0))] +
-		"  嫉妒：%.1f / %.1f\n" % [float(r_ab.get("jealousy", 0)), float(r_ba.get("jealousy", 0))] +
-		"  恐惧：%.1f / %.1f\n" % [float(r_ab.get("fear", 0)), float(r_ba.get("fear", 0))] +
-		"  愧疚：%.1f / %.1f\n" % [float(r_ab.get("guilt", 0)), float(r_ba.get("guilt", 0))] +
-		"  熟悉：%.1f / %.1f\n" % [float(r_ab.get("familiarity", 0)), float(r_ba.get("familiarity", 0))] +
-		"  利益：%.1f / %.1f\n\n" % [float(r_ab.get("interest", 0)), float(r_ba.get("interest", 0))] +
-		"%s印象：%s\n" % [name_a, str(r_ab.get("subjective_impression", "暂无记录"))] +
-		"%s印象：%s\n" % [name_b, str(r_ba.get("subjective_impression", "暂无记录"))] +
-		"对方标签：%s" % labels_ba
+		"  好感：%.1f / %.1f   信任：%.1f / %.1f\n" % [float(r_ab.get("affection", 0)), float(r_ba.get("affection", 0)), float(r_ab.get("trust", 0)), float(r_ba.get("trust", 0))] +
+		"  尊重：%.1f / %.1f   爱慕：%.1f / %.1f\n" % [float(r_ab.get("respect", 0)), float(r_ba.get("respect", 0)), float(r_ab.get("attraction", 0)), float(r_ba.get("attraction", 0))] +
+		"  依赖：%.1f / %.1f   熟悉：%.1f / %.1f\n" % [float(r_ab.get("dependence", 0)), float(r_ba.get("dependence", 0)), float(r_ab.get("familiarity", 0)), float(r_ba.get("familiarity", 0))] +
+		"  嫉妒：%.1f / %.1f   恐惧：%.1f / %.1f   愧疚：%.1f / %.1f\n" % [float(r_ab.get("jealousy", 0)), float(r_ba.get("jealousy", 0)), float(r_ab.get("fear", 0)), float(r_ba.get("fear", 0)), float(r_ab.get("guilt", 0)), float(r_ba.get("guilt", 0))] +
+		"%s印象：%s\n" % [name_a, str(r_ab.get("subjective_impression", "暂无"))] +
+		"%s印象：%s | 对方标签：%s" % [name_b, str(r_ba.get("subjective_impression", "暂无")), labels_ba]
 	)
-	emit_signal("pair_selected", src, dst)
+
+func _fetch_pair_v2(src: String, dst: String) -> void:
+	var ws := get_node_or_null("/root/Main/World/WSClient")
+	if ws == null or not ws.has_method("fetch_json"):
+		return
+	_pair_req_seq += 1
+	var req_seq := _pair_req_seq
+	ws.fetch_json("/relationships/%s/%s" % [src, dst], func(data):
+		if _pair_req_seq != req_seq or _pair_src != src or _pair_dst != dst or typeof(data) != TYPE_DICTIONARY:
+			return
+		var ag_a: Dictionary = agents_by_id.get(src, {})
+		var ag_b: Dictionary = agents_by_id.get(dst, {})
+		var name_a := str(ag_a.get("name", src))
+		var name_b := str(ag_b.get("name", dst))
+		var r_ab: Dictionary = data.get("forward", {}) if typeof(data.get("forward")) == TYPE_DICTIONARY else {}
+		var r_ba: Dictionary = data.get("reverse", {}) if typeof(data.get("reverse")) == TYPE_DICTIONARY else {}
+		var lines := PackedStringArray([_format_base_pair_text(name_a, name_b, r_ab, r_ba)])
+
+		var is_partner := bool(data.get("partner_confirmed", false))
+		lines.append("\n【Partner 状态】: %s" % ("已确认伴侣" if is_partner else "无伴侣关系"))
+
+		var attr: Dictionary = data.get("attraction", {}) if typeof(data.get("attraction")) == TYPE_DICTIONARY else {}
+		var at_f = attr.get("forward", null)
+		var at_r = attr.get("reverse", null)
+		if typeof(at_f) == TYPE_DICTIONARY or typeof(at_r) == TYPE_DICTIONARY:
+			var sf := float(at_f.get("sexual", 0)) if typeof(at_f) == TYPE_DICTIONARY else 0.0
+			var sr := float(at_r.get("sexual", 0)) if typeof(at_r) == TYPE_DICTIONARY else 0.0
+			var rf := float(at_f.get("romantic", 0)) if typeof(at_f) == TYPE_DICTIONARY else 0.0
+			var rr := float(at_r.get("romantic", 0)) if typeof(at_r) == TYPE_DICTIONARY else 0.0
+			lines.append("【吸引模型】 性吸引 %.2f/%.2f | 浪漫吸引 %.2f/%.2f" % [sf, sr, rf, rr])
+
+		var ps: Dictionary = data.get("psychsexual", {}) if typeof(data.get("psychsexual")) == TYPE_DICTIONARY else {}
+		var ps_s = ps.get("source", null)
+		var ps_t = ps.get("target", null)
+		if typeof(ps_s) == TYPE_DICTIONARY or typeof(ps_t) == TYPE_DICTIONARY:
+			var st1 := int(ps_s.get("stage", 0)) if typeof(ps_s) == TYPE_DICTIONARY else 0
+			var st2 := int(ps_t.get("stage", 0)) if typeof(ps_t) == TYPE_DICTIONARY else 0
+			var sm1 := str(ps_s.get("shame_mode", "Normal")) if typeof(ps_s) == TYPE_DICTIONARY else "Normal"
+			var sm2 := str(ps_t.get("shame_mode", "Normal")) if typeof(ps_t) == TYPE_DICTIONARY else "Normal"
+			lines.append("【Psychosexual】 %s(S%d/%s) | %s(S%d/%s)" % [name_a, st1, sm1, name_b, st2, sm2])
+
+		var lv = data.get("living", null)
+		if typeof(lv) == TYPE_DICTIONARY and not lv.is_empty():
+			lines.append("【居住安排】 模式=%s | 居所=%s | 预期落差=%.2f" % [
+				str(lv.get("mode", "independent")), str(lv.get("shared_home_id", "各自独立")), float(lv.get("expectation_gap", 0))
+			])
+
+		var ints: Array = data.get("interactions", []) if typeof(data.get("interactions")) == TYPE_ARRAY else []
+		lines.append("\n【近期双人互动 (%d)】" % ints.size())
+		for i in range(mini(5, ints.size())):
+			var in_obj: Dictionary = ints[i]
+			lines.append("  • %s [%s] @ %s" % [str(in_obj.get("type", "")), str(in_obj.get("state", "")), str(in_obj.get("location_name", ""))])
+
+		var cevs: Array = data.get("causal_events", []) if typeof(data.get("causal_events")) == TYPE_ARRAY else []
+		lines.append("\n【关键因果事件 (%d)】" % cevs.size())
+		for i in range(maxi(0, cevs.size() - 5), cevs.size()):
+			var cev: Dictionary = cevs[i]
+			lines.append("  • [%s] %s" % [str(cev.get("event_type", "")), str(cev.get("summary", ""))])
+
+		if data.has("deltas") and typeof(data.get("deltas")) == TYPE_ARRAY:
+			set_history_curve(data.get("deltas", []))
+
+		_detail_body.text = "\n".join(lines)
+	)
 
 func set_history_curve(deltas: Array) -> void:
 	_curve_points = deltas

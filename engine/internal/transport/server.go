@@ -1061,9 +1061,109 @@ func (s *Server) handleRelationshipDetail(w http.ResponseWriter, r *http.Request
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "relationship not found"})
 		return
 	}
+
+	var attrAB, attrBA any
+	if s.engine.AttrGraph != nil {
+		if a1, ok := s.engine.AttrGraph.GetAttraction(src, dst); ok {
+			attrAB = a1
+		}
+		if a2, ok := s.engine.AttrGraph.GetAttraction(dst, src); ok {
+			attrBA = a2
+		}
+	}
+	var rcAB, rcBA any
+	partnerConfirmed := false
+	if s.engine.RelCog != nil {
+		if d1, ok := s.engine.RelCog.GetDirection(src, dst); ok && d1 != nil {
+			rcAB = d1
+			partnerConfirmed = d1.Identity.HasRomantic(relcognition.RomanticPartner) ||
+				d1.Identity.HasRomantic(relcognition.RomanticLongTermPartner) ||
+				d1.Identity.HasRomantic(relcognition.RomanticMarried)
+		}
+		if d2, ok := s.engine.RelCog.GetDirection(dst, src); ok && d2 != nil {
+			rcBA = d2
+		}
+	}
+	var imAB, imBA any
+	if s.engine.Intimacy != nil {
+		if i1, ok := s.engine.Intimacy.GetState(src, dst); ok {
+			imAB = i1
+		}
+		if i2, ok := s.engine.Intimacy.GetState(dst, src); ok {
+			imBA = i2
+		}
+	}
+	var psA, psB any
+	if s.engine.PsychSexual != nil {
+		if s1, ok := s.engine.PsychSexual.GetAgentSnapshot(src); ok {
+			psA = s1
+		}
+		if s2, ok := s.engine.PsychSexual.GetAgentSnapshot(dst); ok {
+			psB = s2
+		}
+	}
+	var livingArr any
+	if s.engine.Living != nil {
+		for _, arr := range s.engine.Living.ForAgent(src) {
+			if arr != nil && (arr.AgentA == dst || arr.AgentB == dst) {
+				livingArr = arr
+				break
+			}
+		}
+	}
+	pairInts := make([]*interaction.Interaction, 0)
+	hist := s.engine.IntMgr.RecentHistory(200)
+	for i := len(hist) - 1; i >= 0 && len(pairInts) < 12; i-- {
+		in := hist[i]
+		if in == nil {
+			continue
+		}
+		hasS, hasD := false, false
+		for _, pid := range in.Participants {
+			if pid == src {
+				hasS = true
+			} else if pid == dst {
+				hasD = true
+			}
+		}
+		if hasS && hasD {
+			pairInts = append(pairInts, in)
+		}
+	}
+
+	causalEvents := make([]event.Event, 0)
+	for _, ev := range s.engine.Bus.Recent(500) {
+		if ev.EventType != event.PsychSexualEvent && ev.EventType != event.RelationshipChanged && ev.EventType != event.RelationshipMilestone {
+			continue
+		}
+		hasS, hasD := false, false
+		for _, aid := range ev.ActorIDs {
+			if aid == src {
+				hasS = true
+			} else if aid == dst {
+				hasD = true
+			}
+		}
+		if hasS && hasD {
+			causalEvents = append(causalEvents, ev)
+		}
+	}
+	if len(causalEvents) > 15 {
+		causalEvents = causalEvents[len(causalEvents)-15:]
+	}
+
 	writeJSON(w, http.StatusOK, map[string]any{
-		"forward": ab,
-		"reverse": ba,
+		"forward":           ab,
+		"reverse":           ba,
+		"partner_confirmed": partnerConfirmed,
+		"deltas":            s.engine.RelMgr.HistoryForPair(src, dst),
+		"causal_events":     causalEvents,
+		"attraction":        map[string]any{"forward": attrAB, "reverse": attrBA},
+		"rel_cognition":     map[string]any{"forward": rcAB, "reverse": rcBA},
+		"intimacy":          map[string]any{"forward": imAB, "reverse": imBA},
+		"psychsexual":       map[string]any{"source": psA, "target": psB},
+		"living":            livingArr,
+		"interactions":      pairInts,
 	})
 }
 

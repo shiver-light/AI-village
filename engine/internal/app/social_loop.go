@@ -331,6 +331,9 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 		}
 	}
 
+	if socialMode == motivation.ModeOff {
+		cands = nil
+	}
 	out, err := e.SocialDecider.Decide(context.Background(), social.SocialDecisionInput{
 		ObserverID:     ag.ID,
 		ObserverName:   ag.Name,
@@ -1841,6 +1844,7 @@ func (e *Engine) finishAndClearInteractionLocked(in *interaction.Interaction, st
 	} else {
 		e.broadcastMsg("INTERACTION_CANCELLED", now, finished)
 	}
+	e.applyPsychsexualRelationEvolutionLocked(finished, st, now, reason)
 	e.CompletePrivateActivityStageLocked(finished, st, now, reason)
 }
 

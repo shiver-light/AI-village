@@ -118,6 +118,7 @@ type Action struct {
 	PsychCausalID     string         `json:"psych_causal_id,omitempty"`
 	PsychIntent       string         `json:"psych_intent,omitempty"`
 	PsychSubType      string         `json:"psych_sub_type,omitempty"`
+	MotivationSource  string         `json:"motivation_source,omitempty"`
 }
 
 type EvalContext struct {
@@ -152,12 +153,13 @@ type Candidate struct {
 	Reason         string
 	EntersBuilding bool
 	BuildingID     string
-	TaskID         string
-	GoalID         string
-	TargetAgentID  string
-	PsychCausalID  string
-	PsychIntent    string
-	PsychSubType   string
+	TaskID           string
+	GoalID           string
+	TargetAgentID    string
+	PsychCausalID    string
+	PsychIntent      string
+	PsychSubType     string
+	MotivationSource string
 }
 
 func dist(a, b config.Point) float64 {

@@ -27,12 +27,14 @@ type MappedBehaviorCandidate struct {
 
 // TargetWorldView provides read-only world availability & boundary status for a target agent.
 type TargetWorldView struct {
-	LocID      string
-	DistTiles  float64
-	Busy       bool
-	Sleeping   bool
-	Age        int
-	BoundaryOK bool
+	LocID            string
+	DistTiles        float64
+	Busy             bool
+	Sleeping         bool
+	Age              int
+	BoundaryOK       bool
+	Disappointment   float64
+	AttractionSexual float64
 }
 
 // MapBehaviorCandidates maps an adult agent's psychsexual parameters and target evaluations
@@ -216,7 +218,11 @@ func (m *RuntimeManager) MapBehaviorCandidates(
 			} else if st.CurrNTRPref >= 0.55 || st.CurrGroupPref >= 0.55 {
 				subType = "taboo_probe"
 			}
-			rawScore := 0.16 + ev.UAct*0.45 + aFree*0.18 + ev.PerceivedReciprocity*0.15 + st.Dependence*0.08 - sis1*0.14 - distPen
+			histMod := ev.DirectionalDepend*0.10 + tw.AttractionSexual*0.12 - ev.DirectionalHabit*0.12 - tw.Disappointment*0.28
+			if ev.TrustSnapshot < 0.30 {
+				histMod -= 0.15
+			}
+			rawScore := 0.16 + ev.UAct*0.45 + aFree*0.18 + ev.PerceivedReciprocity*0.15 + st.Dependence*0.08 + histMod - sis1*0.14 - distPen
 			if rawScore > 0.12 {
 				out = append(out, MappedBehaviorCandidate{
 					ActionType:    behavior.ActionPsychFlirtProbe,
@@ -232,7 +238,7 @@ func (m *RuntimeManager) MapBehaviorCandidates(
 						"u_act":       ev.UAct,
 						"a_free":      aFree,
 						"reciprocity": ev.PerceivedReciprocity,
-						"dependence":  st.Dependence,
+						"hist_mod":    histMod,
 						"sis1_pen":    -sis1 * 0.14,
 						"dist_pen":    -distPen,
 						"raw_score":   rawScore,
@@ -258,8 +264,9 @@ func (m *RuntimeManager) MapBehaviorCandidates(
 			if st.ShameMode == psychsexual.ShameInverted {
 				shameInvBonus = 0.12
 			}
+			histMod := ev.DirectionalDepend*0.12 + tw.AttractionSexual*0.15 - ev.DirectionalHabit*0.14 - tw.Disappointment*0.32
 			rawScore := 0.18 + (ev.UAct-ev.ActionThreshold)*0.40 + aFree*0.22 + tr.SES*0.12 +
-				ev.TrustSnapshot*0.14 + shameInvBonus - sis2*0.18 - alphaGap*0.22 - st.Habituation*0.08 - distPen
+				ev.TrustSnapshot*0.14 + shameInvBonus + histMod - sis2*0.18 - alphaGap*0.22 - st.Habituation*0.08 - distPen
 			if rawScore > 0.12 {
 				out = append(out, MappedBehaviorCandidate{
 					ActionType:    behavior.ActionPsychIntimateInvite,

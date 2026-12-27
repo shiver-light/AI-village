@@ -179,6 +179,42 @@ func (m *Manager) IsOccupant(spaceID, agentID string) bool {
 	return false
 }
 
+// OwnerOf returns the owner ID of a registered space.
+func (m *Manager) OwnerOf(spaceID string) (string, bool) {
+	if m == nil {
+		return "", false
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if sp, ok := m.spaces[spaceID]; ok && sp.OwnerID != "" {
+		return sp.OwnerID, true
+	}
+	return "", false
+}
+
+// HasValidAccess checks whether agentID is the owner or holds a non-revoked, non-expired guest grant.
+func (m *Manager) HasValidAccess(spaceID, agentID string, now int64) bool {
+	if m == nil || !m.Cfg.Enabled {
+		return true
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	sp, ok := m.spaces[spaceID]
+	if !ok {
+		return false
+	}
+	if sp.OwnerID == agentID {
+		return true
+	}
+	if sp.RevokedGuests[agentID] > 0 {
+		return false
+	}
+	if g, has := sp.AllowedGuests[agentID]; has && (g.ExpiresAt == 0 || now <= g.ExpiresAt) {
+		return true
+	}
+	return false
+}
+
 // EvaluateVisitRequest independently determines whether a host allows a visitor into their private space.
 // Spatial access permission is strictly decoupled from intimate/psychsexual consent.
 func (m *Manager) EvaluateVisitRequest(in VisitRequestInput) VisitDecision {

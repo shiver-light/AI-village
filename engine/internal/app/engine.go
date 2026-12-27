@@ -920,15 +920,30 @@ func (e *Engine) stepSimLocked(simDt float64, dayChanged bool) {
 			act := ag.CurrentAction
 			arrived := ag.UpdatePositionFromPath(now)
 			if arrived && act.EntersBuilding && !ag.Indoors && act.BuildingID != "" {
-				ag.Indoors = true
-				ag.BuildingID = act.BuildingID
-				if e.PrivateSpace != nil {
-					e.PrivateSpace.EnterSpace(act.BuildingID, ag.ID)
+				canEnter := true
+				if e.PrivateSpace != nil && e.PrivateSpace.Cfg.Enabled && e.PrivateSpace.IsResidence(act.BuildingID) {
+					if !e.PrivateSpace.HasValidAccess(act.BuildingID, ag.ID, now) {
+						canEnter = false
+						act.EntersBuilding = false
+						act.Status = behavior.StatusCancelled
+						ag.CurrentAction = nil
+						e.Bus.Emit(now, event.HomeVisitRejected, []string{ag.ID},
+							event.Location{X: ag.X, Y: ag.Y, Target: act.BuildingID},
+							fmt.Sprintf("%s未经许可无法进入私人住宅%s。", ag.Name, e.targetName(act.BuildingID)),
+							map[string]any{"space_id": act.BuildingID, "outcome": "permission_required"}, nil)
+					}
 				}
-				e.Bus.Emit(now, event.AgentEnteredBuilding, []string{ag.ID},
-					event.Location{X: ag.X, Y: ag.Y, Target: act.BuildingID},
-					fmt.Sprintf("%s进入了%s。", ag.Name, e.targetName(act.BuildingID)),
-					map[string]any{"building_id": act.BuildingID}, nil)
+				if canEnter {
+					ag.Indoors = true
+					ag.BuildingID = act.BuildingID
+					if e.PrivateSpace != nil {
+						e.PrivateSpace.EnterSpace(act.BuildingID, ag.ID)
+					}
+					e.Bus.Emit(now, event.AgentEnteredBuilding, []string{ag.ID},
+						event.Location{X: ag.X, Y: ag.Y, Target: act.BuildingID},
+						fmt.Sprintf("%s进入了%s。", ag.Name, e.targetName(act.BuildingID)),
+						map[string]any{"building_id": act.BuildingID}, nil)
+				}
 			}
 
 			// Track work/sleep stats
@@ -1216,13 +1231,24 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 					boundaryOK = false
 				}
 			}
+			var disapp, attrSex float64
+			if rel, ok := e.RelMgr.Get(ag.ID, tid); ok {
+				disapp = rel.Disappointment
+			}
+			if e.AttrGraph != nil {
+				if att, ok := e.AttrGraph.GetAttraction(ag.ID, tid); ok && att != nil {
+					attrSex = att.Dim("Sexual")
+				}
+			}
 			return psychsexualadapter.TargetWorldView{
-				LocID:      locID,
-				DistTiles:  math.Sqrt(dx*dx + dy*dy),
-				Busy:       e.IntMgr.IsBusy(tid),
-				Sleeping:   tgtAg.CurrentAction != nil && tgtAg.CurrentAction.Type == behavior.ActionSleep,
-				Age:        tgtAg.Age,
-				BoundaryOK: boundaryOK,
+				LocID:            locID,
+				DistTiles:        math.Sqrt(dx*dx + dy*dy),
+				Busy:             e.IntMgr.IsBusy(tid),
+				Sleeping:         tgtAg.CurrentAction != nil && tgtAg.CurrentAction.Type == behavior.ActionSleep,
+				Age:              tgtAg.Age,
+				BoundaryOK:       boundaryOK,
+				Disappointment:   disapp,
+				AttractionSexual: attrSex,
 			}
 		})
 		for _, mc := range mappedPsych {
@@ -1237,18 +1263,19 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 					} else {
 						pt := tgtAg.GridPos()
 						candidates = append(candidates, behavior.Candidate{
-							Type:          mc.ActionType,
-							Target:        mc.TargetAgentID,
-							TargetPoint:   pt,
-							DurationSec:   mc.DurationSec,
-							Priority:      0.72,
-							Score:         mc.Score,
-							Interruptible: true,
-							Reason:        mc.Reason,
-							TargetAgentID: mc.TargetAgentID,
-							PsychCausalID: mc.CausalID,
-							PsychIntent:   string(mc.Intent),
-							PsychSubType:  mc.SubType,
+							Type:             mc.ActionType,
+							Target:           mc.TargetAgentID,
+							TargetPoint:      pt,
+							DurationSec:      mc.DurationSec,
+							Priority:         0.72,
+							Score:            mc.Score,
+							Interruptible:    true,
+							Reason:           mc.Reason,
+							TargetAgentID:    mc.TargetAgentID,
+							PsychCausalID:    mc.CausalID,
+							PsychIntent:      string(mc.Intent),
+							PsychSubType:     mc.SubType,
+							MotivationSource: string(motivation.ModPsychsexual),
 						})
 						continue
 					}
@@ -1259,22 +1286,28 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 				bID := ""
 				if enters {
 					bID = tgt.ID
+					// Never bypass PrivateSpace access control for residences
+					if e.PrivateSpace != nil && e.PrivateSpace.Cfg.Enabled && e.PrivateSpace.IsResidence(bID) && !e.PrivateSpace.HasValidAccess(bID, ag.ID, now) {
+						enters = false
+						bID = ""
+					}
 				}
 				candidates = append(candidates, behavior.Candidate{
-					Type:           mc.ActionType,
-					Target:         tgt.ID,
-					TargetPoint:    tgt.Entrance,
-					DurationSec:    mc.DurationSec,
-					Priority:       0.72,
-					Score:          mc.Score,
-					Interruptible:  true,
-					Reason:         mc.Reason,
-					EntersBuilding: enters,
-					BuildingID:     bID,
-					TargetAgentID:  mc.TargetAgentID,
-					PsychCausalID:  mc.CausalID,
-					PsychIntent:    string(mc.Intent),
-					PsychSubType:   mc.SubType,
+					Type:             mc.ActionType,
+					Target:           tgt.ID,
+					TargetPoint:      tgt.Entrance,
+					DurationSec:      mc.DurationSec,
+					Priority:         0.72,
+					Score:            mc.Score,
+					Interruptible:    true,
+					Reason:           mc.Reason,
+					EntersBuilding:   enters,
+					BuildingID:       bID,
+					TargetAgentID:    mc.TargetAgentID,
+					PsychCausalID:    mc.CausalID,
+					PsychIntent:      string(mc.Intent),
+					PsychSubType:     mc.SubType,
+					MotivationSource: string(motivation.ModPsychsexual),
 				})
 			}
 		}
@@ -1285,6 +1318,9 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 		var shadowRecs []motivation.CandidateRecord
 		for _, c := range candidates {
 			mod := motivation.ClassifyAction(c.Type)
+			if c.MotivationSource != "" {
+				mod = motivation.ModuleID(c.MotivationSource)
+			}
 			mode, weight, depBlocked := e.Motivation.Resolve(ag.ID, mod)
 			if depBlocked {
 				e.Motivation.RecordDepBlocked(mod)
@@ -1477,6 +1513,7 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 		PsychCausalID:    best.PsychCausalID,
 		PsychIntent:      best.PsychIntent,
 		PsychSubType:     best.PsychSubType,
+		MotivationSource: best.MotivationSource,
 	}
 	if best.TaskID != "" && e.Goals != nil {
 		e.Goals.MarkTaskStarted(best.TaskID, now)

@@ -290,7 +290,10 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 	if socialMode != motivation.ModeActive && psychMode != motivation.ModeActive {
 		return false
 	}
-	if ag.CurrentAction != nil && ag.CurrentAction.Type != behavior.ActionIdle && !ag.CurrentAction.Interruptible {
+	if ag.CurrentAction != nil && (ag.CurrentAction.Type == behavior.ActionSleep ||
+		ag.CurrentAction.Type == behavior.ActionWork ||
+		behavior.IsPsychsexualAction(ag.CurrentAction.Type) ||
+		(ag.CurrentAction.Type != behavior.ActionIdle && !ag.CurrentAction.Interruptible)) {
 		return false
 	}
 

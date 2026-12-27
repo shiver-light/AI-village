@@ -156,7 +156,8 @@ type Engine struct {
 	villagePsychAgents map[string]bool
 
 	// Phase 3.8 Unified Motivation Module Registry
-	Motivation *motivation.Registry
+	Motivation              *motivation.Registry
+	FollowUpPlanningEnabled bool
 
 	// Private Space & Home Visiting System
 	PrivateSpace *privatespace.Manager
@@ -245,7 +246,8 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 		EnablePsychsexual:  cfg.PsychSexual.PsychSexual.Enabled,
 		VillagePsych:       psychsexual.NewVillageAdapter(cfg.World.World.Seed),
 		villagePsychAgents: make(map[string]bool),
-		Motivation:         motivation.NewRegistry(),
+		Motivation:              motivation.NewRegistry(),
+		FollowUpPlanningEnabled: true,
 		PrivateSpace: privatespace.NewManager(privatespace.Config{
 			Enabled:                cfg.PrivateSpace.PrivateSpace.Enabled,
 			JointActivitiesEnabled: cfg.PrivateSpace.PrivateSpace.JointActivitiesEnabled,

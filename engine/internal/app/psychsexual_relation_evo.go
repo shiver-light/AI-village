@@ -123,6 +123,9 @@ func (e *Engine) applyPsychsexualRelationEvolutionLocked(in *interaction.Interac
 			fmt.Sprintf("%s与%s的亲密互动关系演化（满意度 %.2f / %.2f）。", agA.Name, agB.Name, satA, satB),
 			map[string]any{"sat_a": satA, "sat_b": satB, "gap_a": gapA, "gap_b": gapB}, nil)
 	}
+	if st == interaction.StateCompleted && in.Type == interaction.TypePsychProbe {
+		e.schedulePsychsexualFollowUpLocked(in, aID, bID, satA, satB, now)
+	}
 	if e.PsychSexual != nil && in.PsychSexualCausalID != "" {
 		e.PsychSexual.RecordRelationChangedByCausalID(in.PsychSexualCausalID)
 	}

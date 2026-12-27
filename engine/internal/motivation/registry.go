@@ -41,10 +41,14 @@ type ModuleSpec struct {
 
 // ModuleStats tracks runtime evaluation & competition wins per module.
 type ModuleStats struct {
-	ActiveEvaluations int64 `json:"active_evaluations"`
-	ShadowEvaluations int64 `json:"shadow_evaluations"`
-	Wins              int64 `json:"wins"`
-	BlockedByDep      int64 `json:"blocked_by_dep"`
+	ActiveEvaluations int64   `json:"active_evaluations"`
+	ShadowEvaluations int64   `json:"shadow_evaluations"`
+	Wins              int64   `json:"wins"`
+	BlockedByDep      int64   `json:"blocked_by_dep"`
+	ScoreCount        int64   `json:"score_count"`
+	ScoreMin          float64 `json:"score_min"`
+	ScoreMax          float64 `json:"score_max"`
+	ScoreSum          float64 `json:"score_sum"`
 }
 
 // CandidateRecord captures one scored candidate in a unified Utility AI competition.
@@ -336,6 +340,16 @@ func (r *Registry) RecordCompetition(entry CompetitionLogEntry) {
 	defer r.mu.Unlock()
 	seenActive := make(map[ModuleID]bool)
 	for _, c := range entry.ActiveCands {
+		if st := r.stats[c.Module]; st != nil {
+			if st.ScoreCount == 0 || c.Weighted < st.ScoreMin {
+				st.ScoreMin = c.Weighted
+			}
+			if st.ScoreCount == 0 || c.Weighted > st.ScoreMax {
+				st.ScoreMax = c.Weighted
+			}
+			st.ScoreSum += c.Weighted
+			st.ScoreCount++
+		}
 		if !seenActive[c.Module] {
 			seenActive[c.Module] = true
 			if st := r.stats[c.Module]; st != nil {

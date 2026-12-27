@@ -560,7 +560,6 @@ func buildPairs(matrix bool, evolve bool) [][2]string {
 				[2]string{"SMCognitiveOffload", "SMDominantCaretaker"},
 				[2]string{"NTRInitiatorMale", "PartnerGroupFemale"},
 				[2]string{"AGPProjectionMale", "PartnerGroupFemale"},
-				[2]string{"ExchangePartner", "ExchangePartner"},
 			)
 		}
 		return pairs

@@ -27,7 +27,7 @@ func ResolveActionWithHabituation(
 	intimacy, trust, habituation float64,
 	catalog []ConcreteAction,
 ) *ConcreteAction {
-	return resolveActionInternal(rng, traits, State{Habituation: habituation}, 0, false, res, sig, intimacy, trust, catalog)
+	return resolveActionInternal(rng, traits, State{Habituation: habituation}, Traits{}, State{}, false, res, sig, intimacy, trust, catalog)
 }
 
 // ResolveActionWithState 在开启演化时优先读取动态偏好权重与解锁状态。
@@ -41,7 +41,7 @@ func ResolveActionWithState(
 	intimacy, trust float64,
 	catalog []ConcreteAction,
 ) *ConcreteAction {
-	return resolveActionInternal(rng, traits, st, st.GroupStage, enableEvo, res, sig, intimacy, trust, catalog)
+	return resolveActionInternal(rng, traits, st, Traits{}, State{GroupStage: st.GroupStage}, enableEvo, res, sig, intimacy, trust, catalog)
 }
 
 // ResolveActionCoupled 在双人耦合场景中额外校验双方阶段对称性门控。
@@ -56,14 +56,31 @@ func ResolveActionCoupled(
 	intimacy, trust float64,
 	catalog []ConcreteAction,
 ) *ConcreteAction {
-	return resolveActionInternal(rng, traits, st, partnerGroupStage, enableEvo, res, sig, intimacy, trust, catalog)
+	return resolveActionInternal(rng, traits, st, Traits{}, State{GroupStage: partnerGroupStage}, enableEvo, res, sig, intimacy, trust, catalog)
+}
+
+// ResolveActionWithPartner 在双人协商场景中结合伴侣的完整特质与演化状态过滤候选动作。
+func ResolveActionWithPartner(
+	rng *rand.Rand,
+	traits Traits,
+	st State,
+	partnerTraits Traits,
+	partnerState State,
+	enableEvo bool,
+	res ActionResult,
+	sig ContextSignal,
+	intimacy, trust float64,
+	catalog []ConcreteAction,
+) *ConcreteAction {
+	return resolveActionInternal(rng, traits, st, partnerTraits, partnerState, enableEvo, res, sig, intimacy, trust, catalog)
 }
 
 func resolveActionInternal(
 	rng *rand.Rand,
 	traits Traits,
 	st State,
-	partnerGroupStage int,
+	partnerTraits Traits,
+	partnerState State,
 	enableEvo bool,
 	res ActionResult,
 	sig ContextSignal,
@@ -108,16 +125,32 @@ func resolveActionInternal(
 			if act.MinNTRStage > 0 && st.NTRStage < act.MinNTRStage {
 				continue
 			}
-			if act.MinGroupStage > 0 && st.GroupStage < act.MinGroupStage {
+			if !act.RequireSymmetry && act.MinGroupStage > 0 && st.GroupStage < act.MinGroupStage {
 				continue
 			}
 		}
 		if act.RequireSymmetry {
-			diff := st.GroupStage - partnerGroupStage
+			if trust < 0.75 {
+				continue
+			}
+			pMinGroupSIS2 := partnerTraits.MinGroupSIS2
+			if pMinGroupSIS2 <= 0 {
+				pMinGroupSIS2 = partnerTraits.MinSIS2
+				if pMinGroupSIS2 <= 0 {
+					pMinGroupSIS2 = 0.15
+				}
+			}
+			partnerGroupUnlocked := enableEvo && partnerState.CurrGroupPref >= 0.30 && partnerState.CurrSIS2 <= 0.45 && pMinGroupSIS2 <= 0.35
+			if partnerTraits.HardLimits[PrefGroup] && !partnerGroupUnlocked {
+				continue
+			}
+			diff := st.GroupStage - partnerState.GroupStage
 			if diff < 0 {
 				diff = -diff
 			}
-			if trust < 0.75 || diff > 1 {
+			bothGroupReady := st.GroupStage >= 2 && partnerState.GroupStage >= 2 && diff <= 1
+			ntrNegotiated := (st.NTRStage >= 2 && partnerState.GroupStage >= 2) || (partnerState.NTRStage >= 2 && st.GroupStage >= 2)
+			if !bothGroupReady && !ntrNegotiated {
 				continue
 			}
 		}
@@ -134,6 +167,9 @@ func resolveActionInternal(
 				prefWeight = st.CurrNTRPref
 			case PrefGroup:
 				prefWeight = st.CurrGroupPref
+				if act.RequireSymmetry && st.NTRStage >= 2 && prefWeight < st.CurrNTRPref*0.85 {
+					prefWeight = st.CurrNTRPref * 0.85
+				}
 			}
 		}
 		contextBonus := 0.0

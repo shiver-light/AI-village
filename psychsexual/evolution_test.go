@@ -439,34 +439,47 @@ func TestSubjectSnapbackRaisesAlphaGapAndSIS1(t *testing.T) {
 
 func TestExchangeSymmetryGatingAndAsymmetryRollback(t *testing.T) {
 	catalog := DefaultActionCatalog()
-	exTraits := findBuiltinPreset("ExchangePartner")
-	exTraits.Tau = 0.05
+	ntrTraits := findBuiltinPreset("NTRInitiatorMale")
+	grpTraits := findBuiltinPreset("PartnerGroupFemale")
 	rng := rand.New(rand.NewSource(2026))
 	resInit := ActionResult{Action: ActionInitiate, Metrics: StepMetrics{UAct: 0.90}}
 	sig := ContextSignal{Privacy: 0.70}
 
-	// 1. 阶段差 > 1 或 trust < 0.75 时，RequireSymmetry 动作被过滤
-	st := State{CurrGroupPref: 0.90, CurrSIS2: 0.25, GroupStage: 3}
+	// 1. 伴侣 Group 禁区未解锁时，RequireSymmetry 动作被过滤
+	stA := State{CurrNTRPref: 0.85, CurrGroupPref: 0.45, NTRStage: 2, GroupStage: 1}
+	stBLocked := State{CurrGroupPref: 0.10, CurrSIS2: 0.70, GroupStage: 0}
 	for i := 0; i < 30; i++ {
-		act := ResolveActionCoupled(rng, exTraits, st, 1, true, resInit, sig, 0.90, 0.85, catalog)
+		act := ResolveActionWithPartner(rng, ntrTraits, stA, grpTraits, stBLocked, true, resInit, sig, 0.90, 0.85, catalog)
 		if act != nil && act.RequireSymmetry {
-			t.Fatalf("expected RequireSymmetry action %s to be gated when stage diff > 1", act.ID)
+			t.Fatalf("expected RequireSymmetry action %s to be gated when partner Group HardLimit is locked", act.ID)
 		}
 	}
 
-	// 2. 发起 RequireSymmetry 被拒绝时触发 AsymmetryRollback
-	pTraits := exTraits
-	pState := State{CurrGroupPref: 0.60, CurrSIS2: 0.30, GroupStage: 2}
-	st.GroupStage = 2
-	st.CurrSIS2 = 0.30
+	// 2. 一方 NTRStage >= 2 且伴侣已解锁并达到 GroupStage >= 2 且 trust >= 0.75 时，可协商进入 init_soft_exchange
+	stBReady := State{CurrGroupPref: 0.55, CurrSIS2: 0.35, GroupStage: 2}
+	foundExchange := false
+	for i := 0; i < 50; i++ {
+		act := ResolveActionWithPartner(rng, ntrTraits, stA, grpTraits, stBReady, true, resInit, sig, 0.90, 0.85, catalog)
+		if act != nil && act.ID == "init_soft_exchange" {
+			foundExchange = true
+			break
+		}
+	}
+	if !foundExchange {
+		t.Fatalf("expected negotiated init_soft_exchange when NTRStage>=2 and partner GroupStage>=2")
+	}
+
+	// 3. 发起 RequireSymmetry 被拒绝时触发 AsymmetryRollback
+	stBReady.CurrSIS2 = 0.30
+	stA.CurrSIS2 = 0.30
 	trust := 0.80
 	symConc := &ConcreteAction{ID: "init_soft_exchange", ParentAction: ActionInitiate, Type: PrefGroup, RequireSymmetry: true, Intensity: 0.70}
 	rolledBack := false
 	for i := 0; i < 30; i++ {
-		ev := UpdateCoupledEvolution(rng, exTraits, &st, ActionInitiate, symConc, false, false, 0.70, &trust, CoupledEvoSignal{
+		ev := UpdateCoupledEvolution(rng, ntrTraits, &stA, ActionInitiate, symConc, false, false, 0.70, &trust, CoupledEvoSignal{
 			PartnerGroupStage: 2,
-			PartnerTraits:     &pTraits,
-			PartnerState:      &pState,
+			PartnerTraits:     &grpTraits,
+			PartnerState:      &stBReady,
 		})
 		if ev == "AsymmetryRollback" {
 			rolledBack = true
@@ -476,8 +489,8 @@ func TestExchangeSymmetryGatingAndAsymmetryRollback(t *testing.T) {
 	if !rolledBack {
 		t.Fatalf("expected AsymmetryRollback when RequireSymmetry action is rejected")
 	}
-	if st.CurrSIS2 <= 0.30 || pState.CurrSIS2 <= 0.30 {
-		t.Fatalf("expected both sides CurrSIS2 to rebound on AsymmetryRollback, got self=%.2f partner=%.2f", st.CurrSIS2, pState.CurrSIS2)
+	if stA.CurrSIS2 <= 0.30 || stBReady.CurrSIS2 <= 0.30 {
+		t.Fatalf("expected both sides CurrSIS2 to rebound on AsymmetryRollback, got self=%.2f partner=%.2f", stA.CurrSIS2, stBReady.CurrSIS2)
 	}
 }
 
@@ -545,26 +558,29 @@ func TestDependenceNormalizedOffload(t *testing.T) {
 
 func TestExchangePartnerIcebreakWithProbeGroupTalk(t *testing.T) {
 	catalog := DefaultActionCatalog()
-	exTraits := findBuiltinPreset("ExchangePartner")
-	pTraits := findBuiltinPreset("ExchangePartner")
+	exTraits := Traits{
+		SIS2: 0.50, MinSIS2: 0.20, MinGroupSIS2: 0.20, Plasticity: 0.75, Tau: 0.14,
+		Preferences: map[PrefType]float64{PrefGroup: 0.60, PrefVanilla: 0.55},
+	}
+	pTraits := exTraits
 	rng := rand.New(rand.NewSource(2026))
 
-	st := State{CurrSIS2: exTraits.SIS2, CurrGroupPref: 0.45, GroupStage: 1, Habituation: 0.25}
-	pState := State{CurrSIS2: pTraits.SIS2, CurrGroupPref: 0.45, GroupStage: 1, Habituation: 0.25}
+	st := State{CurrSIS2: exTraits.SIS2, CurrGroupPref: 0.60, GroupStage: 1, Habituation: 0.25}
+	pState := State{CurrSIS2: pTraits.SIS2, CurrGroupPref: 0.60, GroupStage: 1, Habituation: 0.25}
 
 	// 1. GroupStage==1 时能解析出 probe_group_talk
 	resProbe := ActionResult{Action: ActionProbe, Metrics: StepMetrics{UAct: 0.50}}
 	sig := ContextSignal{Privacy: 0.70}
 	foundProbe := false
 	for i := 0; i < 30; i++ {
-		act := ResolveActionCoupled(rng, exTraits, st, pState.GroupStage, true, resProbe, sig, 0.50, 0.75, catalog)
+		act := ResolveActionWithPartner(rng, exTraits, st, pTraits, pState, true, resProbe, sig, 0.50, 0.75, catalog)
 		if act != nil && act.ID == "probe_group_talk" {
 			foundProbe = true
 			break
 		}
 	}
 	if !foundProbe {
-		t.Fatalf("expected ExchangePartner at GroupStage=1 to resolve probe_group_talk")
+		t.Fatalf("expected dynamic Group-capable traits at GroupStage=1 to resolve probe_group_talk")
 	}
 
 	// 2. probe_group_talk 被接受时同步下沉双方 CurrSIS2 并抬升 CurrGroupPref
@@ -585,21 +601,22 @@ func TestExchangePartnerIcebreakWithProbeGroupTalk(t *testing.T) {
 func TestNTRPairNeverTriggersAsymmetryRollback(t *testing.T) {
 	ntrTraits := findBuiltinPreset("NTRInitiatorMale")
 	grpTraits := findBuiltinPreset("PartnerGroupFemale")
-	stNTR := State{CurrAlphaGap: 0.78, NTRStage: 1, GroupStage: 0}
+	stNTR := State{CurrAlphaGap: 0.15, NTRStage: 3, GroupStage: 0}
 	stGrp := State{CurrSIS2: 0.30, CurrGroupPref: 0.70, GroupStage: 3}
 
 	rng := rand.New(rand.NewSource(2026))
 	trust := 0.80
-	symConc := &ConcreteAction{ID: "init_soft_exchange", ParentAction: ActionInitiate, Type: PrefGroup, RequireSymmetry: true, Intensity: 0.70}
+	// 单向 NTR 动作（RequireSymmetry=false）绝不会串台触发 AsymmetryRollback
+	ntrConc := &ConcreteAction{ID: "init_real_ntr", ParentAction: ActionInitiate, Type: PrefNTR, RequireSymmetry: false, Intensity: 0.90}
 
 	for i := 0; i < 50; i++ {
-		ev := UpdateCoupledEvolution(rng, grpTraits, &stGrp, ActionInitiate, symConc, false, false, 0.70, &trust, CoupledEvoSignal{
-			PartnerGroupStage: stNTR.GroupStage,
-			PartnerTraits:     &ntrTraits,
-			PartnerState:      &stNTR,
+		ev := UpdateCoupledEvolution(rng, ntrTraits, &stNTR, ActionInitiate, ntrConc, false, false, 0.70, &trust, CoupledEvoSignal{
+			PartnerGroupStage: stGrp.GroupStage,
+			PartnerTraits:     &grpTraits,
+			PartnerState:      &stGrp,
 		})
 		if ev == "AsymmetryRollback" {
-			t.Fatalf("expected NTRInitiatorMale <-> PartnerGroupFemale never to trigger AsymmetryRollback")
+			t.Fatalf("expected one-way NTR action never to trigger AsymmetryRollback")
 		}
 	}
 }

@@ -246,33 +246,5 @@ func BuiltinPresets() []Preset {
 				},
 			},
 		},
-		{
-			Name:        "ExchangePartner",
-			Description: "EX-Change 对称交换型：初始不锁死 Group 但锁死 NTR，依赖双方信任与阶段对称推进",
-			Traits: Traits{
-				SES:          0.80,
-				SIS1:         0.30,
-				SIS2:         0.50,
-				MinSIS1:      0.15,
-				MinSIS2:      0.20,
-				MinGroupSIS2: 0.20,
-				Wet:          0.45,
-				Gamma:        0.15,
-				AlphaGap:     0.15,
-				MinAlphaGap:  0.15,
-				Plasticity:   0.75,
-				LambdaP:      0.15,
-				LambdaC:      0.60,
-				Tau:          0.14,
-				Preferences: map[PrefType]float64{
-					PrefVanilla: 0.65,
-					PrefGroup:   0.65,
-					PrefNTR:     0.10,
-				},
-				HardLimits: map[PrefType]bool{
-					PrefNTR: true,
-				},
-			},
-		},
 	}
 }

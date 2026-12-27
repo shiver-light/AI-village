@@ -118,9 +118,10 @@ type PsychDirective struct {
 	BlockReason  BlockReason `json:"block_reason"`
 	ShameMode    ShameMode   `json:"shame_mode"`
 	Dependence   float64     `json:"dependence"`
-	EvoEvent     string      `json:"evo_event"`
-	StageSummary string      `json:"stage_summary"`
-	PromptBlock  string      `json:"prompt_block"`
+	EvoEvent                string      `json:"evo_event"`
+	StageSummary            string      `json:"stage_summary"`
+	ExchangeNeedsMorePeople bool        `json:"exchange_needs_more_people,omitempty"`
+	PromptBlock             string      `json:"prompt_block"`
 }
 
 // VillageAdapter 托管多智能体心理引擎实例与双人关系状态。
@@ -164,8 +165,18 @@ func (v *VillageAdapter) RegisterAgent(id, name string, preset PresetName) error
 	if found == nil {
 		return fmt.Errorf("unknown preset: %s", preset)
 	}
+	v.registerWithTraits(id, name, preset, found.Traits)
+	return nil
+}
+
+// RegisterAgentWithTraits 使用显式构造的 Traits（如 YAML 覆写或 Custom 人设）注册智能体。
+func (v *VillageAdapter) RegisterAgentWithTraits(id, name string, preset PresetName, traits Traits) {
+	v.registerWithTraits(id, name, preset, traits)
+}
+
+func (v *VillageAdapter) registerWithTraits(id, name string, preset PresetName, traits Traits) {
 	v.seq++
-	eng := NewEngine(found.Traits, v.seed+v.seq*1009)
+	eng := NewEngine(traits, v.seed+v.seq*1009)
 	eng.EnableEvolution = true
 	v.agents[id] = &AgentRuntime{
 		ID:     id,
@@ -173,7 +184,6 @@ func (v *VillageAdapter) RegisterAgent(id, name string, preset PresetName) error
 		Preset: preset,
 		Engine: eng,
 	}
-	return nil
 }
 
 // SetRelation 设置两名智能体之间的初始或当前信任度与亲密度。
@@ -192,6 +202,41 @@ func (v *VillageAdapter) getOrCreateRel(idA, idB string) *DyadicRel {
 		v.rels[k] = rel
 	}
 	return rel
+}
+
+// GetAgentSummary 返回指定智能体当前的心理演化只读摘要（供渲染器与观测端读取）。
+func (v *VillageAdapter) GetAgentSummary(id string) (map[string]any, bool) {
+	ag, ok := v.agents[id]
+	if !ok || ag.Engine == nil {
+		return nil, false
+	}
+	st := ag.Engine.State
+	shame := st.ShameMode
+	if shame == "" {
+		shame = ShameNormal
+	}
+	concID := ""
+	if ag.LastConc != nil {
+		concID = ag.LastConc.ID
+	}
+	return map[string]any{
+		"id":               ag.ID,
+		"name":             ag.Name,
+		"preset":           string(ag.Preset),
+		"stage":            st.Stage,
+		"ntr_stage":        st.NTRStage,
+		"group_stage":      st.GroupStage,
+		"shame_mode":       string(shame),
+		"dependence":       st.Dependence,
+		"habituation":      st.Habituation,
+		"curr_sis1":        st.CurrSIS1,
+		"curr_sis2":        st.CurrSIS2,
+		"curr_alpha_gap":   st.CurrAlphaGap,
+		"last_action":      string(ag.LastAction),
+		"last_concrete_id": concID,
+		"preferences":      ag.Engine.Traits.Preferences,
+		"hard_limits":      ag.Engine.Traits.HardLimits,
+	}, true
 }
 
 // TickDyad 推进双人单拍心理决策、动作解析与耦合演化，并生成可直接注入 Prompt 的指令块。
@@ -219,8 +264,8 @@ func (v *VillageAdapter) TickDyad(idA, idB string, ctx WorldContext) (dirA, dirB
 	resA := agA.Engine.Step(sigA)
 	resB := agB.Engine.Step(sigB)
 
-	concA := ResolveActionCoupled(v.rng, agA.Engine.Traits, agA.Engine.State, agB.Engine.State.GroupStage, true, resA, sigA, rel.Intimacy, rel.Trust, v.catalog)
-	concB := ResolveActionCoupled(v.rng, agB.Engine.Traits, agB.Engine.State, agA.Engine.State.GroupStage, true, resB, sigB, rel.Intimacy, rel.Trust, v.catalog)
+	concA := ResolveActionWithPartner(v.rng, agA.Engine.Traits, agA.Engine.State, agB.Engine.Traits, agB.Engine.State, true, resA, sigA, rel.Intimacy, rel.Trust, v.catalog)
+	concB := ResolveActionWithPartner(v.rng, agB.Engine.Traits, agB.Engine.State, agA.Engine.Traits, agA.Engine.State, true, resB, sigB, rel.Intimacy, rel.Trust, v.catalog)
 
 	trustBefore := rel.Trust
 	accA, hlA := v.evalSide(resA.Action, concA, resB, agB.Engine.Traits, agA.Engine, rel)
@@ -236,9 +281,11 @@ func (v *VillageAdapter) TickDyad(idA, idB string, ctx WorldContext) (dirA, dirB
 	agB.LastConc = concB
 
 	dirA = buildDirective(agA.Engine.State, resA, concA, evA)
+	applyExchangeSceneGate(&dirA, ctx.NearbyCount)
 	dirA.PromptBlock = RenderPromptBlock(agA.Name, agB.Name, dirA)
 
 	dirB = buildDirective(agB.Engine.State, resB, concB, evB)
+	applyExchangeSceneGate(&dirB, ctx.NearbyCount)
 	dirB.PromptBlock = RenderPromptBlock(agB.Name, agA.Name, dirB)
 
 	return dirA, dirB, nil
@@ -322,6 +369,17 @@ func (v *VillageAdapter) evolveSide(
 		return cEv
 	}
 	return ev
+}
+
+func applyExchangeSceneGate(dir *PsychDirective, nearbyCount int) {
+	if dir == nil {
+		return
+	}
+	if (dir.ConcreteID == "init_soft_exchange" || dir.ConcreteID == "init_full_exchange") && nearbyCount < 2 {
+		dir.Action = ActionProbe
+		dir.ConcreteID = "probe_group_talk"
+		dir.ExchangeNeedsMorePeople = true
+	}
 }
 
 func buildDirective(st State, res ActionResult, conc *ConcreteAction, evoEvent string) PsychDirective {

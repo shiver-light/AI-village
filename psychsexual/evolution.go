@@ -156,14 +156,12 @@ func UpdateCoupledEvolution(
 		}
 	}
 
-	// 2. EX-Change 失衡回溯（AsymmetryRollback：严格限定双方均为对称交换型）
-	isSymPair := traits.Preferences[PrefGroup] >= 0.40 && traits.Preferences[PrefNTR] < 0.50 &&
-		sig.PartnerTraits != nil && sig.PartnerTraits.Preferences[PrefGroup] >= 0.40 && sig.PartnerTraits.Preferences[PrefNTR] < 0.50
+	// 2. EX-Change 失衡回溯（AsymmetryRollback：仅在执行 RequireSymmetry 动作时触发）
 	stageDiff := st.GroupStage - sig.PartnerGroupStage
 	if stageDiff < 0 {
 		stageDiff = -stageDiff
 	}
-	if isSymPair && st.GroupStage >= 2 && ((conc != nil && conc.RequireSymmetry && !accepted) || stageDiff > 1) {
+	if conc != nil && conc.RequireSymmetry && (!accepted || stageDiff > 1) {
 		if rng.Float64() < 0.50 {
 			*trust = clamp(*trust-0.10, 0, 1)
 			st.CurrSIS2 = math.Min(traits.SIS2, st.CurrSIS2+0.18)
@@ -186,8 +184,10 @@ func UpdateCoupledEvolution(
 		}
 	}
 
-	// 2c. EX-Change 对称推进（双边 PrefGroup >= 0.40 且无 NTR 主导，支持 probe_group_talk 破冰）
-	if isSymPair && accepted && conc != nil && (conc.ID == "probe_group_talk" || conc.Type == PrefGroup) && *trust >= 0.70 && st.Habituation >= 0.20 {
+	// 2c. EX-Change 对称推进（双方均未锁死 Group 时，支持 probe_group_talk 破冰与 PrefGroup 同步下沉）
+	partnerGroupLocked := sig.PartnerTraits != nil && sig.PartnerTraits.HardLimits[PrefGroup]
+	if !traits.HardLimits[PrefGroup] && !partnerGroupLocked &&
+		accepted && conc != nil && (conc.ID == "probe_group_talk" || conc.Type == PrefGroup) && *trust >= 0.70 && st.Habituation >= 0.20 {
 		deltaSIS2 := plasticity * 0.045
 		deltaGroup := plasticity * 0.045
 		if st.CurrSIS2 > minGroupSIS2 {

@@ -180,3 +180,31 @@ func TestRenderPromptBlock_CriticalEvents(t *testing.T) {
 		t.Logf("\n=== %s ===\n%s\n", tc.label, block)
 	}
 }
+
+func TestExchangeNearbyCountDowngrade(t *testing.T) {
+	// 1. NearbyCount == 0 时，init_soft_exchange 自动降级为 ActionProbe / probe_group_talk
+	dirTwoOnly := PsychDirective{
+		Action:     ActionInitiate,
+		ConcreteID: "init_soft_exchange",
+		ShameMode:  ShameNormal,
+	}
+	applyExchangeSceneGate(&dirTwoOnly, 0)
+	if dirTwoOnly.Action != ActionProbe || dirTwoOnly.ConcreteID != "probe_group_talk" || !dirTwoOnly.ExchangeNeedsMorePeople {
+		t.Fatalf("expected NearbyCount=0 to downgrade init_soft_exchange to probe_group_talk, got %+v", dirTwoOnly)
+	}
+	block := RenderPromptBlock("陈屿", "苏晚", dirTwoOnly)
+	if !strings.Contains(block, "当前只有你们两人在场，无法实质开展交换") {
+		t.Fatalf("expected 4-person guidance in PromptBlock, got:\n%s", block)
+	}
+
+	// 2. NearbyCount == 2（至少 4 人在场）时，正常放行 init_soft_exchange
+	dirFourPresent := PsychDirective{
+		Action:     ActionInitiate,
+		ConcreteID: "init_soft_exchange",
+		ShameMode:  ShameNormal,
+	}
+	applyExchangeSceneGate(&dirFourPresent, 2)
+	if dirFourPresent.Action != ActionInitiate || dirFourPresent.ConcreteID != "init_soft_exchange" || dirFourPresent.ExchangeNeedsMorePeople {
+		t.Fatalf("expected NearbyCount=2 to allow init_soft_exchange, got %+v", dirFourPresent)
+	}
+}

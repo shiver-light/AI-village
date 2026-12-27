@@ -86,6 +86,9 @@ func renderActionBoundary(partnerName string, dir PsychDirective) string {
 	case ActionFantasy:
 		return fmt.Sprintf("【严格限制】所有冲动、幻想与隐秘渴望仅限写在内心独白中；外在台词与肢体动作必须保持完全正常、克制且日常化，绝不允许出现越界调情或实质邀约。")
 	case ActionProbe:
+		if dir.ExchangeNeedsMorePeople {
+			return "当前只有你们两人在场，无法实质开展交换，先继续私下确认共识、试探底线，或物色并邀约另一对合适的伴侣。"
+		}
 		return renderProbeGuidance(partnerName, dir.ConcreteID)
 	case ActionInitiate:
 		return renderInitiateGuidance(partnerName, dir)

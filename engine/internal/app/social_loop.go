@@ -922,16 +922,20 @@ func (e *Engine) InitVillagePsychAgentIfMissing(ag *agent.Agent) {
 }
 
 func (e *Engine) buildPsychWorldContextLocked(in *interaction.Interaction, sp, ls *agent.Agent, rel relationship.Relationship) psychsexual.WorldContext {
-	locType := "private_room"
+	locType := "street"
 	locLower := strings.ToLower(in.LocationID + " " + in.LocationName)
 	switch {
 	case strings.Contains(locLower, "bedroom") || strings.Contains(locLower, "卧"):
 		locType = "bedroom"
-	case strings.Contains(locLower, "bar") || strings.Contains(locLower, "tavern") || strings.Contains(locLower, "茶"):
+	case e.PrivateSpace != nil && e.PrivateSpace.IsResidence(in.LocationID):
+		locType = "private_room"
+	case strings.Contains(locLower, "private_room") || strings.HasPrefix(locLower, "house_"):
+		locType = "private_room"
+	case strings.Contains(locLower, "bar") || strings.Contains(locLower, "tavern") || strings.Contains(locLower, "cafe") || strings.Contains(locLower, "茶"):
 		locType = "bar"
 	case strings.Contains(locLower, "square") || strings.Contains(locLower, "广场"):
 		locType = "public_square"
-	case strings.Contains(locLower, "street") || strings.Contains(locLower, "路"):
+	case strings.Contains(locLower, "street") || strings.Contains(locLower, "路") || strings.Contains(locLower, "market") || strings.Contains(locLower, "village"):
 		locType = "street"
 	}
 	nearby := 0

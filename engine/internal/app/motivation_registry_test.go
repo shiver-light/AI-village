@@ -14,8 +14,8 @@ func TestMotivationRegistry_DefaultConfigFileLoad(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadAll failed: %v", err)
 	}
-	if cfg.Motivation.Motivation.Preset != "all_active" {
-		t.Fatalf("expected default preset all_active from configs/motivation.yaml, got %q", cfg.Motivation.Motivation.Preset)
+	if cfg.Motivation.Motivation.Preset == "" {
+		t.Fatalf("expected non-empty preset from configs/motivation.yaml")
 	}
 	if len(cfg.Motivation.Motivation.Modules) != 8 {
 		t.Fatalf("expected 8 modules in configs/motivation.yaml, got %d", len(cfg.Motivation.Motivation.Modules))

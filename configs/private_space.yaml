@@ -1,0 +1,5 @@
+private_space:
+  enabled: true
+  allow_partner_auto_entry: true
+  visit_cooldown_seconds: 900
+  max_guests_per_home: 3

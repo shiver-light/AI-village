@@ -75,6 +75,7 @@ func (s *Server) Handler() http.Handler {
 	// Phase 3.5B-2 Attraction HTTP APIs
 	// Phase 3.7A-1 Psychosexual & Phase 3.8 Motivation Registry HTTP APIs
 	mux.HandleFunc("/motivation/registry", s.handleMotivationRegistry)
+	mux.HandleFunc("/private-spaces", s.handlePrivateSpaces)
 	mux.HandleFunc("/attractions/", s.handleAttractionPair)
 
 	// Phase 3.5C-1 Relationship Cognition HTTP APIs
@@ -1294,6 +1295,14 @@ func (s *Server) handleMotivationRegistry(w http.ResponseWriter, r *http.Request
 	default:
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 	}
+}
+
+func (s *Server) handlePrivateSpaces(w http.ResponseWriter, r *http.Request) {
+	if s.engine.PrivateSpace == nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "private space disabled"})
+		return
+	}
+	writeJSON(w, http.StatusOK, s.engine.PrivateSpace.Snapshot())
 }
 
 func (s *Server) handleAgentObserver(w http.ResponseWriter, id string) {

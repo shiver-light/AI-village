@@ -35,6 +35,7 @@ import (
 	"between-mountains/engine/internal/pathfinding"
 	"between-mountains/engine/internal/perception"
 	"between-mountains/engine/internal/postintimacy"
+	"between-mountains/engine/internal/privatespace"
 	"between-mountains/engine/internal/psychology"
 	"between-mountains/engine/internal/psychsexualadapter"
 	"between-mountains/engine/internal/relationship"
@@ -156,6 +157,9 @@ type Engine struct {
 	// Phase 3.8 Unified Motivation Module Registry
 	Motivation *motivation.Registry
 
+	// Private Space & Home Visiting System
+	PrivateSpace *privatespace.Manager
+
 	// Phase 3.7O Run Observability & Persistent Logs
 	RunLogger      *RunLogger
 	RunMeta        RunManifest
@@ -238,6 +242,17 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 		VillagePsych:       psychsexual.NewVillageAdapter(cfg.World.World.Seed),
 		villagePsychAgents: make(map[string]bool),
 		Motivation:         motivation.NewRegistry(),
+		PrivateSpace: privatespace.NewManager(privatespace.Config{
+			Enabled:               cfg.PrivateSpace.PrivateSpace.Enabled,
+			AllowPartnerAutoEntry: cfg.PrivateSpace.PrivateSpace.AllowPartnerAutoEntry,
+			VisitCooldownSeconds:  cfg.PrivateSpace.PrivateSpace.VisitCooldownSeconds,
+			MaxGuestsPerHome:      cfg.PrivateSpace.PrivateSpace.MaxGuestsPerHome,
+		}),
+	}
+	for _, ch := range cfg.Characters {
+		if ch.Home != "" {
+			eng.PrivateSpace.RegisterSpace(ch.Home, ch.ID, "residence", 0.90)
+		}
 	}
 	if cfg.Motivation.Motivation.Preset != "" {
 		_ = eng.Motivation.ApplyPreset(cfg.Motivation.Motivation.Preset)
@@ -883,6 +898,9 @@ func (e *Engine) stepSimLocked(simDt float64, dayChanged bool) {
 			if arrived && act.EntersBuilding && !ag.Indoors && act.BuildingID != "" {
 				ag.Indoors = true
 				ag.BuildingID = act.BuildingID
+				if e.PrivateSpace != nil {
+					e.PrivateSpace.EnterSpace(act.BuildingID, ag.ID)
+				}
 				e.Bus.Emit(now, event.AgentEnteredBuilding, []string{ag.ID},
 					event.Location{X: ag.X, Y: ag.Y, Target: act.BuildingID},
 					fmt.Sprintf("%s进入了%s。", ag.Name, e.targetName(act.BuildingID)),
@@ -963,6 +981,19 @@ func (e *Engine) stepSimLocked(simDt float64, dayChanged bool) {
 				e.broadcastMsg("ACTION_COMPLETE", now, act)
 				if behavior.IsPsychsexualAction(act.Type) {
 					e.completePsychsexualActionLocked(ag, act, now)
+				} else if act.Type == behavior.ActionVisitHome {
+					e.handleHomeVisitArrivalLocked(ag, act, now)
+				} else if act.Type == behavior.ActionLeaveHome && ag.Indoors {
+					prevB := ag.BuildingID
+					ag.Indoors = false
+					ag.BuildingID = ""
+					if e.PrivateSpace != nil {
+						e.PrivateSpace.LeaveSpace(prevB, ag.ID)
+					}
+					e.Bus.Emit(now, event.AgentExitedBuilding, []string{ag.ID},
+						event.Location{X: ag.X, Y: ag.Y, Target: prevB},
+						fmt.Sprintf("%s离开了%s。", ag.Name, e.targetName(prevB)),
+						map[string]any{"building_id": prevB}, nil)
 				}
 				ag.Cooldowns[act.Type] = now + 300
 				ag.CurrentAction = nil
@@ -1134,6 +1165,9 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 			habitBiases[candidates[i].Type] = hb
 			candidates[i].Score += hb
 		}
+	}
+	if e.PrivateSpace != nil && e.PrivateSpace.Cfg.Enabled {
+		candidates = append(candidates, e.homeVisitCandidatesLocked(ag, now)...)
 	}
 	var mappedPsych []psychsexualadapter.MappedBehaviorCandidate
 	if e.PsychSexual != nil && e.PsychSexual.IsActiveMode() {
@@ -1346,6 +1380,9 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 		prevB := ag.BuildingID
 		ag.Indoors = false
 		ag.BuildingID = ""
+		if e.PrivateSpace != nil {
+			e.PrivateSpace.LeaveSpace(prevB, ag.ID)
+		}
 		e.Bus.Emit(now, event.AgentExitedBuilding, []string{ag.ID},
 			event.Location{X: ag.X, Y: ag.Y, Target: prevB},
 			fmt.Sprintf("%s离开了%s。", ag.Name, e.targetName(prevB)),
@@ -1887,6 +1924,10 @@ func actionLabel(t behavior.ActionType) string {
 		return "边界抽离"
 	case behavior.ActionPsychVoyeurObserve:
 		return "公共观察"
+	case behavior.ActionVisitHome:
+		return "登门拜访"
+	case behavior.ActionLeaveHome:
+		return "离开住宅"
 	default:
 		return string(t)
 	}

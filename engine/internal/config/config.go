@@ -572,7 +572,17 @@ type Bundle struct {
 	Tasks         TasksConfig
 	PsychSexual   PsychSexualModuleConfig
 	Motivation    MotivationConfig
+	PrivateSpace  PrivateSpaceConfig
 	Map           MapConfig
+}
+
+type PrivateSpaceConfig struct {
+	PrivateSpace struct {
+		Enabled               bool  `yaml:"enabled"`
+		AllowPartnerAutoEntry bool  `yaml:"allow_partner_auto_entry"`
+		VisitCooldownSeconds  int64 `yaml:"visit_cooldown_seconds"`
+		MaxGuestsPerHome      int   `yaml:"max_guests_per_home"`
+	} `yaml:"private_space"`
 }
 
 type MotivationModuleEntry struct {
@@ -1159,6 +1169,15 @@ func LoadAll(rootDir string) (*Bundle, error) {
 	if err := loadYAML(filepath.Join(rootDir, "configs", "motivation.yaml"), &b.Motivation); err != nil {
 		if !os.IsNotExist(err) {
 			return nil, fmt.Errorf("load motivation.yaml: %w", err)
+		}
+	}
+	b.PrivateSpace.PrivateSpace.Enabled = true
+	b.PrivateSpace.PrivateSpace.AllowPartnerAutoEntry = true
+	b.PrivateSpace.PrivateSpace.VisitCooldownSeconds = 900
+	b.PrivateSpace.PrivateSpace.MaxGuestsPerHome = 3
+	if err := loadYAML(filepath.Join(rootDir, "configs", "private_space.yaml"), &b.PrivateSpace); err != nil {
+		if !os.IsNotExist(err) {
+			return nil, fmt.Errorf("load private_space.yaml: %w", err)
 		}
 	}
 

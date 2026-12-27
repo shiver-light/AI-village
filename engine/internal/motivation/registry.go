@@ -380,7 +380,8 @@ func ClassifyAction(t behavior.ActionType) ModuleID {
 		return ModRest
 	case behavior.ActionApproach, behavior.ActionGreet, behavior.ActionSmallTalk,
 		behavior.ActionWalkTogether, behavior.ActionDrinkTeaTogether, behavior.ActionHelp,
-		behavior.ActionComfort, behavior.ActionArgue, behavior.ActionApologize, behavior.ActionAvoid:
+		behavior.ActionComfort, behavior.ActionArgue, behavior.ActionApologize, behavior.ActionAvoid,
+		behavior.ActionVisitHome, behavior.ActionLeaveHome:
 		return ModSocial
 	case behavior.ActionExpressInterest:
 		return ModRomance

@@ -62,6 +62,8 @@ const (
 	ActionApologize        ActionType = "Apologize"
 	ActionExpressInterest  ActionType = "ExpressInterest"
 	ActionAvoid            ActionType = "Avoid"
+	ActionVisitHome        ActionType = "VisitHome"
+	ActionLeaveHome        ActionType = "LeaveHome"
 
 	// Phase 3.8 Psychosexual Behavior Mapping Actions (decoupled from romantic courtship)
 	ActionPsychPrivateMoment    ActionType = "PsychPrivateMoment"

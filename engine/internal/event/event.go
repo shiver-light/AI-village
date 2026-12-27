@@ -56,6 +56,10 @@ const (
 	AttractionDeveloped   Type = "AttractionDeveloped"
 	ThirdPartyObservation Type = "ThirdPartyObservation"
 	PsychSexualEvent      Type = "PsychSexualEvent"
+	HomeVisitRequested    Type = "HomeVisitRequested"
+	HomeVisitAccepted     Type = "HomeVisitAccepted"
+	HomeVisitRejected     Type = "HomeVisitRejected"
+	HomeVisitRevoked      Type = "HomeVisitRevoked"
 )
 
 type Location struct {

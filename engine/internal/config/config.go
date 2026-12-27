@@ -571,7 +571,21 @@ type Bundle struct {
 	Goals         GoalsConfig
 	Tasks         TasksConfig
 	PsychSexual   PsychSexualModuleConfig
+	Motivation    MotivationConfig
 	Map           MapConfig
+}
+
+type MotivationModuleEntry struct {
+	Mode   string  `yaml:"mode"`
+	Weight float64 `yaml:"weight"`
+}
+
+type MotivationConfig struct {
+	Motivation struct {
+		Preset         string                                      `yaml:"preset"`
+		Modules        map[string]MotivationModuleEntry            `yaml:"modules"`
+		AgentOverrides map[string]map[string]MotivationModuleEntry `yaml:"agent_overrides"`
+	} `yaml:"motivation"`
 }
 
 type GoalMilestoneTemplate struct {
@@ -1141,6 +1155,11 @@ func LoadAll(rootDir string) (*Bundle, error) {
 	}
 	if err := ValidatePsychSexualConfig(&b.PsychSexual, b.Characters); err != nil {
 		return nil, fmt.Errorf("invalid psychsexual config: %w", err)
+	}
+	if err := loadYAML(filepath.Join(rootDir, "configs", "motivation.yaml"), &b.Motivation); err != nil {
+		if !os.IsNotExist(err) {
+			return nil, fmt.Errorf("load motivation.yaml: %w", err)
+		}
 	}
 
 	mapPath := b.World.Map.File

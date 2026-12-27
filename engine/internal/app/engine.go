@@ -239,12 +239,29 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 		villagePsychAgents: make(map[string]bool),
 		Motivation:         motivation.NewRegistry(),
 	}
+	if cfg.Motivation.Motivation.Preset != "" {
+		_ = eng.Motivation.ApplyPreset(cfg.Motivation.Motivation.Preset)
+	}
+	for modID, entry := range cfg.Motivation.Motivation.Modules {
+		w := entry.Weight
+		if w == 0 && entry.Mode == string(motivation.ModeActive) {
+			w = 1.0
+		}
+		_ = eng.Motivation.SetWorldModule(motivation.ModuleID(modID), motivation.ModuleMode(entry.Mode), w)
+	}
+	for aid, mods := range cfg.Motivation.Motivation.AgentOverrides {
+		for modID, entry := range mods {
+			w := entry.Weight
+			if w == 0 && entry.Mode == string(motivation.ModeActive) {
+				w = 1.0
+			}
+			_ = eng.Motivation.SetAgentOverride(aid, motivation.ModuleID(modID), motivation.ModuleMode(entry.Mode), w)
+		}
+	}
 	if !cfg.PsychSexual.PsychSexual.Enabled {
 		_ = eng.Motivation.SetWorldModule(motivation.ModPsychsexual, motivation.ModeOff, 1.0)
 	} else if cfg.PsychSexual.PsychSexual.ShadowMode {
 		_ = eng.Motivation.SetWorldModule(motivation.ModPsychsexual, motivation.ModeShadow, 1.0)
-	} else {
-		_ = eng.Motivation.SetWorldModule(motivation.ModPsychsexual, motivation.ModeActive, 1.0)
 	}
 
 	eng.Bus.Subscribe(func(ev event.Event) {

@@ -1,0 +1,39 @@
+# Unified Motivation Module Registry 默认配置
+# 每个模块支持 mode: off | shadow | active，以及独立竞争权重 weight（默认 1.0）。
+# 可选 preset:
+#   all_active | physiology_only | no_work | no_social | no_romance |
+#   no_goals | no_entertainment | psychsexual_off | psychsexual_shadow | shadow_non_physiology
+motivation:
+  preset: "all_active"
+  modules:
+    physiology:
+      mode: "active"
+      weight: 1.0
+    work:
+      mode: "active"
+      weight: 1.0
+    rest:
+      mode: "active"
+      weight: 1.0
+    social:
+      mode: "active"
+      weight: 1.0
+    romance:
+      mode: "active"
+      weight: 1.0
+    psychsexual:
+      mode: "active"
+      weight: 1.0
+    goals:
+      mode: "active"
+      weight: 1.0
+    entertainment:
+      mode: "active"
+      weight: 1.0
+  # 可选按居民覆盖，例如：
+  # agent_overrides:
+  #   npc_01:
+  #     work:
+  #       mode: "shadow"
+  #       weight: 0.5
+  agent_overrides: {}

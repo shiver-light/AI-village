@@ -1,11 +1,26 @@
 package app
 
 import (
+	"path/filepath"
 	"testing"
 
 	"between-mountains/engine/internal/behavior"
+	"between-mountains/engine/internal/config"
 	"between-mountains/engine/internal/motivation"
 )
+
+func TestMotivationRegistry_DefaultConfigFileLoad(t *testing.T) {
+	cfg, err := config.LoadAll(filepath.Join("..", "..", ".."))
+	if err != nil {
+		t.Fatalf("LoadAll failed: %v", err)
+	}
+	if cfg.Motivation.Motivation.Preset != "all_active" {
+		t.Fatalf("expected default preset all_active from configs/motivation.yaml, got %q", cfg.Motivation.Motivation.Preset)
+	}
+	if len(cfg.Motivation.Motivation.Modules) != 8 {
+		t.Fatalf("expected 8 modules in configs/motivation.yaml, got %d", len(cfg.Motivation.Motivation.Modules))
+	}
+}
 
 func TestMotivationRegistry_ConfigOverridesAndDependencies(t *testing.T) {
 	reg := motivation.NewRegistry()

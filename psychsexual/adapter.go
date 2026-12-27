@@ -114,15 +114,16 @@ type DyadicRel struct {
 
 // PsychDirective 为输出给 LLM 表现层的结构化心理指令与自然语言提示词块。
 type PsychDirective struct {
-	Action       Action      `json:"action"`
-	ConcreteID   string      `json:"concrete_id"`
-	BlockReason  BlockReason `json:"block_reason"`
-	ShameMode    ShameMode   `json:"shame_mode"`
-	Dependence   float64     `json:"dependence"`
-	EvoEvent                string      `json:"evo_event"`
-	StageSummary            string      `json:"stage_summary"`
-	ExchangeNeedsMorePeople bool        `json:"exchange_needs_more_people,omitempty"`
-	PromptBlock             string      `json:"prompt_block"`
+	Action                  Action        `json:"action"`
+	ConcreteID              string        `json:"concrete_id"`
+	BlockReason             BlockReason   `json:"block_reason"`
+	ShameMode               ShameMode     `json:"shame_mode"`
+	Dependence              float64       `json:"dependence"`
+	EvoEvent                string        `json:"evo_event"`
+	StageSummary            string        `json:"stage_summary"`
+	ExchangeNeedsMorePeople bool          `json:"exchange_needs_more_people,omitempty"`
+	Intent                  MinimalIntent `json:"intent"`
+	PromptBlock             string        `json:"prompt_block"`
 }
 
 // VillageAdapter 托管多智能体心理引擎实例与双人关系状态。
@@ -193,6 +194,21 @@ func (v *VillageAdapter) SetRelation(idA, idB string, trust, intimacy float64) {
 		Trust:    clamp(trust, 0, 1),
 		Intimacy: clamp(intimacy, 0, 1),
 	}
+}
+
+// GetAgent 返回指定智能体运行态只读指针。
+func (v *VillageAdapter) GetAgent(id string) (*AgentRuntime, bool) {
+	ag, ok := v.agents[id]
+	return ag, ok
+}
+
+// GetRelation 返回两名智能体当前的信任度与亲密度。
+func (v *VillageAdapter) GetRelation(idA, idB string) (trust, intimacy float64) {
+	rel, ok := v.rels[pairKey(idA, idB)]
+	if !ok {
+		return 0.50, 0.40
+	}
+	return rel.Trust, rel.Intimacy
 }
 
 func (v *VillageAdapter) getOrCreateRel(idA, idB string) *DyadicRel {
@@ -310,10 +326,12 @@ func (v *VillageAdapter) TickDyad(idA, idB string, ctx WorldContext) (dirA, dirB
 
 	dirA = buildDirective(agA.Engine.State, resA, concA, evA)
 	applyExchangeSceneGate(&dirA, ctx.NearbyCount)
+	dirA.Intent = BuildMinimalIntent(dirA)
 	dirA.PromptBlock = RenderPromptBlock(agA.Name, agB.Name, dirA)
 
 	dirB = buildDirective(agB.Engine.State, resB, concB, evB)
 	applyExchangeSceneGate(&dirB, ctx.NearbyCount)
+	dirB.Intent = BuildMinimalIntent(dirB)
 	dirB.PromptBlock = RenderPromptBlock(agB.Name, agA.Name, dirB)
 
 	return dirA, dirB, nil

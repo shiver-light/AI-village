@@ -1031,3 +1031,47 @@ func (m *RuntimeManager) GetAgentSnapshot(agentID string) (map[string]any, bool)
 		"target_evaluations": targets,
 	}, true
 }
+
+// GetAgentStateCopy returns a copy of an agent's psychsexual.State for synchronization with VillageAdapter.
+func (m *RuntimeManager) GetAgentStateCopy(agentID string) (psychsexual.State, bool) {
+	if m == nil || !m.Enabled {
+		return psychsexual.State{}, false
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	ar, ok := m.Agents[agentID]
+	if !ok || ar == nil || ar.Engine == nil {
+		return psychsexual.State{}, false
+	}
+	return ar.Engine.State, true
+}
+
+// SyncFromExternalState merges evolved slow-variable state from VillageAdapter back into RuntimeManager
+// after bounded validation.
+func (m *RuntimeManager) SyncFromExternalState(agentID string, ext psychsexual.State) bool {
+	if m == nil || !m.Enabled {
+		return false
+	}
+	if err := validateStateRange(ext); err != nil {
+		return false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	ar, ok := m.Agents[agentID]
+	if !ok || ar == nil || ar.Engine == nil {
+		return false
+	}
+	ar.Engine.State.CurrSIS1 = ext.CurrSIS1
+	ar.Engine.State.CurrSIS2 = ext.CurrSIS2
+	ar.Engine.State.CurrAlphaGap = ext.CurrAlphaGap
+	ar.Engine.State.CurrExhPref = ext.CurrExhPref
+	ar.Engine.State.CurrNTRPref = ext.CurrNTRPref
+	ar.Engine.State.CurrGroupPref = ext.CurrGroupPref
+	ar.Engine.State.Habituation = ext.Habituation
+	ar.Engine.State.Dependence = ext.Dependence
+	ar.Engine.State.ShameMode = ext.ShameMode
+	ar.Engine.State.Stage = ext.Stage
+	ar.Engine.State.NTRStage = ext.NTRStage
+	ar.Engine.State.GroupStage = ext.GroupStage
+	return true
+}

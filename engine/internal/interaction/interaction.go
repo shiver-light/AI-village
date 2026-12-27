@@ -24,6 +24,8 @@ const (
 	TypeGroupTalk        InteractionType = "GroupTalk"
 	TypeExpressInterest  InteractionType = "ExpressInterest"
 	TypeCooperate        InteractionType = "Cooperate"
+	TypePsychProbe       InteractionType = "PsychProbe"
+	TypePsychIntimacy    InteractionType = "PsychIntimacy"
 )
 
 type State string

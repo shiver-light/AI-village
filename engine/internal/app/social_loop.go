@@ -284,6 +284,46 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 		})
 	}
 
+	var psychProps []social.PsychProposal
+	var activeProp *psychsexualadapter.ActiveProposal
+	if e.PsychSexual != nil && e.PsychSexual.IsActiveMode() {
+		if prop := e.PsychSexual.ComputeActiveProposal(ag.ID, now, visSet); prop != nil {
+			activeProp = prop
+			tgtAg := e.Agents[prop.TargetID]
+			tgtName := prop.TargetID
+			if tgtAg != nil {
+				tgtName = tgtAg.Name
+			}
+			tgtBusy := prop.TargetID != "" && e.IntMgr.IsBusy(prop.TargetID)
+			tgtSleep := tgtAg != nil && tgtAg.CurrentAction != nil && tgtAg.CurrentAction.Type == behavior.ActionSleep
+			adultOK := prop.Intent == psychsexual.ActionFantasy || prop.Intent == psychsexual.ActionWithdraw ||
+				(tgtAg != nil && ag.Age >= e.PsychSexual.MinAdultAge && tgtAg.Age >= e.PsychSexual.MinAdultAge)
+			boundaryOK := true
+			if e.RelCog != nil && prop.TargetID != "" {
+				if okB, _ := e.RelCog.CheckActionAllowed(ag.ID, prop.TargetID, string(prop.Intent)); !okB {
+					boundaryOK = false
+				}
+			}
+			mappedType := interaction.TypePsychProbe
+			if prop.Intent == psychsexual.ActionInitiate {
+				mappedType = interaction.TypePsychIntimacy
+			}
+			psychProps = append(psychProps, social.PsychProposal{
+				TargetID:        prop.TargetID,
+				TargetName:      tgtName,
+				Intent:          string(prop.Intent),
+				DriveScore:      prop.DriveScore,
+				RestBonus:       prop.RestBonus,
+				CausalID:        prop.CausalID,
+				AdultOK:         adultOK,
+				BoundaryOK:      boundaryOK,
+				TargetBusy:      tgtBusy,
+				TargetSleeping:  tgtSleep,
+				InteractionType: mappedType,
+			})
+		}
+	}
+
 	out, err := e.SocialDecider.Decide(context.Background(), social.SocialDecisionInput{
 		ObserverID:     ag.ID,
 		ObserverName:   ag.Name,
@@ -298,109 +338,69 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 		WorldTime:      now,
 		Perception:     perc,
 		Candidates:     cands,
+		PsychProposals: psychProps,
 		Memories:       e.MemStore,
 		SocialCfg:      e.Cfg.Social,
 		RNG:            e.randSource(),
 	})
 	var psIntent, psCausalID string
-	if e.PsychSexual != nil && e.PsychSexual.IsActiveMode() && err == nil {
-		if prop := e.PsychSexual.ComputeActiveProposal(ag.ID, now, visSet); prop != nil {
-			withoutAct := "None"
-			withoutTgt := ""
-			if out.ShouldSocialize {
-				withoutAct = string(out.InteractionType)
-				withoutTgt = out.TargetID
+	if err == nil && activeProp != nil && out.Competition != nil {
+		comp := out.Competition
+		psIntent = out.WinningPsychIntent
+		psCausalID = out.WinningPsychCausalID
+		won := comp.WinnerSource == "psychsexual" || comp.WinnerSource == "combined"
+		e.PsychSexual.RecordCompetitionAndCounterfactual(
+			ag.ID, activeProp.TargetID, activeProp.CausalID,
+			comp.WinnerAction, comp.NormalBestAction, comp.WinnerTarget, comp.NormalBestTarget,
+			comp.WinnerScore, comp.NormalBestScore, won, now,
+		)
+		switch {
+		case comp.BlockedReason != "":
+			e.PsychSexual.RecordExecutionOutcome(
+				fmt.Sprintf("blk_%s_%s_%d", ag.ID, activeProp.TargetID, now),
+				ag.ID, activeProp.TargetID, activeProp.CausalID,
+				string(activeProp.Intent), "environment_blocked", comp.BlockedReason, now,
+			)
+		case psIntent == "Fantasy":
+			e.PsychSexual.RecordExecutionOutcome(
+				fmt.Sprintf("fant_%s_%d", ag.ID, now),
+				ag.ID, activeProp.TargetID, activeProp.CausalID,
+				"Fantasy", "committed_internal", "private_fantasy", now,
+			)
+		case psIntent == "Withdraw":
+			e.PsychSexual.RecordExecutionOutcome(
+				fmt.Sprintf("withd_%s_%d", ag.ID, now),
+				ag.ID, activeProp.TargetID, activeProp.CausalID,
+				"Withdraw", "committed_internal", "psychsexual_withdraw", now,
+			)
+		case !won && (activeProp.Intent == psychsexual.ActionProbe || activeProp.Intent == psychsexual.ActionInitiate):
+			e.PsychSexual.RecordExecutionOutcome(
+				fmt.Sprintf("lost_%s_%s_%d", ag.ID, activeProp.TargetID, now),
+				ag.ID, activeProp.TargetID, activeProp.CausalID,
+				string(activeProp.Intent), "competition_lost", "normal_motivation_won", now,
+			)
+		}
+		if e.RunLogger != nil {
+			candsSummary := []string{}
+			if comp.NormalBestAction != "" && comp.NormalBestAction != "None" {
+				candsSummary = append(candsSummary, fmt.Sprintf("normal:%s->%s(%.2f)", comp.NormalBestAction, comp.NormalBestTarget, comp.NormalBestScore))
 			}
-			switch prop.Intent {
-			case psychsexual.ActionFantasy:
-				if !out.ShouldSocialize {
-					e.PsychSexual.RecordCompetitionAndCounterfactual(
-						ag.ID, prop.TargetID, prop.CausalID,
-						"Fantasy", "None", prop.TargetID, "",
-						prop.DriveScore, 0, true, now,
-					)
-					e.PsychSexual.RecordExecutionOutcome(
-						fmt.Sprintf("fant_%s_%d", ag.ID, now),
-						ag.ID, prop.TargetID, prop.CausalID,
-						"Fantasy", "committed_internal", "private_fantasy", now,
-					)
-				} else {
-					e.PsychSexual.RecordCompetitionAndCounterfactual(
-						ag.ID, prop.TargetID, prop.CausalID,
-						withoutAct, withoutAct, withoutTgt, withoutTgt,
-						out.Score, out.Score, false, now,
-					)
-				}
-			case psychsexual.ActionWithdraw:
-				if out.ShouldSocialize && prop.RestBonus > 0.15 {
-					e.PsychSexual.RecordCompetitionAndCounterfactual(
-						ag.ID, prop.TargetID, prop.CausalID,
-						"Withdraw", withoutAct, "", withoutTgt,
-						prop.RestBonus, out.Score, true, now,
-					)
-					e.PsychSexual.RecordExecutionOutcome(
-						fmt.Sprintf("withd_%s_%d", ag.ID, now),
-						ag.ID, prop.TargetID, prop.CausalID,
-						"Withdraw", "committed_internal", "psychsexual_withdraw", now,
-					)
-					out.ShouldSocialize = false
-					out.Reason = "保持个人空间，暂不社交"
-				}
-			case psychsexual.ActionProbe, psychsexual.ActionInitiate:
-				mappedType := interaction.TypeSmallTalk
-				if prop.Intent == psychsexual.ActionInitiate {
-					mappedType = interaction.TypeExpressInterest
-				}
-				tgtAg := e.Agents[prop.TargetID]
-				tgtBusy := e.IntMgr.IsBusy(prop.TargetID)
-				tgtSleep := tgtAg != nil && tgtAg.CurrentAction != nil && tgtAg.CurrentAction.Type == behavior.ActionSleep
-				adultOK := tgtAg != nil && ag.Age >= e.PsychSexual.MinAdultAge && tgtAg.Age >= e.PsychSexual.MinAdultAge
-				boundaryOK := true
-				if e.RelCog != nil && prop.TargetID != "" {
-					if okB, _ := e.RelCog.CheckActionAllowed(ag.ID, prop.TargetID, string(prop.Intent)); !okB {
-						boundaryOK = false
-					}
-				}
-				if !out.ShouldSocialize && prop.DriveScore >= 0.15 && adultOK && !tgtBusy && !tgtSleep && boundaryOK {
-					out.ShouldSocialize = true
-					out.TargetID = prop.TargetID
-					out.TargetName = tgtAg.Name
-					out.InteractionType = mappedType
-					out.Reason = fmt.Sprintf("主动向%s表达关注", tgtAg.Name)
-					psIntent = string(prop.Intent)
-					psCausalID = prop.CausalID
-					e.PsychSexual.RecordCompetitionAndCounterfactual(
-						ag.ID, prop.TargetID, prop.CausalID,
-						string(mappedType), withoutAct, prop.TargetID, withoutTgt,
-						prop.DriveScore, 0, true, now,
-					)
-				} else if out.ShouldSocialize && out.TargetID == prop.TargetID && adultOK && boundaryOK {
-					psIntent = string(prop.Intent)
-					psCausalID = prop.CausalID
-					e.PsychSexual.RecordCompetitionAndCounterfactual(
-						ag.ID, prop.TargetID, prop.CausalID,
-						string(out.InteractionType), withoutAct, out.TargetID, withoutTgt,
-						out.Score+prop.DriveScore, out.Score, true, now,
-					)
-				} else if !boundaryOK || !adultOK {
-					e.PsychSexual.RecordExecutionOutcome(
-						fmt.Sprintf("blk_%s_%s_%d", ag.ID, prop.TargetID, now),
-						ag.ID, prop.TargetID, prop.CausalID,
-						string(prop.Intent), "environment_blocked", "boundary_or_age_gate", now,
-					)
-				} else if out.ShouldSocialize {
-					e.PsychSexual.RecordCompetitionAndCounterfactual(
-						ag.ID, prop.TargetID, prop.CausalID,
-						withoutAct, withoutAct, withoutTgt, withoutTgt,
-						out.Score, out.Score, false, now,
-					)
-					e.PsychSexual.RecordExecutionOutcome(
-						fmt.Sprintf("lost_%s_%s_%d", ag.ID, prop.TargetID, now),
-						ag.ID, prop.TargetID, prop.CausalID,
-						string(prop.Intent), "competition_lost", "other_target_won", now,
-					)
-				}
+			if comp.PsychBestIntent != "" {
+				candsSummary = append(candsSummary, fmt.Sprintf("psych:%s->%s(%.2f)", comp.PsychBestIntent, comp.PsychBestTarget, comp.PsychBestScore))
 			}
+			e.RunLogger.LogPsych(PsychLogEntry{
+				WorldTime:        now,
+				AgentID:          ag.ID,
+				AgentName:        ag.Name,
+				TargetID:         comp.WinnerTarget,
+				Source:           "competition",
+				UAct:             activeProp.UAct,
+				UFan:             activeProp.UFan,
+				CandidateIntents: candsSummary,
+				SelectedAction:   comp.WinnerAction,
+				BlockReason:      comp.BlockedReason,
+				Summary:          fmt.Sprintf("winner=%s source=%s score=%.2f", comp.WinnerAction, comp.WinnerSource, comp.WinnerScore),
+			})
 		}
 	}
 
@@ -478,7 +478,8 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 	}
 
 	var romanticIntent courtship.RomanticActionIntent
-	if e.Courtship != nil && e.RelCog != nil && e.Cfg.Courtship.Enabled && e.availableForDate(ag.ID, target.ID, now) {
+	if out.InteractionType != interaction.TypePsychProbe && out.InteractionType != interaction.TypePsychIntimacy &&
+		e.Courtship != nil && e.RelCog != nil && e.Cfg.Courtship.Enabled && e.availableForDate(ag.ID, target.ID, now) {
 		var percRecip, uncert float64 = 0.40, 0.50
 		if dir, ok := e.RelCog.GetDirection(ag.ID, target.ID); ok {
 			percRecip = dir.MetaPerception.BelievedTargetRomantic
@@ -765,9 +766,12 @@ func (e *Engine) advanceDialogueTurnLocked(in *interaction.Interaction, now int6
 	var psychBlock string
 	var dirSp, dirLs psychsexual.PsychDirective
 	var psychActive bool
-	if e.EnablePsychsexual && e.VillagePsych != nil {
+	isPsychInteraction := in.Type == interaction.TypePsychProbe || in.Type == interaction.TypePsychIntimacy || in.PsychSexualIntent != ""
+	if isPsychInteraction && e.EnablePsychsexual && e.VillagePsych != nil {
 		e.InitVillagePsychAgentIfMissing(sp)
 		e.InitVillagePsychAgentIfMissing(ls)
+		e.syncRuntimeToVillagePsychLocked(sp.ID)
+		e.syncRuntimeToVillagePsychLocked(ls.ID)
 		worldCtx := e.buildPsychWorldContextLocked(in, sp, ls, rel)
 		if dA, dB, err := e.VillagePsych.TickDyad(sp.ID, ls.ID, worldCtx); err == nil {
 			dirSp, dirLs = dA, dB
@@ -844,6 +848,8 @@ func (e *Engine) advanceDialogueTurnLocked(in *interaction.Interaction, now int6
 	if psychActive {
 		outcomeSp, outcomeLs := mapTurnOutcomeToPsych(out.Outcome)
 		_ = e.VillagePsych.ApplyLLMOutcome(sp.ID, ls.ID, outcomeSp, outcomeLs)
+		e.syncVillagePsychToRuntimeLocked(sp.ID)
+		e.syncVillagePsychToRuntimeLocked(ls.ID)
 		e.recordPsychEvoMemoryLocked(sp, ls, in.LocationID, dirSp, now)
 		e.recordPsychEvoMemoryLocked(ls, sp, in.LocationID, dirLs, now)
 		if e.RunLogger != nil {
@@ -905,7 +911,8 @@ func (e *Engine) buildPsychWorldContextLocked(in *interaction.Interaction, sp, l
 		}
 	}
 	rom := 0.35 + rel.Affection/200.0
-	if in.Type == interaction.TypeExpressInterest || in.Type == interaction.TypeComfort {
+	if in.Type == interaction.TypeExpressInterest || in.Type == interaction.TypeComfort ||
+		in.Type == interaction.TypePsychProbe || in.Type == interaction.TypePsychIntimacy {
 		rom += 0.25
 	}
 	if rom < 0 {
@@ -1018,6 +1025,10 @@ func (e *Engine) settleInteractionLocked(in *interaction.Interaction, now int64)
 		baseAff, baseTrust, baseResp, baseFam = 4.2, 2.5, 1.8, 5.5
 	case interaction.TypeExpressInterest:
 		baseAff, baseTrust, baseResp, baseFam = 3.5, 1.5, 1.5, 3.5
+	case interaction.TypePsychProbe:
+		baseAff, baseTrust, baseResp, baseFam = 2.0, 1.8, 1.0, 2.8
+	case interaction.TypePsychIntimacy:
+		baseAff, baseTrust, baseResp, baseFam = 3.8, 2.5, 1.5, 3.8
 	case interaction.TypeArgue:
 		baseAff, baseTrust, baseResp, baseFam, baseGuilt = -7.5, -5.0, -3.5, 2.0, 2.0
 	case interaction.TypeApologize:
@@ -1761,6 +1772,13 @@ func (e *Engine) finishAndClearInteractionLocked(in *interaction.Interaction, st
 		} else if st != interaction.StateRejected {
 			e.PsychSexual.RecordExecutionOutcome("end_"+finished.ID, finished.InitiatorID, finished.Participants[1], finished.PsychSexualCausalID, finished.PsychSexualIntent, "withdrawn", reason, now)
 		}
+		e.syncRuntimeToVillagePsychLocked(finished.InitiatorID)
+		e.syncRuntimeToVillagePsychLocked(finished.Participants[1])
+		if e.RunLogger != nil {
+			if snap, ok := e.PsychSexual.GetAgentSnapshot(finished.InitiatorID); ok {
+				e.logPsychRuntimeSnapshotLocked(e.Agents[finished.InitiatorID], snap, now)
+			}
+		}
 	}
 	for _, pid := range finished.Participants {
 		if ag := e.Agents[pid]; ag != nil {
@@ -1954,6 +1972,10 @@ func interactionLabel(t interaction.InteractionType) string {
 		return "多人交谈"
 	case interaction.TypeExpressInterest:
 		return "约会"
+	case interaction.TypePsychProbe:
+		return "试探交流"
+	case interaction.TypePsychIntimacy:
+		return "亲密互动"
 	default:
 		return string(t)
 	}
@@ -1975,7 +1997,7 @@ func mapInteractionToAction(t interaction.InteractionType) behavior.ActionType {
 		return behavior.ActionArgue
 	case interaction.TypeApologize:
 		return behavior.ActionApologize
-	case interaction.TypeExpressInterest:
+	case interaction.TypeExpressInterest, interaction.TypePsychProbe, interaction.TypePsychIntimacy:
 		return behavior.ActionExpressInterest
 	default:
 		return behavior.ActionSmallTalk
@@ -2217,4 +2239,22 @@ func (e *Engine) logPsychRuntimeSnapshotLocked(ag *agent.Agent, snap map[string]
 			"curiosity": ag.Emotions.Curiosity, "calm": ag.Emotions.Calm,
 		},
 	})
+}
+
+func (e *Engine) syncRuntimeToVillagePsychLocked(agentID string) {
+	if e.PsychSexual == nil || e.VillagePsych == nil {
+		return
+	}
+	if st, ok := e.PsychSexual.GetAgentStateCopy(agentID); ok {
+		e.VillagePsych.SyncAgentState(agentID, st)
+	}
+}
+
+func (e *Engine) syncVillagePsychToRuntimeLocked(agentID string) {
+	if e.PsychSexual == nil || e.VillagePsych == nil {
+		return
+	}
+	if st, ok := e.VillagePsych.GetAgentState(agentID); ok {
+		e.PsychSexual.SyncFromExternalState(agentID, st)
+	}
 }

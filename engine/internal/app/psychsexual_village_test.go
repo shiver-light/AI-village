@@ -16,13 +16,14 @@ func TestVillagePsychsexualLoopIntegration(t *testing.T) {
 	e.VillagePsych.SetRelation(a, b, 0.76, 0.65)
 
 	in := &interaction.Interaction{
-		ID:           "psych-int-1",
-		InitiatorID:  a,
-		Participants: []string{a, b},
-		Type:         interaction.TypeExpressInterest,
-		LocationID:   "bedroom_01",
-		LocationName: "卧室",
-		StartTime:    1000,
+		ID:                "psych-int-1",
+		InitiatorID:       a,
+		Participants:      []string{a, b},
+		Type:              interaction.TypePsychIntimacy,
+		PsychSexualIntent: "Initiate",
+		LocationID:        "bedroom_01",
+		LocationName:      "卧室",
+		StartTime:         1000,
 	}
 
 	var stages []string

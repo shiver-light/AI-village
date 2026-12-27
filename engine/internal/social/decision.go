@@ -29,33 +29,65 @@ type CandidateAgent struct {
 	Relation    relationship.Relationship
 }
 
+type PsychProposal struct {
+	TargetID        string
+	TargetName      string
+	Intent          string // "Probe", "Initiate", "Fantasy", "Withdraw"
+	DriveScore      float64
+	RestBonus       float64
+	CausalID        string
+	AdultOK         bool
+	BoundaryOK      bool
+	TargetBusy      bool
+	TargetSleeping  bool
+	InteractionType interaction.InteractionType
+}
+
+type CompetitionRecord struct {
+	NormalBestAction string  `json:"normal_best_action"`
+	NormalBestTarget string  `json:"normal_best_target,omitempty"`
+	NormalBestScore  float64 `json:"normal_best_score"`
+	PsychBestIntent  string  `json:"psych_best_intent,omitempty"`
+	PsychBestTarget  string  `json:"psych_best_target,omitempty"`
+	PsychBestScore   float64 `json:"psych_best_score"`
+	WinnerSource     string  `json:"winner_source"` // "normal" | "psychsexual" | "combined" | "none"
+	WinnerAction     string  `json:"winner_action"`
+	WinnerTarget     string  `json:"winner_target,omitempty"`
+	WinnerScore      float64 `json:"winner_score"`
+	BlockedReason    string  `json:"blocked_reason,omitempty"`
+}
+
 type SocialDecisionInput struct {
-	ObserverID      string
-	ObserverName    string
-	ObserverTraits  personality.Traits
-	ObserverNeeds   needs.State
-	ObserverEmo     emotion.State
-	ObserverLikes   []string
-	SocialFatigue   float64
-	Pos             config.Point
-	Hour            int
-	IsNight         bool
-	WorldTime       int64
-	Perception      perception.Perception
-	Candidates      []CandidateAgent
-	Memories        *memory.SocialStore
-	SocialCfg       config.SocialConfig
-	RNG             *rand.Rand
+	ObserverID     string
+	ObserverName   string
+	ObserverTraits personality.Traits
+	ObserverNeeds  needs.State
+	ObserverEmo    emotion.State
+	ObserverLikes  []string
+	SocialFatigue  float64
+	Pos            config.Point
+	Hour           int
+	IsNight        bool
+	WorldTime      int64
+	Perception     perception.Perception
+	Candidates     []CandidateAgent
+	PsychProposals []PsychProposal
+	Memories       *memory.SocialStore
+	SocialCfg      config.SocialConfig
+	RNG            *rand.Rand
 }
 
 type SocialDecisionOutput struct {
-	ShouldSocialize bool
-	TargetID        string
-	TargetName      string
-	InteractionType interaction.InteractionType
-	Score           float64
-	Reason          string
-	UseKnownLocID   string // if target not visible, go to known home/workplace
+	ShouldSocialize      bool
+	TargetID             string
+	TargetName           string
+	InteractionType      interaction.InteractionType
+	Score                float64
+	Reason               string
+	UseKnownLocID        string // if target not visible, go to known home/workplace
+	WinningPsychIntent   string
+	WinningPsychCausalID string
+	Competition          *CompetitionRecord
 }
 
 type SocialDecisionProvider interface {
@@ -189,6 +221,90 @@ func (p *RuleBasedSocialDecisionProvider) Decide(_ context.Context, in SocialDec
 				UseKnownLocID:   knownLoc,
 			}
 		}
+	}
+
+	if len(in.PsychProposals) > 0 {
+		bestNormal := best
+		comp := &CompetitionRecord{
+			NormalBestAction: "None",
+			NormalBestScore:  bestNormal.Score,
+			WinnerSource:     "normal",
+			WinnerAction:     "None",
+			WinnerScore:      bestNormal.Score,
+		}
+		if bestNormal.ShouldSocialize {
+			comp.NormalBestAction = string(bestNormal.InteractionType)
+			comp.NormalBestTarget = bestNormal.TargetID
+			comp.WinnerAction = comp.NormalBestAction
+			comp.WinnerTarget = comp.NormalBestTarget
+		}
+
+		for _, pp := range in.PsychProposals {
+			switch pp.Intent {
+			case "Withdraw":
+				comp.PsychBestIntent = "Withdraw"
+				comp.PsychBestTarget = pp.TargetID
+				comp.PsychBestScore = pp.RestBonus
+				if bestNormal.ShouldSocialize && pp.RestBonus > 0.15 && pp.RestBonus >= bestNormal.Score*0.40 {
+					best.ShouldSocialize = false
+					best.TargetID = ""
+					best.TargetName = ""
+					best.Score = pp.RestBonus
+					best.Reason = "保持个人空间，暂不社交"
+					best.WinningPsychIntent = "Withdraw"
+					best.WinningPsychCausalID = pp.CausalID
+					comp.WinnerSource = "psychsexual"
+					comp.WinnerAction = "Withdraw"
+					comp.WinnerTarget = ""
+					comp.WinnerScore = pp.RestBonus
+				}
+			case "Fantasy":
+				comp.PsychBestIntent = "Fantasy"
+				comp.PsychBestTarget = pp.TargetID
+				comp.PsychBestScore = pp.DriveScore
+				if !bestNormal.ShouldSocialize && pp.DriveScore > 0 {
+					best.WinningPsychIntent = "Fantasy"
+					best.WinningPsychCausalID = pp.CausalID
+					comp.WinnerSource = "psychsexual"
+					comp.WinnerAction = "Fantasy"
+					comp.WinnerTarget = pp.TargetID
+					comp.WinnerScore = pp.DriveScore
+				}
+			case "Probe", "Initiate":
+				comp.PsychBestIntent = pp.Intent
+				comp.PsychBestTarget = pp.TargetID
+				comp.PsychBestScore = pp.DriveScore
+				if !pp.AdultOK || !pp.BoundaryOK {
+					comp.BlockedReason = "boundary_or_age_gate"
+					continue
+				}
+				if pp.TargetBusy || pp.TargetSleeping {
+					comp.BlockedReason = "target_unavailable"
+					continue
+				}
+				candScore := pp.DriveScore + needScore*0.35
+				winnerSource := "psychsexual"
+				if bestNormal.ShouldSocialize && bestNormal.TargetID == pp.TargetID {
+					candScore = bestNormal.Score + pp.DriveScore
+					winnerSource = "combined"
+				}
+				if candScore >= 0.28 && candScore > best.Score {
+					best.ShouldSocialize = true
+					best.TargetID = pp.TargetID
+					best.TargetName = pp.TargetName
+					best.InteractionType = pp.InteractionType
+					best.Score = candScore
+					best.Reason = "受内在亲密/试探动机驱动，主动接近" + pp.TargetName
+					best.WinningPsychIntent = pp.Intent
+					best.WinningPsychCausalID = pp.CausalID
+					comp.WinnerSource = winnerSource
+					comp.WinnerAction = string(pp.InteractionType)
+					comp.WinnerTarget = pp.TargetID
+					comp.WinnerScore = candScore
+				}
+			}
+		}
+		best.Competition = comp
 	}
 
 	return best, nil

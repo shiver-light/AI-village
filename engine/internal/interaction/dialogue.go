@@ -160,6 +160,17 @@ func (p *RuleBasedDialogueProvider) GenerateTurn(in DialogueInput) DialogueOutpu
 		}
 		intent = "流露好感与关心"
 		outcome = "positive_shift"
+	case TypePsychProbe:
+		tone = ToneFriendly
+		if in.Relation.Familiarity < 25 {
+			tone = ToneAwkward
+		}
+		intent = "隐晦试探与情绪试音"
+		outcome = "positive_shift"
+	case TypePsychIntimacy:
+		tone = ToneSupportive
+		intent = "深入亲密互动与信任试探"
+		outcome = "positive_shift"
 	default:
 		if in.Relation.Affection < -20 {
 			tone = ToneDistant

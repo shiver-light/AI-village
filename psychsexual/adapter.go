@@ -246,6 +246,25 @@ func (v *VillageAdapter) GetAgentSummary(id string) (map[string]any, bool) {
 	}, true
 }
 
+// GetAgentState 返回指定智能体的底层 State 副本（用于与 RuntimeManager 保持状态一致）。
+func (v *VillageAdapter) GetAgentState(id string) (State, bool) {
+	ag, ok := v.agents[id]
+	if !ok || ag.Engine == nil {
+		return State{}, false
+	}
+	return ag.Engine.State, true
+}
+
+// SyncAgentState 将外部 RuntimeManager 的演化/生理状态同步进 VillageAdapter。
+func (v *VillageAdapter) SyncAgentState(id string, st State) bool {
+	ag, ok := v.agents[id]
+	if !ok || ag.Engine == nil {
+		return false
+	}
+	ag.Engine.State = st
+	return true
+}
+
 // TickDyad 推进双人单拍心理决策、动作解析与耦合演化，并生成可直接注入 Prompt 的指令块。
 func (v *VillageAdapter) TickDyad(idA, idB string, ctx WorldContext) (dirA, dirB PsychDirective, err error) {
 	agA, okA := v.agents[idA]

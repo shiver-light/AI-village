@@ -276,6 +276,10 @@ func (r *Registry) ApplyPreset(name string) error {
 		soc.Mode = ModeActive
 		soc.Weight = 0.35
 		r.world[ModSocial] = soc
+		ent := r.world[ModEntertainment]
+		ent.Mode = ModeActive
+		ent.Weight = 0.45
+		r.world[ModEntertainment] = ent
 	case "psychsexual_social_assisted":
 		setAll(ModeActive, 1.0)
 		soc := r.world[ModSocial]

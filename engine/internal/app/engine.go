@@ -338,6 +338,18 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 		eng.Agents[ag.ID] = ag
 		eng.AgentOrder = append(eng.AgentOrder, ag.ID)
 		pst := eng.Psych.InitAgent(ag.ID, ag.Personality, ag.Age)
+		if ch.Gender != "" && pst.Drives != nil && pst.Drives.Identity != nil {
+			switch ch.Gender {
+			case "Male":
+				pst.Drives.Identity.GenderIdentity = drives.GenderMale
+				pst.Drives.Identity.SexualAttraction = drives.AttractionSpectrum{Female: 0.85, Male: 0.10, NonBinary: 0.15, Known: true}
+				pst.Drives.Identity.RomanticAttraction = drives.AttractionSpectrum{Female: 0.85, Male: 0.10, NonBinary: 0.15, Known: true}
+			case "Female":
+				pst.Drives.Identity.GenderIdentity = drives.GenderFemale
+				pst.Drives.Identity.SexualAttraction = drives.AttractionSpectrum{Male: 0.85, Female: 0.10, NonBinary: 0.15, Known: true}
+				pst.Drives.Identity.RomanticAttraction = drives.AttractionSpectrum{Male: 0.85, Female: 0.10, NonBinary: 0.15, Known: true}
+			}
+		}
 		eng.MetaMgr.InitAgent(ag.ID, ag.Personality, pst.SelfConcept.Core.SelfAcceptance, pst.SelfConcept.Core.EmotionalAwareness, pst.SelfConcept.Core.ShameSensitivity)
 		var baseP *drives.AttractionPreferenceProfile
 		if pst.Drives != nil {

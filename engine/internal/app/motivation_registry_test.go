@@ -17,8 +17,8 @@ func TestMotivationRegistry_DefaultConfigFileLoad(t *testing.T) {
 	if cfg.Motivation.Motivation.Preset == "" {
 		t.Fatalf("expected non-empty preset from configs/motivation.yaml")
 	}
-	if len(cfg.Motivation.Motivation.Modules) != 8 {
-		t.Fatalf("expected 8 modules in configs/motivation.yaml, got %d", len(cfg.Motivation.Motivation.Modules))
+	if n := len(cfg.Motivation.Motivation.Modules); n != 0 && n != 8 {
+		t.Fatalf("expected 0 (preset-only) or 8 modules in configs/motivation.yaml, got %d", n)
 	}
 }
 

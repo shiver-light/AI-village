@@ -136,6 +136,7 @@ type PsychSexualModuleConfig struct {
 type CharacterConfig struct {
 	ID          string                   `yaml:"id"`
 	Name        string                   `yaml:"name"`
+	Gender      string                   `yaml:"gender,omitempty"`
 	Age         int                      `yaml:"age"`
 	Occupation  string                   `yaml:"occupation"`
 	Home        string                   `yaml:"home"`

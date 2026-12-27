@@ -1,6 +1,7 @@
 characters:
   - id: npc_01
     name: 林澈
+    gender: Male
     age: 34
     occupation: 茶馆经营者
     home: house_01
@@ -52,6 +53,7 @@ characters:
         NTR: true
   - id: npc_02
     name: 许知遥
+    gender: Female
     age: 29
     occupation: 农夫
     home: house_02
@@ -103,6 +105,7 @@ characters:
         Group: true
   - id: npc_03
     name: 陈屿
+    gender: Male
     age: 41
     occupation: 木匠
     home: house_03
@@ -152,6 +155,7 @@ characters:
         Vanilla: 0.60
   - id: npc_04
     name: 苏晚
+    gender: Female
     age: 27
     occupation: 书屋管理员
     home: house_04
@@ -203,6 +207,7 @@ characters:
         Group: true
   - id: npc_05
     name: 顾言
+    gender: Male
     age: 38
     occupation: 医师
     home: house_05
@@ -254,6 +259,7 @@ characters:
         Vanilla: 0.60
   - id: npc_06
     name: 陆沉
+    gender: Male
     age: 32
     occupation: 商人
     home: house_06
@@ -303,6 +309,7 @@ characters:
         SM_Dom: 0.55
   - id: npc_07
     name: 叶清
+    gender: Female
     age: 30
     occupation: 画师
     home: house_07
@@ -355,6 +362,7 @@ characters:
         Group: true
   - id: npc_08
     name: 江野
+    gender: Male
     age: 26
     occupation: 渔夫
     home: house_08
@@ -404,6 +412,7 @@ characters:
         Group: 0.45
   - id: npc_09
     name: 周寻
+    gender: Female
     age: 45
     occupation: 教师
     home: house_09
@@ -456,6 +465,7 @@ characters:
         NTR: true
   - id: npc_10
     name: 沈默
+    gender: Female
     age: 24
     occupation: 工匠
     home: house_10
@@ -508,6 +518,7 @@ characters:
         Exhibitionism: true
   - id: npc_11
     name: 温宁
+    gender: Female
     age: 36
     occupation: 采药人
     home: house_11
@@ -559,6 +570,7 @@ characters:
         Group: true
   - id: npc_12
     name: 程朗
+    gender: Male
     age: 28
     occupation: 自由职业者
     home: house_12

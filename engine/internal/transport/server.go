@@ -1621,7 +1621,7 @@ func (s *Server) handleAgentObserver(w http.ResponseWriter, id string) {
 	sexualAttractions := make([]map[string]any, 0)
 	if s.engine.AttrGraph != nil {
 		for _, st := range s.engine.AttrGraph.GetTopAttractions(id, "Sexual", 5) {
-			if st == nil || st.Dim("Sexual") <= 0.15 {
+			if st == nil || st.Dim("Sexual") <= 0.05 {
 				continue
 			}
 			sexualAttractions = append(sexualAttractions, map[string]any{

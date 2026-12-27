@@ -42,34 +42,49 @@ const (
 )
 
 type ConversationTurn struct {
-	InteractionID string `json:"interaction_id"`
-	TurnIndex     int    `json:"turn_index"`
-	SpeakerID     string `json:"speaker_id"`
-	SpeakerName   string `json:"speaker_name"`
-	Topic         Topic  `json:"topic"`
-	Tone          Tone   `json:"tone"`
-	Intent        string `json:"intent"`
-	Outcome       string `json:"outcome"`
-	Summary       string `json:"summary"`
-	WorldTime     int64  `json:"world_time"`
+	InteractionID    string `json:"interaction_id"`
+	TurnIndex        int    `json:"turn_index"`
+	SpeakerID        string `json:"speaker_id"`
+	SpeakerName      string `json:"speaker_name"`
+	Topic            Topic  `json:"topic"`
+	Tone             Tone   `json:"tone"`
+	Intent           string `json:"intent"`
+	Outcome          string `json:"outcome"`
+	Summary          string `json:"summary"`
+	WorldTime        int64  `json:"world_time"`
+	PsychPromptBlock string `json:"psych_prompt_block,omitempty"`
 }
 
 type DialogueInput struct {
-	InteractionID string
-	Type          InteractionType
-	TurnIndex     int
-	SpeakerID     string
-	SpeakerName   string
-	ListenerName  string
-	LocationName  string
-	SpeakerTraits personality.Traits
-	SpeakerEmo    emotion.State
-	Relation      relationship.Relationship
-	SharedLikes   []string
-	PrevTopic     Topic
-	PrevTone      Tone
-	WorldTime     int64
-	RNG           *rand.Rand
+	InteractionID    string
+	Type             InteractionType
+	TurnIndex        int
+	SpeakerID        string
+	SpeakerName      string
+	ListenerName     string
+	LocationName     string
+	SpeakerTraits    personality.Traits
+	SpeakerEmo       emotion.State
+	Relation         relationship.Relationship
+	SharedLikes      []string
+	PrevTopic        Topic
+	PrevTone         Tone
+	WorldTime        int64
+	RNG              *rand.Rand
+	PsychPromptBlock string
+}
+
+// BuildDialoguePrompt assembles the LLM context prompt, injecting PsychPromptBlock when present.
+func BuildDialoguePrompt(in DialogueInput) string {
+	base := fmt.Sprintf("角色：%s（对%s），地点：%s，关系：好感=%.0f 熟悉=%.0f 信任=%.0f，话题：%s，语气：%s。",
+		in.SpeakerName, in.ListenerName, in.LocationName,
+		in.Relation.Affection, in.Relation.Familiarity, in.Relation.Trust,
+		in.PrevTopic, in.PrevTone,
+	)
+	if in.PsychPromptBlock != "" {
+		return base + "\n\n" + in.PsychPromptBlock
+	}
+	return base
 }
 
 type DialogueOutput struct {

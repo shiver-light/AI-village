@@ -191,14 +191,20 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 		client.send <- raw
 	}
 
-	// Writer goroutine
-	go func() {
-		defer func() {
-			_ = conn.Close()
+	var closeOnce sync.Once
+	closeClient := func() {
+		closeOnce.Do(func() {
 			s.mu.Lock()
 			delete(s.clients, client)
+			close(client.send)
 			s.mu.Unlock()
-		}()
+			_ = conn.Close()
+		})
+	}
+
+	// Writer goroutine
+	go func() {
+		defer closeClient()
 		for data := range client.send {
 			_ = conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
 			if err := conn.WriteMessage(websocket.TextMessage, data); err != nil {
@@ -208,7 +214,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	}()
 
 	// Reader loop
-	defer close(client.send)
+	defer closeClient()
 	for {
 		_, msgBytes, err := conn.ReadMessage()
 		if err != nil {
@@ -333,6 +339,18 @@ func (s *Server) handleAgentByID(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, http.StatusOK, pst)
+	case "psychsexual":
+		if s.engine.VillagePsych != nil {
+			if sum, ok := s.engine.VillagePsych.GetAgentSummary(id); ok {
+				sum["enabled"] = s.engine.EnablePsychsexual
+				writeJSON(w, http.StatusOK, sum)
+				return
+			}
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"id":      id,
+			"enabled": s.engine.EnablePsychsexual,
+		})
 	case "self-concept":
 		pst, ok := s.engine.Psych.GetState(id)
 		if !ok {
@@ -851,8 +869,8 @@ func (s *Server) handleSpeed(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid json"})
 		return
 	}
-	if req.TimeScale < 0 || req.TimeScale > 360 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "time_scale must be between 0 and 360"})
+	if req.TimeScale < 0 || req.TimeScale > 1440 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "time_scale must be between 0 and 1440"})
 		return
 	}
 	s.engine.SetTimeScale(req.TimeScale)

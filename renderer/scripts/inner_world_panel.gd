@@ -1,6 +1,8 @@
 class_name InnerWorldPanel
 extends PanelContainer
 
+signal closed
+
 var _agent_id: String = ""
 var _agent_name: String = ""
 var _psych_data: Dictionary = {}
@@ -33,7 +35,10 @@ func _build_ui() -> void:
 
 	var close_btn := Button.new()
 	close_btn.text = "关闭"
-	close_btn.pressed.connect(func(): visible = false)
+	close_btn.pressed.connect(func():
+		visible = false
+		closed.emit()
+	)
 	top.add_child(close_btn)
 
 	_tab_bar = HBoxContainer.new()
@@ -78,6 +83,10 @@ var _intimacy_data: Dictionary = {}
 var _autonomy_data: Dictionary = {}
 var _network_data: Dictionary = {}
 var _post_intimacy_data: Dictionary = {}
+var _psychsexual_data: Dictionary = {}
+
+func set_psychsexual_data(d: Dictionary) -> void:
+	_psychsexual_data = d
 var _knowledge_data: Dictionary = {}
 var _longterm_data: Dictionary = {}
 var _conflict_data: Dictionary = {}
@@ -15871,7 +15880,8 @@ func _render_tab() -> void:
 					var d: Dictionary = drv_map[dname]
 					_add_bar(dname, float(d.get("current", 0)), Color("#5E8068"),
 						"当前%.0f%% 满足%.0f%% 挫败%.0f%%" % [float(d.get("current", 0))*100, float(d.get("satisfaction", 0))*100, float(d.get("frustration", 0))*100])
-				var dconfs: Array = db.get("conflicts", [])
+				var raw_dconfs = db.get("conflicts", [])
+				var dconfs: Array = raw_dconfs if typeof(raw_dconfs) == TYPE_ARRAY else []
 				if dconfs.size() > 0:
 					_content.text += "\n当前驱力冲突：\n"
 					for dc in dconfs:
@@ -15891,6 +15901,39 @@ func _render_tab() -> void:
 					float(sp.get("desire_awareness", 0))*100, float(sp.get("sexual_shame", 0))*100,
 					float(sp.get("emotional_prerequisite", 0))*100, float(sp.get("safety_prerequisite", 0))*100
 				]
+			if not _psychsexual_data.is_empty() and _psychsexual_data.has("preset"):
+				var ps := _psychsexual_data
+				_add_bar("动态表现抑制 CurrSIS1", float(ps.get("curr_sis1", 0)), Color("#5A768C"))
+				_add_bar("动态风险抑制 CurrSIS2", float(ps.get("curr_sis2", 0)), Color("#4C667A"))
+				_add_bar("幻想-现实折价 CurrAlphaGap", clampf(float(ps.get("curr_alpha_gap", 0)), 0.0, 1.0), Color("#8B6E8C"))
+				_add_bar("奴化依附度 Dependence", float(ps.get("dependence", 0)), Color("#B07B84"))
+				_add_bar("私密习惯化 Habituation", float(ps.get("habituation", 0)), Color("#B09352"))
+				var last_act := str(ps.get("last_action", ""))
+				if last_act == "":
+					last_act = "暂无"
+				var last_conc := str(ps.get("last_concrete_id", ""))
+				if last_conc != "":
+					last_act = "%s (%s)" % [last_act, last_conc]
+				var pref_parts := PackedStringArray()
+				var raw_prefs = ps.get("preferences", {})
+				var prefs: Dictionary = raw_prefs if typeof(raw_prefs) == TYPE_DICTIONARY else {}
+				for pk in prefs:
+					var pv := float(prefs[pk])
+					if pv >= 0.25:
+						pref_parts.append("%s:%.0f%%" % [str(pk), pv * 100.0])
+				var limit_parts := PackedStringArray()
+				var raw_limits = ps.get("hard_limits", {})
+				var limits: Dictionary = raw_limits if typeof(raw_limits) == TYPE_DICTIONARY else {}
+				for lk in limits:
+					if bool(limits[lk]):
+						limit_parts.append(str(lk))
+				_content.text += (
+					"\n\n【动态性心理演化引擎 (%s)】\n" % str(ps.get("preset", "")) +
+					"  演化阶段：S%d | NTR S%d | Group S%d\n" % [int(ps.get("stage", 0)), int(ps.get("ntr_stage", 0)), int(ps.get("group_stage", 0))] +
+					"  羞辱状态机：%s | 最近心理指令：%s\n" % [str(ps.get("shame_mode", "Normal")), last_act] +
+					"  核心偏好：%s\n" % (", ".join(pref_parts) if pref_parts.size() > 0 else "常规") +
+					"  绝对禁区：%s" % (", ".join(limit_parts) if limit_parts.size() > 0 else "无")
+				)
 		8: # 身份认同与择偶偏好
 			var db: Dictionary = _psych_data.get("drives", {})
 			var idp: Dictionary = db.get("identity", {})

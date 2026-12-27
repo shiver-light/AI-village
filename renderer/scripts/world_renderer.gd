@@ -335,6 +335,12 @@ func _handle_shortcut(ev: InputEventKey) -> void:
 			ws_client.post_control("/control/speed", {"time_scale": 60})
 		KEY_6:
 			ws_client.post_control("/control/speed", {"time_scale": 120})
+		KEY_7:
+			ws_client.post_control("/control/speed", {"time_scale": 240})
+		KEY_8:
+			ws_client.post_control("/control/speed", {"time_scale": 480})
+		KEY_9:
+			ws_client.post_control("/control/speed", {"time_scale": 960})
 		KEY_F1:
 			ui.toggle_debug()
 		KEY_F2:
@@ -438,6 +444,22 @@ func focus_on_point(wx: float, wy: float) -> void:
 func follow_agent(id: String) -> void:
 	follow_agent_id = id
 
+func select_and_focus_agent(id: String) -> void:
+	if not agent_nodes.has(id):
+		return
+	var av: AgentVisual = agent_nodes[id]
+	var ag: Dictionary = av.agent_data
+	_select_agent(id)
+	if bool(ag.get("indoors", false)):
+		var bid := str(ag.get("building_id", ""))
+		if building_nodes.has(bid):
+			var bv: BuildingVisual = building_nodes[bid]
+			var bdata: Dictionary = bv.building_data
+			var pos: Dictionary = bdata.get("position", {})
+			focus_on_point(float(pos.get("x", ag.get("x", 0))) + 1.0, float(pos.get("y", ag.get("y", 0))) + 1.0)
+			return
+	focus_on_point(float(ag.get("x", 0)), float(ag.get("y", 0)))
+
 # WebSocket signal handlers
 func _on_ws_connected() -> void:
 	ui.set_connection_banner("")
@@ -455,10 +477,12 @@ func _on_snapshot(snap: Dictionary) -> void:
 	current_season = str(snap.get("season", current_season))
 
 	var agents: Array = snap.get("agents", [])
+	var active_ids: Dictionary = {}
 	for ag in agents:
 		var id := str(ag.get("id", ""))
 		if id == "":
 			continue
+		active_ids[id] = true
 		if not agent_nodes.has(id):
 			var av := AgentVisual.new()
 			entities_layer.add_child(av)
@@ -469,6 +493,10 @@ func _on_snapshot(snap: Dictionary) -> void:
 		if home_id != "" and ag_name != "" and building_nodes.has(home_id):
 			building_nodes[home_id].building_data["name"] = ag_name + "宅"
 			building_nodes[home_id].queue_redraw()
+	for old_id in agent_nodes.keys():
+		if not active_ids.has(old_id):
+			agent_nodes[old_id].queue_free()
+			agent_nodes.erase(old_id)
 
 	var events: Array = snap.get("recent_events", [])
 	ui.set_events(events)

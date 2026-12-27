@@ -13,6 +13,7 @@ import (
 	"between-mountains/engine/internal/app"
 	"between-mountains/engine/internal/event"
 	"between-mountains/engine/internal/interaction"
+	"between-mountains/engine/internal/motivation"
 	"between-mountains/engine/internal/psychology"
 	"between-mountains/engine/internal/relcognition"
 )
@@ -72,6 +73,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/psychology/statistics", s.handlePsychStats)
 
 	// Phase 3.5B-2 Attraction HTTP APIs
+	// Phase 3.7A-1 Psychosexual & Phase 3.8 Motivation Registry HTTP APIs
+	mux.HandleFunc("/motivation/registry", s.handleMotivationRegistry)
 	mux.HandleFunc("/attractions/", s.handleAttractionPair)
 
 	// Phase 3.5C-1 Relationship Cognition HTTP APIs
@@ -1240,6 +1243,57 @@ func (s *Server) handleAttractionPair(w http.ResponseWriter, r *http.Request) {
 		"forward": ab,
 		"reverse": ba,
 	})
+}
+
+func (s *Server) handleMotivationRegistry(w http.ResponseWriter, r *http.Request) {
+	if s.engine.Motivation == nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "motivation registry disabled"})
+		return
+	}
+	switch r.Method {
+	case http.MethodGet:
+		snap := s.engine.Motivation.Snapshot()
+		snap["recent_competitions"] = s.engine.Motivation.RecentCompetitions(30)
+		writeJSON(w, http.StatusOK, snap)
+	case http.MethodPost:
+		var req struct {
+			Preset  string  `json:"preset"`
+			AgentID string  `json:"agent_id"`
+			Module  string  `json:"module"`
+			Mode    string  `json:"mode"`
+			Weight  float64 `json:"weight"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid json"})
+			return
+		}
+		if req.Preset != "" {
+			if err := s.engine.Motivation.ApplyPreset(req.Preset); err != nil {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+				return
+			}
+			writeJSON(w, http.StatusOK, s.engine.Motivation.Snapshot())
+			return
+		}
+		if req.Module == "" || req.Mode == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "module and mode are required"})
+			return
+		}
+		if req.AgentID != "" {
+			if err := s.engine.Motivation.SetAgentOverride(req.AgentID, motivation.ModuleID(req.Module), motivation.ModuleMode(req.Mode), req.Weight); err != nil {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+				return
+			}
+		} else {
+			if err := s.engine.Motivation.SetWorldModule(motivation.ModuleID(req.Module), motivation.ModuleMode(req.Mode), req.Weight); err != nil {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+				return
+			}
+		}
+		writeJSON(w, http.StatusOK, s.engine.Motivation.Snapshot())
+	default:
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+	}
 }
 
 func (s *Server) handleAgentObserver(w http.ResponseWriter, id string) {

@@ -31,6 +31,7 @@ import (
 	"between-mountains/engine/internal/groups"
 	"between-mountains/engine/internal/memory"
 	"between-mountains/engine/internal/metacognition"
+	"between-mountains/engine/internal/motivation"
 	"between-mountains/engine/internal/pathfinding"
 	"between-mountains/engine/internal/perception"
 	"between-mountains/engine/internal/postintimacy"
@@ -152,6 +153,9 @@ type Engine struct {
 	VillagePsych       *psychsexual.VillageAdapter
 	villagePsychAgents map[string]bool
 
+	// Phase 3.8 Unified Motivation Module Registry
+	Motivation *motivation.Registry
+
 	// Phase 3.7O Run Observability & Persistent Logs
 	RunLogger      *RunLogger
 	RunMeta        RunManifest
@@ -233,6 +237,14 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 		EnablePsychsexual:  cfg.PsychSexual.PsychSexual.Enabled,
 		VillagePsych:       psychsexual.NewVillageAdapter(cfg.World.World.Seed),
 		villagePsychAgents: make(map[string]bool),
+		Motivation:         motivation.NewRegistry(),
+	}
+	if !cfg.PsychSexual.PsychSexual.Enabled {
+		_ = eng.Motivation.SetWorldModule(motivation.ModPsychsexual, motivation.ModeOff, 1.0)
+	} else if cfg.PsychSexual.PsychSexual.ShadowMode {
+		_ = eng.Motivation.SetWorldModule(motivation.ModPsychsexual, motivation.ModeShadow, 1.0)
+	} else {
+		_ = eng.Motivation.SetWorldModule(motivation.ModPsychsexual, motivation.ModeActive, 1.0)
 	}
 
 	eng.Bus.Subscribe(func(ev event.Event) {
@@ -1188,6 +1200,69 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 			}
 		}
 	}
+	if e.Motivation != nil {
+		var activeFiltered []behavior.Candidate
+		var activeRecs []motivation.CandidateRecord
+		var shadowRecs []motivation.CandidateRecord
+		for _, c := range candidates {
+			mod := motivation.ClassifyAction(c.Type)
+			mode, weight, depBlocked := e.Motivation.Resolve(ag.ID, mod)
+			if depBlocked {
+				e.Motivation.RecordDepBlocked(mod)
+			}
+			switch mode {
+			case motivation.ModeOff:
+				continue
+			case motivation.ModeShadow:
+				shadowRecs = append(shadowRecs, motivation.CandidateRecord{
+					Module:     mod,
+					Mode:       mode,
+					ActionType: string(c.Type),
+					Target:     c.Target,
+					RawScore:   c.Score,
+					Weighted:   c.Score * weight,
+				})
+			case motivation.ModeActive:
+				raw := c.Score
+				c.Score = raw * weight
+				activeRecs = append(activeRecs, motivation.CandidateRecord{
+					Module:     mod,
+					Mode:       mode,
+					ActionType: string(c.Type),
+					Target:     c.Target,
+					RawScore:   raw,
+					Weighted:   c.Score,
+				})
+				activeFiltered = append(activeFiltered, c)
+			}
+		}
+		candidates = activeFiltered
+		fallbackUsed := false
+		if len(candidates) == 0 {
+			fallbackUsed = true
+			candidates = append(candidates, behavior.Candidate{
+				Type:          behavior.ActionIdle,
+				Target:        ag.HomeID,
+				TargetPoint:   ag.GridPos(),
+				DurationSec:   300,
+				Priority:      0.1,
+				Score:         0.01,
+				Interruptible: true,
+				Reason:        "所有动机模块关闭或处于观察模式，原地待机",
+			})
+		}
+		bestPreview, _ := behavior.ChooseBest(candidates)
+		e.Motivation.RecordCompetition(motivation.CompetitionLogEntry{
+			WorldTime:    now,
+			AgentID:      ag.ID,
+			WinnerModule: motivation.ClassifyAction(bestPreview.Type),
+			WinnerAction: string(bestPreview.Type),
+			WinnerScore:  bestPreview.Score,
+			FallbackUsed: fallbackUsed,
+			ActiveCands:  activeRecs,
+			ShadowCands:  shadowRecs,
+		})
+	}
 	best, ok := behavior.ChooseBest(candidates)
 	if !ok {
 		return
@@ -1652,6 +1727,7 @@ func (e *Engine) Metrics() map[string]any {
 		"run_id":                   e.RunMeta.RunID,
 		"snapshot_source":          e.SnapshotSource,
 		"psychsexual_mode":         e.RunMeta.PsychSexualMode,
+		"motivation_registry":      e.Motivation.Snapshot(),
 		"active_interactions":      len(activeInts),
 		"today_interactions":       e.TodayInteractions,
 		"today_first_meetings":     e.TodayFirstMeetings,

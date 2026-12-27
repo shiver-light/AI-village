@@ -20,6 +20,7 @@ import (
 	"between-mountains/engine/internal/interaction"
 	"between-mountains/engine/internal/longterm"
 	"between-mountains/engine/internal/memory"
+	"between-mountains/engine/internal/motivation"
 	"between-mountains/engine/internal/perception"
 	"between-mountains/engine/internal/psychology"
 	"between-mountains/engine/internal/psychsexualadapter"
@@ -284,9 +285,15 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 		})
 	}
 
+	socialMode, _, _ := e.Motivation.Resolve(ag.ID, motivation.ModSocial)
+	psychMode, psychWeight, _ := e.Motivation.Resolve(ag.ID, motivation.ModPsychsexual)
+	if socialMode == motivation.ModeOff && psychMode != motivation.ModeActive {
+		return false
+	}
+
 	var psychProps []social.PsychProposal
 	var activeProp *psychsexualadapter.ActiveProposal
-	if e.PsychSexual != nil && e.PsychSexual.IsActiveMode() {
+	if e.PsychSexual != nil && e.PsychSexual.IsActiveMode() && psychMode == motivation.ModeActive {
 		if prop := e.PsychSexual.ComputeActiveProposal(ag.ID, now, visSet); prop != nil {
 			activeProp = prop
 			tgtAg := e.Agents[prop.TargetID]
@@ -312,8 +319,8 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 				TargetID:        prop.TargetID,
 				TargetName:      tgtName,
 				Intent:          string(prop.Intent),
-				DriveScore:      prop.DriveScore,
-				RestBonus:       prop.RestBonus,
+				DriveScore:      prop.DriveScore * psychWeight,
+				RestBonus:       prop.RestBonus * psychWeight,
 				CausalID:        prop.CausalID,
 				AdultOK:         adultOK,
 				BoundaryOK:      boundaryOK,
@@ -410,6 +417,29 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 		}
 		return false
 	}
+	if socialMode == motivation.ModeShadow && out.WinningPsychIntent == "" {
+		if e.Motivation != nil {
+			e.Motivation.RecordCompetition(motivation.CompetitionLogEntry{
+				WorldTime:    now,
+				AgentID:      ag.ID,
+				WinnerModule: motivation.ModSocial,
+				WinnerAction: "ShadowSkip:" + string(out.InteractionType),
+				WinnerScore:  out.Score,
+				ShadowCands: []motivation.CandidateRecord{{
+					Module:     motivation.ModSocial,
+					Mode:       motivation.ModeShadow,
+					ActionType: string(out.InteractionType),
+					Target:     out.TargetID,
+					RawScore:   out.Score,
+					Weighted:   out.Score,
+				}},
+			})
+		}
+		return false
+	}
+	if socialMode == motivation.ModeOff && out.WinningPsychIntent == "" {
+		return false
+	}
 	if e.Conflict != nil && out.TargetID != "" {
 		if bonus := e.Conflict.UtilityBonusForConflictAction(ag.ID, out.TargetID); bonus < -0.45 {
 			ag.SocialGoal = "尊重距离边界，暂不主动打扰"
@@ -478,7 +508,12 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 	}
 
 	var romanticIntent courtship.RomanticActionIntent
-	if out.InteractionType != interaction.TypePsychProbe && out.InteractionType != interaction.TypePsychIntimacy &&
+	romMode, _, romDepBlocked := e.Motivation.Resolve(ag.ID, motivation.ModRomance)
+	if romDepBlocked {
+		e.Motivation.RecordDepBlocked(motivation.ModRomance)
+	}
+	if romMode == motivation.ModeActive && !romDepBlocked &&
+		out.InteractionType != interaction.TypePsychProbe && out.InteractionType != interaction.TypePsychIntimacy &&
 		e.Courtship != nil && e.RelCog != nil && e.Cfg.Courtship.Enabled && e.availableForDate(ag.ID, target.ID, now) {
 		var percRecip, uncert float64 = 0.40, 0.50
 		if dir, ok := e.RelCog.GetDirection(ag.ID, target.ID); ok {

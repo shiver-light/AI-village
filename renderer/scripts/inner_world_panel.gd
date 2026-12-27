@@ -526,6 +526,31 @@ func _render_relationships_and_partner() -> String:
 			float(s.get("sexual", 0)), float(s.get("romantic", 0)), float(s.get("salience", 0))
 		])
 
+	lines.append("\n【居住安排与关系维度 (Living Arrangement)】")
+	var livings: Array = ps.get("living_arrangements", []) if typeof(ps.get("living_arrangements")) == TYPE_ARRAY else []
+	if livings.is_empty():
+		lines.append("  当前居住状态: 独立居住 (independent)")
+	else:
+		for lv in livings:
+			if typeof(lv) != TYPE_DICTIONARY:
+				continue
+			lines.append("  • %s <-> %s | 模式=%s | 共同居所=%s | 预期落差=%.2f" % [
+				str(lv.get("agent_a", "")), str(lv.get("agent_b", "")),
+				str(lv.get("mode", "independent")), str(lv.get("shared_home_id", "各自独立")),
+				float(lv.get("expectation_gap", 0))
+			])
+			lines.append("    解耦维度: 浪漫=%s | 性关系=%s | 情感依恋=%.2f | 关系承诺=%.2f" % [
+				str(lv.get("romantic_confirmed", false)), str(lv.get("sexual_relation", false)),
+				float(lv.get("attachment_score", 0)), float(lv.get("commitment_level", 0))
+			])
+			var hist: Array = lv.get("history", []) if typeof(lv.get("history")) == TYPE_ARRAY else []
+			for i in range(maxi(0, hist.size() - 5), hist.size()):
+				var h: Dictionary = hist[i]
+				lines.append("    [%s] %s -> %s (%s)" % [
+					_fmt_time(int(h.get("world_time", 0))), str(h.get("from_mode", "")),
+					str(h.get("to_mode", "")), str(h.get("reason", ""))
+				])
+
 	lines.append("\n【全量关系明细】")
 	var rels: Array = ps.get("relationships", []) if typeof(ps.get("relationships")) == TYPE_ARRAY else []
 	if rels.is_empty():

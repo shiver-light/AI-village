@@ -22,6 +22,7 @@ import (
 	"between-mountains/engine/internal/experience"
 	"between-mountains/engine/internal/interaction"
 	"between-mountains/engine/internal/intimacy"
+	"between-mountains/engine/internal/living"
 	"between-mountains/engine/internal/llm"
 	"between-mountains/engine/internal/longterm"
 	"between-mountains/engine/internal/conflict"
@@ -160,6 +161,9 @@ type Engine struct {
 	// Private Space & Home Visiting System
 	PrivateSpace *privatespace.Manager
 
+	// Relationship & Living Arrangement
+	Living *living.Manager
+
 	// Phase 3.7O Run Observability & Persistent Logs
 	RunLogger      *RunLogger
 	RunMeta        RunManifest
@@ -248,6 +252,13 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 			AllowPartnerAutoEntry:  cfg.PrivateSpace.PrivateSpace.AllowPartnerAutoEntry,
 			VisitCooldownSeconds:   cfg.PrivateSpace.PrivateSpace.VisitCooldownSeconds,
 			MaxGuestsPerHome:       cfg.PrivateSpace.PrivateSpace.MaxGuestsPerHome,
+		}),
+		Living: living.NewManager(living.Config{
+			Enabled:                 cfg.LivingArrangement.LivingArrangement.Enabled,
+			MinTrustForSleepover:    cfg.LivingArrangement.LivingArrangement.MinTrustForSleepover,
+			MinTrustForCohabitation: cfg.LivingArrangement.LivingArrangement.MinTrustForCohabitation,
+			MinInteractionsForCohab: cfg.LivingArrangement.LivingArrangement.MinInteractionsForCohab,
+			ExpectationGapThreshold: cfg.LivingArrangement.LivingArrangement.ExpectationGapThreshold,
 		}),
 	}
 	for _, ch := range cfg.Characters {
@@ -738,6 +749,12 @@ func (e *Engine) restoreSnapshot(snap *storage.WorldSnapshot) error {
 			e.PrivateSpace.RestoreState(ps)
 		}
 	}
+	if len(snap.LivingJSON) > 0 && e.Living != nil {
+		var lv living.PersistedState
+		if err := json.Unmarshal(snap.LivingJSON, &lv); err == nil {
+			e.Living.RestoreState(lv)
+		}
+	}
 	if e.PsychSexual != nil && e.PsychSexual.Enabled {
 		if len(snap.PsychSexualJSON) > 0 && e.PsychSexual.PersistenceEnabled {
 			var psState psychsexualadapter.PersistedRuntimeState
@@ -1086,9 +1103,13 @@ func (e *Engine) needsUrgentInterruption(ag *agent.Agent) bool {
 
 func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map[config.Point]bool) {
 	ag.LastDecisionAt = now
+	effHome := e.effectiveHomeIDLocked(ag)
+	if effHome == "" {
+		effHome = ag.HomeID
+	}
 	ctx := behavior.EvalContext{
 		AgentID:      ag.ID,
-		HomeID:       ag.HomeID,
+		HomeID:       effHome,
 		WorkplaceID:  ag.WorkplaceID,
 		Occupation:   ag.Occupation,
 		Schedule:     ag.Schedule,
@@ -1619,6 +1640,10 @@ func (e *Engine) saveSnapshotLocked() error {
 	if e.PrivateSpace != nil {
 		rawPrivateSpace, _ = json.Marshal(e.PrivateSpace.SnapshotState())
 	}
+	var rawLiving json.RawMessage
+	if e.Living != nil {
+		rawLiving, _ = json.Marshal(e.Living.SnapshotState())
+	}
 	snap := storage.WorldSnapshot{
 		WorldID:           e.Cfg.World.World.ID,
 		WorldName:         e.Cfg.World.World.Name,
@@ -1654,6 +1679,7 @@ func (e *Engine) saveSnapshotLocked() error {
 		GroupsJSON:        rawGroups,
 		PsychSexualJSON:   rawPsychSexual,
 		PrivateSpaceJSON:  rawPrivateSpace,
+		LivingJSON:        rawLiving,
 	}
 	return e.Store.SaveSnapshot(snap)
 }

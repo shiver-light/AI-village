@@ -1,0 +1,6 @@
+living_arrangement:
+  enabled: true
+  min_trust_for_sleepover: 0.60
+  min_trust_for_cohabitation: 0.75
+  min_interactions_for_cohab: 3
+  expectation_gap_threshold: 0.45

@@ -572,8 +572,19 @@ type Bundle struct {
 	Tasks         TasksConfig
 	PsychSexual   PsychSexualModuleConfig
 	Motivation    MotivationConfig
-	PrivateSpace  PrivateSpaceConfig
-	Map           MapConfig
+	PrivateSpace      PrivateSpaceConfig
+	LivingArrangement LivingArrangementConfig
+	Map               MapConfig
+}
+
+type LivingArrangementConfig struct {
+	LivingArrangement struct {
+		Enabled                 bool    `yaml:"enabled"`
+		MinTrustForSleepover    float64 `yaml:"min_trust_for_sleepover"`
+		MinTrustForCohabitation float64 `yaml:"min_trust_for_cohabitation"`
+		MinInteractionsForCohab int     `yaml:"min_interactions_for_cohab"`
+		ExpectationGapThreshold float64 `yaml:"expectation_gap_threshold"`
+	} `yaml:"living_arrangement"`
 }
 
 type PrivateSpaceConfig struct {
@@ -1180,6 +1191,16 @@ func LoadAll(rootDir string) (*Bundle, error) {
 	if err := loadYAML(filepath.Join(rootDir, "configs", "private_space.yaml"), &b.PrivateSpace); err != nil {
 		if !os.IsNotExist(err) {
 			return nil, fmt.Errorf("load private_space.yaml: %w", err)
+		}
+	}
+	b.LivingArrangement.LivingArrangement.Enabled = true
+	b.LivingArrangement.LivingArrangement.MinTrustForSleepover = 0.60
+	b.LivingArrangement.LivingArrangement.MinTrustForCohabitation = 0.75
+	b.LivingArrangement.LivingArrangement.MinInteractionsForCohab = 3
+	b.LivingArrangement.LivingArrangement.ExpectationGapThreshold = 0.45
+	if err := loadYAML(filepath.Join(rootDir, "configs", "living_arrangement.yaml"), &b.LivingArrangement); err != nil {
+		if !os.IsNotExist(err) {
+			return nil, fmt.Errorf("load living_arrangement.yaml: %w", err)
 		}
 	}
 

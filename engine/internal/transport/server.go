@@ -1512,6 +1512,7 @@ func (s *Server) handleAgentObserver(w http.ResponseWriter, id string) {
 			"sexual_attractions":         sexualAttractions,
 			"current_interaction_target": currentTarget,
 			"relationships":              relsOut,
+			"living_arrangements":        s.engine.Living.ForAgent(id),
 		},
 	})
 }

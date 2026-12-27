@@ -61,6 +61,18 @@ func (e *Engine) homeVisitCandidatesLocked(ag *agent.Agent, now int64) []behavio
 				score = romScore
 			}
 		}
+		if e.Living != nil && e.Living.Cfg.Enabled {
+			if hid, pid, lmode, okL := e.Living.EffectiveHomeFor(ag.ID); okL && pid == oid && hid == owner.HomeID {
+				lScore := 0.42 + (1.0-ag.Needs.Energy)*0.25 - distPen
+				if lmode == "cohabiting" {
+					lScore += 0.12
+				}
+				if lScore > score {
+					motive = "romantic"
+					score = lScore
+				}
+			}
+		}
 		if e.PsychSexual != nil && e.PsychSexual.IsActiveMode() && ag.Age >= e.PsychSexual.MinAdultAge && owner.Age >= e.PsychSexual.MinAdultAge {
 			if snap, okS := e.PsychSexual.GetAgentSnapshot(ag.ID); okS {
 				uAct, _ := snap["u_act"].(float64)

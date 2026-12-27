@@ -2,14 +2,14 @@ psychsexual:
   enabled: true
   integration_mode: "active" # off | shadow | active
   shadow_mode: false
-  active_drive_weight: 0.35
+  active_drive_weight: 0.45
   counterfactual_enabled: true
-  evolution_enabled: false
+  evolution_enabled: true
   evolution:
-    individual_adaptation_enabled: false
-    directional_adaptation_enabled: false
+    individual_adaptation_enabled: true
+    directional_adaptation_enabled: true
     coupled_evolution_enabled: false
-    shame_mode_enabled: false
+    shame_mode_enabled: true
   update_interval_sim_seconds: 300
   trait_derivation_enabled: true
   telemetry_enabled: true

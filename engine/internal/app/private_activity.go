@@ -10,6 +10,7 @@ import (
 	"between-mountains/engine/internal/consent"
 	"between-mountains/engine/internal/event"
 	"between-mountains/engine/internal/interaction"
+	"between-mountains/engine/internal/motivation"
 	"between-mountains/engine/internal/privatespace"
 )
 
@@ -114,8 +115,19 @@ func (e *Engine) EvaluatePrivateActivityCandidatesLocked(
 		})
 	}
 
-	sort.Slice(cands, func(i, j int) bool { return cands[i].Score > cands[j].Score })
-	return cands
+	var filtered []PrivateActivityCandidate
+	for _, c := range cands {
+		if e.Motivation != nil {
+			mode, w, _ := e.Motivation.Resolve(visitor.ID, motivation.ModuleID(c.Motive))
+			if mode != motivation.ModeActive {
+				continue
+			}
+			c.Score *= w
+		}
+		filtered = append(filtered, c)
+	}
+	sort.Slice(filtered, func(i, j int) bool { return filtered[i].Score > filtered[j].Score })
+	return filtered
 }
 
 // EvaluatePrivateActivityConsentLocked independently checks bilateral consent for a specific private joint activity.

@@ -61,6 +61,10 @@ func _ready() -> void:
 	inner_world_panel.closed.connect(func():
 		_inner_world_req_seq += 1
 	)
+	if rel_graph != null and _world != null:
+		var ws_node: WorldWSClient = _world.get_node_or_null("WSClient")
+		if ws_node != null:
+			rel_graph.set_ws_client(ws_node)
 	rel_graph.pair_selected.connect(func(src: String, dst: String):
 		var ws: WorldWSClient = _world.get_node("WSClient")
 		ws.fetch_json("/relationships/%s/%s/history" % [src, dst], func(data):

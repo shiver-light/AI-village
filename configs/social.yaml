@@ -19,13 +19,13 @@ social:
     walk_together_duration_seconds: 900
 
   cooldown:
-    greeting_minutes: 30
-    conversation_minutes: 60
-    invitation_minutes: 120
+    greeting_minutes: 20
+    conversation_minutes: 35
+    invitation_minutes: 60
     rejection_minutes: 240
     conflict_avoidance_minutes: 360
-    social_fatigue_per_interaction: 0.22
-    social_fatigue_recovery_per_hour: 0.30
+    social_fatigue_per_interaction: 0.15
+    social_fatigue_recovery_per_hour: 0.40
 
   relationships:
     min_signed_value: -100

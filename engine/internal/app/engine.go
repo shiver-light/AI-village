@@ -268,13 +268,14 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 	}
 	if cfg.Motivation.Motivation.Preset != "" {
 		_ = eng.Motivation.ApplyPreset(cfg.Motivation.Motivation.Preset)
-	}
-	for modID, entry := range cfg.Motivation.Motivation.Modules {
-		w := entry.Weight
-		if w == 0 && entry.Mode == string(motivation.ModeActive) {
-			w = 1.0
+	} else {
+		for modID, entry := range cfg.Motivation.Motivation.Modules {
+			w := entry.Weight
+			if w == 0 && entry.Mode == string(motivation.ModeActive) {
+				w = 1.0
+			}
+			_ = eng.Motivation.SetWorldModule(motivation.ModuleID(modID), motivation.ModuleMode(entry.Mode), w)
 		}
-		_ = eng.Motivation.SetWorldModule(motivation.ModuleID(modID), motivation.ModuleMode(entry.Mode), w)
 	}
 	for aid, mods := range cfg.Motivation.Motivation.AgentOverrides {
 		for modID, entry := range mods {

@@ -76,8 +76,8 @@ func (e *Engine) homeVisitCandidatesLocked(ag *agent.Agent, now int64) []behavio
 		if e.PsychSexual != nil && e.PsychSexual.IsActiveMode() && ag.Age >= e.PsychSexual.MinAdultAge && owner.Age >= e.PsychSexual.MinAdultAge {
 			if snap, okS := e.PsychSexual.GetAgentSnapshot(ag.ID); okS {
 				uAct, _ := snap["u_act"].(float64)
-				if uAct >= 0.25 && rel.Trust >= 20 {
-					psScore := 0.26 + uAct*0.40 + rel.Trust/100.0*0.15 - distPen
+				if uAct >= 0.20 && (rel.Trust >= 12 || rel.Familiarity >= 12) {
+					psScore := 0.28 + uAct*0.42 + rel.Trust/100.0*0.15 - distPen
 					if psScore > score {
 						motive = "psychsexual"
 						score = psScore

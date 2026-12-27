@@ -32,6 +32,10 @@ var _pair_src: String = ""
 var _pair_dst: String = ""
 var _pair_req_seq: int = 0
 var _refresh_timer: Timer
+var _ws: WorldWSClient = null
+
+func set_ws_client(ws: WorldWSClient) -> void:
+	_ws = ws
 
 func _ready() -> void:
 	_font = ThemeDB.fallback_font
@@ -67,9 +71,11 @@ func _build_ui() -> void:
 	_layer_opt = OptionButton.new()
 	var layers := [
 		["overall", "综合关系"], ["affection", "好感"], ["trust", "信任"],
-		["respect", "尊重"], ["attraction", "爱慕"], ["dependence", "依赖"],
+		["respect", "尊重"], ["attraction", "爱慕/吸引"], ["dependence", "依赖"],
 		["jealousy", "嫉妒"], ["fear", "恐惧"], ["guilt", "愧疚"],
-		["familiarity", "熟悉"], ["interest", "利益"]
+		["familiarity", "熟悉"], ["interest", "利益"],
+		["sexual_attr", "性吸引"], ["romantic_attr", "浪漫吸引"],
+		["intimacy", "亲密关系"], ["psychsexual", "Psychosexual"]
 	]
 	for i in range(layers.size()):
 		_layer_opt.add_item(layers[i][1], i)
@@ -236,13 +242,23 @@ func _draw_graph() -> void:
 func _edge_value(r: Dictionary) -> float:
 	if layer_mode == "overall":
 		return float(r.get("affection", 0)) * 0.45 + float(r.get("trust", 0)) * 0.35 + float(r.get("familiarity", 0)) * 0.25
+	if layer_mode == "sexual_attr":
+		return float(r.get("attraction", 0)) * 0.8 + float(r.get("dependence", 0)) * 0.2
+	if layer_mode == "romantic_attr":
+		return float(r.get("attraction", 0)) * 0.7 + float(r.get("affection", 0)) * 0.3
+	if layer_mode == "intimacy":
+		return float(r.get("trust", 0)) * 0.5 + float(r.get("familiarity", 0)) * 0.5
+	if layer_mode == "psychsexual":
+		return float(r.get("attraction", 0)) * 0.6 + float(r.get("trust", 0)) * 0.4
 	return float(r.get(layer_mode, 0))
 
 func _edge_color(r: Dictionary, val: float) -> Color:
 	var alpha := clampf(0.30 + absf(val) / 100.0, 0.25, 0.90)
 	match layer_mode:
 		"trust": return Color("#5A768C", alpha)
-		"attraction": return Color("#B07B84", alpha)
+		"attraction", "romantic_attr": return Color("#B07B84", alpha)
+		"sexual_attr", "psychsexual": return Color("#9E5B78", alpha)
+		"intimacy": return Color("#4F8A7B", alpha)
 		"jealousy": return Color("#B09352", alpha)
 		"interest": return Color("#8B6F4E", alpha)
 		_:
@@ -340,7 +356,9 @@ func _format_base_pair_text(name_a: String, name_b: String, r_ab: Dictionary, r_
 	)
 
 func _fetch_pair_v2(src: String, dst: String) -> void:
-	var ws := get_node_or_null("/root/Main/World/WSClient")
+	var ws: WorldWSClient = _ws
+	if ws == null:
+		ws = get_node_or_null("/root/Main/World/WSClient")
 	if ws == null or not ws.has_method("fetch_json"):
 		return
 	_pair_req_seq += 1

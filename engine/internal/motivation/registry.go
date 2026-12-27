@@ -124,8 +124,16 @@ func validMode(m ModuleMode) bool {
 	return m == ModeOff || m == ModeShadow || m == ModeActive
 }
 
+func normalizeModuleID(id ModuleID) ModuleID {
+	if id == "romantic" {
+		return ModRomance
+	}
+	return id
+}
+
 // SetWorldModule updates a module's world-level mode and weight at runtime.
 func (r *Registry) SetWorldModule(id ModuleID, mode ModuleMode, weight float64) error {
+	id = normalizeModuleID(id)
 	if !validMode(mode) {
 		return fmt.Errorf("invalid module mode %q", mode)
 	}
@@ -146,6 +154,7 @@ func (r *Registry) SetWorldModule(id ModuleID, mode ModuleMode, weight float64) 
 
 // SetAgentOverride sets an agent-specific override for a motivation module.
 func (r *Registry) SetAgentOverride(agentID string, id ModuleID, mode ModuleMode, weight float64) error {
+	id = normalizeModuleID(id)
 	if !validMode(mode) {
 		return fmt.Errorf("invalid module mode %q", mode)
 	}
@@ -235,6 +244,37 @@ func (r *Registry) ApplyPreset(name string) error {
 		s := r.world[ModPsychsexual]
 		s.Mode = ModeShadow
 		r.world[ModPsychsexual] = s
+	case "psychsexual_only":
+		setAll(ModeOff, 1.0)
+		for _, id := range []ModuleID{ModPhysiology, ModWork, ModRest, ModPsychsexual} {
+			s := r.world[id]
+			s.Mode = ModeActive
+			s.Weight = 1.0
+			r.world[id] = s
+		}
+	case "psychsexual_adaptive":
+		setAll(ModeOff, 1.0)
+		for _, id := range []ModuleID{ModPhysiology, ModWork, ModRest, ModPsychsexual} {
+			s := r.world[id]
+			s.Mode = ModeActive
+			s.Weight = 1.0
+			r.world[id] = s
+		}
+		soc := r.world[ModSocial]
+		soc.Mode = ModeActive
+		soc.Weight = 0.35
+		r.world[ModSocial] = soc
+	case "psychsexual_social_assisted":
+		setAll(ModeActive, 1.0)
+		soc := r.world[ModSocial]
+		soc.Weight = 0.55
+		r.world[ModSocial] = soc
+		rom := r.world[ModRomance]
+		rom.Weight = 0.50
+		r.world[ModRomance] = rom
+		gl := r.world[ModGoals]
+		gl.Weight = 0.70
+		r.world[ModGoals] = gl
 	case "shadow_non_physiology":
 		setAll(ModeShadow, 1.0)
 		s := r.world[ModPhysiology]
@@ -258,9 +298,10 @@ func (r *Registry) Resolve(agentID string, id ModuleID) (mode ModuleMode, weight
 }
 
 func (r *Registry) resolveLocked(agentID string, id ModuleID) (ModuleMode, float64, bool) {
+	id = normalizeModuleID(id)
 	spec, ok := r.world[id]
 	if !ok {
-		return ModeActive, 1.0, false
+		return ModeOff, 0.0, true
 	}
 	if ov, ok2 := r.agentOverrides[agentID]; ok2 {
 		if oSpec, ok3 := ov[id]; ok3 {

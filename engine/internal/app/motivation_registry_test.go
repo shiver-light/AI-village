@@ -53,6 +53,16 @@ func TestMotivationRegistry_ConfigOverridesAndDependencies(t *testing.T) {
 	if m != motivation.ModeShadow || !blk {
 		t.Fatalf("expected ModRomance downgraded to shadow & depBlocked when ModSocial=off, got %s blk=%v", m, blk)
 	}
+
+	// Alias "romantic" must map to ModRomance, and unknown modules must default to ModeOff
+	mAlias, _, blkAlias := reg.Resolve("npc_01", "romantic")
+	if mAlias != motivation.ModeShadow || !blkAlias {
+		t.Fatalf("expected romantic alias to match ModRomance, got %s blk=%v", mAlias, blkAlias)
+	}
+	mUnk, wUnk, blkUnk := reg.Resolve("npc_01", "unknown_mod_xyz")
+	if mUnk != motivation.ModeOff || wUnk != 0 || !blkUnk {
+		t.Fatalf("expected unknown module to default to ModeOff/0/blocked, got %s/%v/%v", mUnk, wUnk, blkUnk)
+	}
 }
 
 func TestMotivationRegistry_AllOffFallbackAndShadowIsolation(t *testing.T) {

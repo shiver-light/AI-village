@@ -285,7 +285,7 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 		})
 	}
 
-	socialMode, _, _ := e.Motivation.Resolve(ag.ID, motivation.ModSocial)
+	socialMode, socialWeight, _ := e.Motivation.Resolve(ag.ID, motivation.ModSocial)
 	psychMode, psychWeight, _ := e.Motivation.Resolve(ag.ID, motivation.ModPsychsexual)
 	if socialMode == motivation.ModeOff && psychMode != motivation.ModeActive {
 		return false
@@ -353,6 +353,10 @@ func (e *Engine) trySocialDecisionLocked(ag *agent.Agent, now int64, occupied ma
 		SocialCfg:      e.Cfg.Social,
 		RNG:            e.randSource(),
 	})
+	if err == nil && out.ShouldSocialize && out.WinningPsychIntent == "" && socialWeight < 1.0 && out.Score*socialWeight < 0.28 {
+		out.ShouldSocialize = false
+		out.Reason = "低权重基础社交未达阈值"
+	}
 	var psIntent, psCausalID string
 	if err == nil && activeProp != nil && out.Competition != nil {
 		comp := out.Competition

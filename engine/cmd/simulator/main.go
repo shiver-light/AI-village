@@ -30,6 +30,7 @@ func main() {
 	stats := flag.Bool("stats", true, "Print simulation statistics in headless mode")
 	newWorld := flag.Bool("new-world", false, "Initialize a fresh world instead of restoring from SQLite")
 	seedFlag := flag.Int64("seed", 0, "Override random seed (0 = use world.yaml seed)")
+	motivationPresetFlag := flag.String("motivation-preset", "", "Override motivation registry preset (e.g. all_active, psychsexual_only, psychsexual_adaptive, psychsexual_social_assisted)")
 	reportDir := flag.String("report-dir", "", "Directory to write CSV/JSON social experiment reports")
 	psychExp := flag.Bool("psych-experiment", false, "Run Phase 3.5A Psychology Lab controlled experiments")
 	scenario := flag.String("scenario", "", "Specific psychology experiment scenario (empty = all)")
@@ -141,6 +142,25 @@ func main() {
 	if err != nil {
 		slog.Error("failed to initialize engine", "err", err)
 		os.Exit(1)
+	}
+	if *motivationPresetFlag != "" && eng.Motivation != nil {
+		if err := eng.Motivation.ApplyPreset(*motivationPresetFlag); err != nil {
+			slog.Error("invalid --motivation-preset", "preset", *motivationPresetFlag, "err", err)
+			os.Exit(1)
+		}
+		switch *motivationPresetFlag {
+		case "psychsexual_off":
+			if eng.PsychSexual != nil {
+				eng.PsychSexual.Enabled = false
+				eng.PsychSexual.ShadowMode = false
+			}
+		case "psychsexual_shadow":
+			if eng.PsychSexual != nil {
+				eng.PsychSexual.Enabled = true
+				eng.PsychSexual.ShadowMode = true
+				eng.PsychSexual.IntegrationMode = "shadow"
+			}
+		}
 	}
 	charsCfg := *charactersFlag
 	if charsCfg == "" {

@@ -932,6 +932,9 @@ func (e *Engine) stepSimLocked(simDt float64, dayChanged bool) {
 					}
 				}
 				e.broadcastMsg("ACTION_COMPLETE", now, act)
+				if behavior.IsPsychsexualAction(act.Type) {
+					e.completePsychsexualActionLocked(ag, act, now)
+				}
 				ag.Cooldowns[act.Type] = now + 300
 				ag.CurrentAction = nil
 			} else if act.Interruptible && e.needsUrgentInterruption(ag) && now-ag.LastDecisionAt >= int64(e.Cfg.Behaviors.Decision.MinReevaluateSeconds) {
@@ -1103,18 +1106,94 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 			candidates[i].Score += hb
 		}
 	}
+	var mappedPsych []psychsexualadapter.MappedBehaviorCandidate
 	if e.PsychSexual != nil && e.PsychSexual.IsActiveMode() {
-		if prop := e.PsychSexual.ComputeActiveProposal(ag.ID, now, nil); prop != nil && prop.RestBonus > 0 {
-			for i := range candidates {
-				if candidates[i].Type == behavior.ActionRest || candidates[i].Type == behavior.ActionWalk {
-					candidates[i].Score += prop.RestBonus
+		mappedPsych = e.PsychSexual.MapBehaviorCandidates(ag.ID, now, e.Clock.IsNight(), ag.Cooldowns, func(tid string) psychsexualadapter.TargetWorldView {
+			tgtAg := e.Agents[tid]
+			if tgtAg == nil {
+				return psychsexualadapter.TargetWorldView{}
+			}
+			locID := tgtAg.BuildingID
+			if locID == "" {
+				locID = tgtAg.HomeID
+			}
+			dx := float64(tgtAg.GridPos().X - ag.GridPos().X)
+			dy := float64(tgtAg.GridPos().Y - ag.GridPos().Y)
+			boundaryOK := true
+			if e.RelCog != nil {
+				if okB, _ := e.RelCog.CheckActionAllowed(ag.ID, tid, "Initiate"); !okB {
+					boundaryOK = false
 				}
+			}
+			return psychsexualadapter.TargetWorldView{
+				LocID:      locID,
+				DistTiles:  math.Sqrt(dx*dx + dy*dy),
+				Busy:       e.IntMgr.IsBusy(tid),
+				Sleeping:   tgtAg.CurrentAction != nil && tgtAg.CurrentAction.Type == behavior.ActionSleep,
+				Age:        tgtAg.Age,
+				BoundaryOK: boundaryOK,
+			}
+		})
+		for _, mc := range mappedPsych {
+			locID := mc.TargetLocID
+			if locID == "" {
+				locID = ag.HomeID
+			}
+			if mc.TargetAgentID != "" {
+				if tgtAg := e.Agents[mc.TargetAgentID]; tgtAg != nil {
+					if tgtAg.Indoors && tgtAg.BuildingID != "" {
+						locID = tgtAg.BuildingID
+					} else {
+						pt := tgtAg.GridPos()
+						candidates = append(candidates, behavior.Candidate{
+							Type:          mc.ActionType,
+							Target:        mc.TargetAgentID,
+							TargetPoint:   pt,
+							DurationSec:   mc.DurationSec,
+							Priority:      0.72,
+							Score:         mc.Score,
+							Interruptible: true,
+							Reason:        mc.Reason,
+							TargetAgentID: mc.TargetAgentID,
+							PsychCausalID: mc.CausalID,
+							PsychIntent:   string(mc.Intent),
+							PsychSubType:  mc.SubType,
+						})
+						continue
+					}
+				}
+			}
+			if tgt, ok := e.Map.GetTarget(locID); ok {
+				enters := tgt.Kind == "building"
+				bID := ""
+				if enters {
+					bID = tgt.ID
+				}
+				candidates = append(candidates, behavior.Candidate{
+					Type:           mc.ActionType,
+					Target:         tgt.ID,
+					TargetPoint:    tgt.Entrance,
+					DurationSec:    mc.DurationSec,
+					Priority:       0.72,
+					Score:          mc.Score,
+					Interruptible:  true,
+					Reason:         mc.Reason,
+					EntersBuilding: enters,
+					BuildingID:     bID,
+					TargetAgentID:  mc.TargetAgentID,
+					PsychCausalID:  mc.CausalID,
+					PsychIntent:    string(mc.Intent),
+					PsychSubType:   mc.SubType,
+				})
 			}
 		}
 	}
 	best, ok := behavior.ChooseBest(candidates)
 	if !ok {
 		return
+	}
+	if len(mappedPsych) > 0 && e.PsychSexual != nil && e.PsychSexual.IsActiveMode() {
+		e.recordUtilityAICompetitionLocked(ag, candidates, best, mappedPsych, now)
 	}
 	e.LastBreakdowns[ag.ID] = behavior.BuildDecisionBreakdown(ctx, candidates, best.Type, psychBiases, habitBiases)
 	if e.Causal != nil && e.Causal.Enabled() {
@@ -1237,6 +1316,10 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 		BuildingID:       best.BuildingID,
 		TaskID:           best.TaskID,
 		GoalID:           best.GoalID,
+		TargetAgentID:    best.TargetAgentID,
+		PsychCausalID:    best.PsychCausalID,
+		PsychIntent:      best.PsychIntent,
+		PsychSubType:     best.PsychSubType,
 	}
 	if best.TaskID != "" && e.Goals != nil {
 		e.Goals.MarkTaskStarted(best.TaskID, now)
@@ -1249,6 +1332,24 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 		event.Location{X: ag.X, Y: ag.Y, Target: act.Target},
 		fmt.Sprintf("%s：%s", ag.Name, act.Reason),
 		map[string]any{"action_id": act.ActionID, "action_type": act.Type, "target": act.Target}, nil)
+	if behavior.IsPsychsexualAction(act.Type) {
+		actors := []string{ag.ID}
+		if act.TargetAgentID != "" {
+			actors = append(actors, act.TargetAgentID)
+		}
+		e.Bus.Emit(now, event.PsychSexualEvent, actors,
+			event.Location{X: ag.X, Y: ag.Y, Target: act.Target},
+			fmt.Sprintf("%s开始心理驱动行为「%s」（%s）", ag.Name, actionLabel(act.Type), act.PsychSubType),
+			map[string]any{
+				"phase":       "action_started",
+				"action_id":   act.ActionID,
+				"action_type": act.Type,
+				"sub_type":    act.PsychSubType,
+				"intent":      act.PsychIntent,
+				"causal_id":   act.PsychCausalID,
+				"target_id":   act.TargetAgentID,
+			}, nil)
+	}
 	e.broadcastMsg("ACTION_START", now, act)
 }
 
@@ -1683,6 +1784,16 @@ func actionLabel(t behavior.ActionType) string {
 		return "前往寻人"
 	case behavior.ActionSeekShelter:
 		return "避雨"
+	case behavior.ActionPsychPrivateMoment:
+		return "私密独处"
+	case behavior.ActionPsychFlirtProbe:
+		return "隐晦试探"
+	case behavior.ActionPsychIntimateInvite:
+		return "亲密邀约"
+	case behavior.ActionPsychBoundaryWithdraw:
+		return "边界抽离"
+	case behavior.ActionPsychVoyeurObserve:
+		return "公共观察"
 	default:
 		return string(t)
 	}

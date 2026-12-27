@@ -642,6 +642,12 @@ func (e *Engine) stepInteractionsLocked(now int64) {
 				event.Location{X: target.X, Y: target.Y},
 				fmt.Sprintf("%s接受了%s的%s。", target.Name, initAg.Name, interactionLabel(in.Type)),
 				map[string]any{"interaction_id": in.ID}, nil)
+			if in.Type == interaction.TypePsychProbe || in.Type == interaction.TypePsychIntimacy {
+				e.Bus.Emit(now, event.PsychSexualEvent, []string{initAg.ID, target.ID},
+					event.Location{X: target.X, Y: target.Y, Target: in.LocationID},
+					fmt.Sprintf("%s与%s开启了%s。", initAg.Name, target.Name, interactionLabel(in.Type)),
+					map[string]any{"phase": "dyadic_accepted", "interaction_id": in.ID, "type": in.Type, "intent": in.PsychSexualIntent}, nil)
+			}
 			e.broadcastMsg("INTERACTION_ACCEPTED", now, in)
 
 			// Move participants to arc positions

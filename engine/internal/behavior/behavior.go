@@ -62,7 +62,25 @@ const (
 	ActionApologize        ActionType = "Apologize"
 	ActionExpressInterest  ActionType = "ExpressInterest"
 	ActionAvoid            ActionType = "Avoid"
+
+	// Phase 3.8 Psychosexual Behavior Mapping Actions (decoupled from romantic courtship)
+	ActionPsychPrivateMoment    ActionType = "PsychPrivateMoment"
+	ActionPsychFlirtProbe       ActionType = "PsychFlirtProbe"
+	ActionPsychIntimateInvite   ActionType = "PsychIntimateInvite"
+	ActionPsychBoundaryWithdraw ActionType = "PsychBoundaryWithdraw"
+	ActionPsychVoyeurObserve    ActionType = "PsychVoyeurObserve"
 )
+
+// IsPsychsexualAction reports whether t is a mapped Psychosexual behavior action.
+func IsPsychsexualAction(t ActionType) bool {
+	switch t {
+	case ActionPsychPrivateMoment, ActionPsychFlirtProbe, ActionPsychIntimateInvite,
+		ActionPsychBoundaryWithdraw, ActionPsychVoyeurObserve:
+		return true
+	default:
+		return false
+	}
+}
 
 type Status string
 
@@ -94,6 +112,10 @@ type Action struct {
 	BuildingID        string         `json:"building_id,omitempty"`
 	TaskID            string         `json:"task_id,omitempty"`
 	GoalID            string         `json:"goal_id,omitempty"`
+	TargetAgentID     string         `json:"target_agent_id,omitempty"`
+	PsychCausalID     string         `json:"psych_causal_id,omitempty"`
+	PsychIntent       string         `json:"psych_intent,omitempty"`
+	PsychSubType      string         `json:"psych_sub_type,omitempty"`
 }
 
 type EvalContext struct {
@@ -130,6 +152,10 @@ type Candidate struct {
 	BuildingID     string
 	TaskID         string
 	GoalID         string
+	TargetAgentID  string
+	PsychCausalID  string
+	PsychIntent    string
+	PsychSubType   string
 }
 
 func dist(a, b config.Point) float64 {

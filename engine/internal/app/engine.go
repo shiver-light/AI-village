@@ -1251,7 +1251,13 @@ func (e *Engine) decideNextActionLocked(ag *agent.Agent, now int64, occupied map
 	}
 	var mappedPsych []psychsexualadapter.MappedBehaviorCandidate
 	if e.PsychSexual != nil && e.PsychSexual.IsActiveMode() {
-		mappedPsych = e.PsychSexual.MapBehaviorCandidates(ag.ID, now, e.Clock.IsNight(), ag.Cooldowns, func(tid string) psychsexualadapter.TargetWorldView {
+		psychIsNight := e.Clock.IsNight()
+		if e.Motivation != nil {
+			if physMode, _, _ := e.Motivation.Resolve(ag.ID, motivation.ModPhysiology); physMode != motivation.ModeActive {
+				psychIsNight = false
+			}
+		}
+		mappedPsych = e.PsychSexual.MapBehaviorCandidates(ag.ID, now, psychIsNight, ag.Cooldowns, func(tid string) psychsexualadapter.TargetWorldView {
 			tgtAg := e.Agents[tid]
 			if tgtAg == nil {
 				return psychsexualadapter.TargetWorldView{}

@@ -11,6 +11,7 @@ import (
 	"between-mountains/engine/internal/behavior"
 	"between-mountains/engine/internal/config"
 	"between-mountains/engine/internal/interaction"
+	"between-mountains/engine/internal/motivation"
 	"between-mountains/engine/internal/psychsexualadapter"
 	"psychsexual"
 )
@@ -266,5 +267,24 @@ func TestPhase38_PsychsexualOnlySeekEncounterAndTopTargets(t *testing.T) {
 	eng.stepPsychSexualShadowLocked(now+300, false)
 	if _, ok := eng.PsychSexual.GetTargetEval("npc_07", "npc_12"); !ok {
 		t.Fatalf("expected highest-affection/attraction npc_12 in npc_07 TargetEvaluations")
+	}
+
+	// Verify nighttime does not force Idle when ModPhysiology is off (psychsexual-only mode).
+	_ = eng.Motivation.SetWorldModule(motivation.ModPhysiology, motivation.ModeOff, 1.0)
+	_ = eng.Motivation.SetWorldModule(motivation.ModWork, motivation.ModeOff, 1.0)
+	_ = eng.Motivation.SetWorldModule(motivation.ModRest, motivation.ModeOff, 1.0)
+	_ = eng.Motivation.SetWorldModule(motivation.ModSocial, motivation.ModeOff, 1.0)
+	_ = eng.Motivation.SetWorldModule(motivation.ModRomance, motivation.ModeOff, 1.0)
+	_ = eng.Motivation.SetWorldModule(motivation.ModGoals, motivation.ModeOff, 1.0)
+	_ = eng.Motivation.SetWorldModule(motivation.ModEntertainment, motivation.ModeOff, 1.0)
+	// Advance clock to 22:00 (nighttime)
+	for !eng.Clock.IsNight() {
+		eng.Clock.Advance(600)
+	}
+	ag02 := eng.Agents["npc_02"]
+	ag02.CurrentAction = nil
+	eng.decideNextActionLocked(ag02, eng.Clock.WorldSeconds, map[config.Point]bool{})
+	if ag02.CurrentAction == nil || ag02.CurrentAction.Type == behavior.ActionIdle {
+		t.Fatalf("expected non-Idle psychsexual action at night when physiology is off, got %+v", ag02.CurrentAction)
 	}
 }

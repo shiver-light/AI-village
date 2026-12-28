@@ -9,6 +9,14 @@ data/*.db-shm
 data/*.sqlite
 logs/*.log
 logs/*.pid
+logs/runs/
+
+# Experiment & simulation outputs
+psychsexual/*.csv
+psychsexual/*.log
+reports/dyadic*/
+reports/phase_*/
+reports/psych_regression_check/
 
 # Go build artifacts
 engine/bin/

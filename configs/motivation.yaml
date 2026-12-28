@@ -1,27 +1,28 @@
 motivation:
-  preset: "psychsexual_adaptive"
-  agent_overrides:
-    npc_02:
-      social:
-        mode: "active"
-        weight: 0.85
-    npc_04:
-      social:
-        mode: "active"
-        weight: 0.85
-    npc_07:
-      social:
-        mode: "active"
-        weight: 0.85
-    npc_09:
-      social:
-        mode: "active"
-        weight: 0.85
-    npc_10:
-      social:
-        mode: "active"
-        weight: 0.85
-    npc_11:
-      social:
-        mode: "active"
-        weight: 0.85
+  preset: ""
+  modules:
+    physiology:
+      mode: "off"
+      weight: 1.0
+    work:
+      mode: "off"
+      weight: 1.0
+    rest:
+      mode: "off"
+      weight: 1.0
+    social:
+      mode: "off"
+      weight: 1.0
+    romance:
+      mode: "off"
+      weight: 1.0
+    psychsexual:
+      mode: "active"
+      weight: 1.0
+    goals:
+      mode: "off"
+      weight: 1.0
+    entertainment:
+      mode: "off"
+      weight: 1.0
+  agent_overrides: {}

@@ -3,6 +3,7 @@ package metacognition
 import (
 	"fmt"
 	"math"
+	"sort"
 	"sync"
 
 	"between-mountains/engine/internal/attraction"
@@ -70,9 +71,14 @@ func (m *Manager) GetState(agentID string) (*AgentMetaState, bool) {
 func (m *Manager) AllStates() []*AgentMetaState {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	out := make([]*AgentMetaState, 0, len(m.states))
-	for _, st := range m.states {
-		out = append(out, st)
+	ids := make([]string, 0, len(m.states))
+	for id := range m.states {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	out := make([]*AgentMetaState, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, m.states[id])
 	}
 	return out
 }

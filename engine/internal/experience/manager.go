@@ -3,6 +3,7 @@ package experience
 import (
 	"fmt"
 	"math"
+	"sort"
 	"sync"
 
 	"between-mountains/engine/internal/config"
@@ -65,9 +66,14 @@ func (m *Manager) GetState(agentID string) (*AgentDevState, bool) {
 func (m *Manager) AllStates() []*AgentDevState {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	out := make([]*AgentDevState, 0, len(m.states))
-	for _, st := range m.states {
-		out = append(out, st)
+	ids := make([]string, 0, len(m.states))
+	for id := range m.states {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	out := make([]*AgentDevState, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, m.states[id])
 	}
 	return out
 }

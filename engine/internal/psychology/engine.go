@@ -3,6 +3,7 @@ package psychology
 import (
 	"fmt"
 	"math"
+	"sort"
 	"sync"
 
 	"between-mountains/engine/internal/config"
@@ -120,9 +121,14 @@ func (e *Engine) GetState(agentID string) (*AgentPsychState, bool) {
 func (e *Engine) AllStates() []*AgentPsychState {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
-	out := make([]*AgentPsychState, 0, len(e.states))
-	for _, st := range e.states {
-		out = append(out, st)
+	ids := make([]string, 0, len(e.states))
+	for id := range e.states {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	out := make([]*AgentPsychState, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, e.states[id])
 	}
 	return out
 }

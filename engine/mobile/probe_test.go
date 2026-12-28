@@ -251,3 +251,39 @@ func toFieldMap(s storage.WorldSnapshot) (map[string]json.RawMessage, error) {
 	}
 	return m, nil
 }
+
+func TestMobileProbe_RepeatedSaveAndErrorHandling(t *testing.T) {
+	cfgRoot := repoRoot(t)
+	dataRoot := t.TempDir()
+
+	sess := NewSession()
+	// Calling SaveCheckpoint before OpenWorld must return error cleanly
+	if err := sess.SaveCheckpoint(); err == nil {
+		t.Fatal("expected error calling SaveCheckpoint before OpenWorld")
+	}
+	if err := sess.OpenWorldWithOptions(cfgRoot, dataRoot, true, 12, 20261224); err != nil {
+		t.Fatalf("OpenWorld failed: %v", err)
+	}
+	// Repeated saves back-to-back without stepping must succeed and keep latest state intact
+	for i := 0; i < 6; i++ {
+		if err := sess.SaveCheckpoint(); err != nil {
+			t.Fatalf("repeated SaveCheckpoint #%d failed: %v", i, err)
+		}
+	}
+	// Negative step must fail cleanly without mutating state
+	if err := sess.StepSimulation(-10); err == nil {
+		t.Fatal("expected error on negative StepSimulation")
+	}
+	if err := sess.CloseWorld(); err != nil {
+		t.Fatalf("CloseWorld failed: %v", err)
+	}
+	// Save after CloseWorld must fail cleanly
+	if err := sess.SaveCheckpoint(); err == nil {
+		t.Fatal("expected error calling SaveCheckpoint after CloseWorld")
+	}
+	// Reopen after repeated saves must succeed
+	if err := sess.OpenWorldWithOptions(cfgRoot, dataRoot, false, 12, 20261224); err != nil {
+		t.Fatalf("reopen after repeated saves failed: %v", err)
+	}
+	_ = sess.CloseWorld()
+}

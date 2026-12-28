@@ -537,6 +537,25 @@ func (e *Engine) restoreSnapshot(snap *storage.WorldSnapshot) error {
 		_ = e.RNG.Int63()
 	}
 	e.RNGCalls = snap.RNGCalls
+	e.LastPerceptionAt = snap.LastPerceptionAt
+	e.LastMetaAt = snap.LastMetaAt
+	e.ActionSeq = snap.ActionSeq
+	e.PathFails = snap.PathFails
+	if snap.DailyStats != nil {
+		e.TodayInteractions = snap.DailyStats.TodayInteractions
+		e.TodayFirstMeetings = snap.DailyStats.TodayFirstMeetings
+		e.TodayPositiveEvents = snap.DailyStats.TodayPositiveEvents
+		e.TodayNegativeEvents = snap.DailyStats.TodayNegativeEvents
+		e.TodayRejections = snap.DailyStats.TodayRejections
+		e.TodayCommitments = snap.DailyStats.TodayCommitments
+		e.TodayMissedCommitments = snap.DailyStats.TodayMissedCommitments
+	}
+	if len(snap.PerceptionsJSON) > 0 {
+		var percs map[string]perception.Perception
+		if err := json.Unmarshal(snap.PerceptionsJSON, &percs); err == nil && percs != nil {
+			e.Perceptions = percs
+		}
+	}
 	e.Bus = event.NewBus(e.Cfg.World.World.ID, snap.EventSeq, 2000)
 	e.Bus.Subscribe(func(ev event.Event) {
 		e.pendingEvents = append(e.pendingEvents, ev)
@@ -1725,17 +1744,35 @@ func (e *Engine) saveSnapshotLocked() error {
 	if e.Living != nil {
 		rawLiving, _ = json.Marshal(e.Living.SnapshotState())
 	}
+	var rawPerceptions json.RawMessage
+	if len(e.Perceptions) > 0 {
+		rawPerceptions, _ = json.Marshal(e.Perceptions)
+	}
 	snap := storage.WorldSnapshot{
-		WorldID:           e.Cfg.World.World.ID,
-		WorldName:         e.Cfg.World.World.Name,
-		WorldSeconds:      e.Clock.WorldSeconds,
-		TimeScale:         e.Clock.TimeScale,
-		Paused:            e.Clock.Paused,
-		Weather:           string(e.Weather),
-		Seed:              e.Seed,
-		RNGCalls:          e.RNGCalls,
-		EventSeq:          e.Bus.Sequence(),
-		MapVersion:        e.Map.Version,
+		WorldID:          e.Cfg.World.World.ID,
+		WorldName:        e.Cfg.World.World.Name,
+		WorldSeconds:     e.Clock.WorldSeconds,
+		TimeScale:        e.Clock.TimeScale,
+		Paused:           e.Clock.Paused,
+		Weather:          string(e.Weather),
+		Seed:             e.Seed,
+		RNGCalls:         e.RNGCalls,
+		EventSeq:         e.Bus.Sequence(),
+		MapVersion:       e.Map.Version,
+		LastPerceptionAt: e.LastPerceptionAt,
+		LastMetaAt:       e.LastMetaAt,
+		ActionSeq:        e.ActionSeq,
+		PathFails:        e.PathFails,
+		DailyStats: &storage.DailyCountersSnapshot{
+			TodayInteractions:      e.TodayInteractions,
+			TodayFirstMeetings:     e.TodayFirstMeetings,
+			TodayPositiveEvents:    e.TodayPositiveEvents,
+			TodayNegativeEvents:    e.TodayNegativeEvents,
+			TodayRejections:        e.TodayRejections,
+			TodayCommitments:       e.TodayCommitments,
+			TodayMissedCommitments: e.TodayMissedCommitments,
+		},
+		PerceptionsJSON:   rawPerceptions,
 		AgentsJSON:        rawAgents,
 		RelationshipsJSON: rawRels,
 		InteractionsJSON:  rawInts,

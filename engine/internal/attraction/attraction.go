@@ -225,10 +225,21 @@ func (g *SparseGraph) GetSalientTargets(observerID string) []*AttractionState {
 func (g *SparseGraph) AllStates() []*AttractionState {
 	g.mu.RLock()
 	defer g.mu.RUnlock()
+	obsIDs := make([]string, 0, len(g.byObs))
+	for obsID := range g.byObs {
+		obsIDs = append(obsIDs, obsID)
+	}
+	sort.Strings(obsIDs)
 	var out []*AttractionState
-	for _, m := range g.byObs {
-		for _, st := range m {
-			out = append(out, st)
+	for _, obsID := range obsIDs {
+		m := g.byObs[obsID]
+		tgtIDs := make([]string, 0, len(m))
+		for tgtID := range m {
+			tgtIDs = append(tgtIDs, tgtID)
+		}
+		sort.Strings(tgtIDs)
+		for _, tgtID := range tgtIDs {
+			out = append(out, m[tgtID])
 		}
 	}
 	return out

@@ -114,6 +114,7 @@ type PersistedRuntimeState struct {
 	Agents           []PersistedAgentRuntime    `json:"agents"`
 	Stats            RuntimeStats               `json:"stats"`
 	Seq              int64                      `json:"seq"`
+	AppliedOutcomes  []string                   `json:"applied_outcomes,omitempty"`
 }
 
 type PersistedAgentRuntime struct {
@@ -838,6 +839,14 @@ func (m *RuntimeManager) SnapshotState() PersistedRuntimeState {
 	seq := m.Telemetry.seq
 	m.Telemetry.mu.Unlock()
 
+	appliedKeys := make([]string, 0, len(m.AppliedOutcomes))
+	for k, ok := range m.AppliedOutcomes {
+		if ok {
+			appliedKeys = append(appliedKeys, k)
+		}
+	}
+	sort.Strings(appliedKeys)
+
 	return PersistedRuntimeState{
 		SchemaVersion:    psychsexual.SnapshotSchemaVersion,
 		LastEventSeq:     m.LastEventSeq,
@@ -846,6 +855,7 @@ func (m *RuntimeManager) SnapshotState() PersistedRuntimeState {
 		Agents:           agents,
 		Stats:            m.Stats,
 		Seq:              seq,
+		AppliedOutcomes:  appliedKeys,
 	}
 }
 
@@ -861,6 +871,10 @@ func (m *RuntimeManager) RestoreState(ps PersistedRuntimeState) {
 		m.LastEventSeq = ps.LastEventSeq
 		m.EvolutionEnabled = ps.EvolutionEnabled
 		m.EvolutionFlags = ps.EvolutionFlags
+	}
+	m.AppliedOutcomes = make(map[string]bool, len(ps.AppliedOutcomes))
+	for _, k := range ps.AppliedOutcomes {
+		m.AppliedOutcomes[k] = true
 	}
 
 	m.Agents = make(map[string]*AgentRuntime, len(ps.Agents))

@@ -15,18 +15,61 @@ import (
 
 const SchemaVersion = 1
 
+type SnapshotType string
+
+const (
+	SnapshotRuntimeCheckpoint SnapshotType = "RuntimeCheckpoint"
+	SnapshotAutomatic         SnapshotType = "AutomaticSnapshot"
+	SnapshotMilestone         SnapshotType = "MilestoneSnapshot"
+	SnapshotManual            SnapshotType = "ManualSnapshot"
+)
+
+type SnapshotRetentionPolicy struct {
+	KeepRuntimeCheckpoints int   `json:"keep_runtime_checkpoints"`
+	KeepAutomatic          int   `json:"keep_automatic"`
+	KeepMilestones         int   `json:"keep_milestones"`
+	KeepManual             int   `json:"keep_manual"` // 0 = keep all manual snapshots
+	MaxDBBytes             int64 `json:"max_db_bytes"`
+}
+
+func DefaultSnapshotRetentionPolicy() SnapshotRetentionPolicy {
+	return SnapshotRetentionPolicy{
+		KeepRuntimeCheckpoints: 3,
+		KeepAutomatic:          5,
+		KeepMilestones:         10,
+		KeepManual:             0,
+		MaxDBBytes:             64 * 1024 * 1024, // 64 MiB soft cap triggers WAL checkpoint
+	}
+}
+
+type DailyCountersSnapshot struct {
+	TodayInteractions      int `json:"today_interactions"`
+	TodayFirstMeetings     int `json:"today_first_meetings"`
+	TodayPositiveEvents    int `json:"today_positive_events"`
+	TodayNegativeEvents    int `json:"today_negative_events"`
+	TodayRejections        int `json:"today_rejections"`
+	TodayCommitments       int `json:"today_commitments"`
+	TodayMissedCommitments int `json:"today_missed_commitments"`
+}
+
 type WorldSnapshot struct {
-	WorldID      string          `json:"world_id"`
-	WorldName    string          `json:"world_name"`
-	WorldSeconds int64           `json:"world_seconds"`
-	TimeScale    float64         `json:"time_scale"`
-	Paused       bool            `json:"paused"`
-	Weather      string          `json:"weather"`
-	Seed         int64           `json:"seed"`
-	RNGCalls     int64           `json:"rng_calls"`
-	EventSeq     int64           `json:"event_seq"`
-	MapVersion        int             `json:"map_version"`
-	AgentsJSON        json.RawMessage `json:"agents"`
+	WorldID          string                 `json:"world_id"`
+	WorldName        string                 `json:"world_name"`
+	WorldSeconds     int64                  `json:"world_seconds"`
+	TimeScale        float64                `json:"time_scale"`
+	Paused           bool                   `json:"paused"`
+	Weather          string                 `json:"weather"`
+	Seed             int64                  `json:"seed"`
+	RNGCalls         int64                  `json:"rng_calls"`
+	EventSeq         int64                  `json:"event_seq"`
+	MapVersion       int                    `json:"map_version"`
+	LastPerceptionAt int64                  `json:"last_perception_at,omitempty"`
+	LastMetaAt       int64                  `json:"last_meta_at,omitempty"`
+	ActionSeq        int64                  `json:"action_seq,omitempty"`
+	PathFails        int64                  `json:"path_fails,omitempty"`
+	DailyStats       *DailyCountersSnapshot `json:"daily_stats,omitempty"`
+	PerceptionsJSON  json.RawMessage        `json:"perceptions,omitempty"`
+	AgentsJSON       json.RawMessage        `json:"agents"`
 	RelationshipsJSON json.RawMessage `json:"relationships,omitempty"`
 	InteractionsJSON  json.RawMessage `json:"interactions,omitempty"`
 	CommitmentsJSON   json.RawMessage `json:"commitments,omitempty"`
@@ -771,11 +814,48 @@ CREATE TABLE IF NOT EXISTS token_usage (
 	if _, err := s.db.Exec(ddl); err != nil {
 		return fmt.Errorf("migrate schema: %w", err)
 	}
+	if err := s.ensureColumn("snapshots", "snapshot_type", "TEXT NOT NULL DEFAULT 'AutomaticSnapshot'"); err != nil {
+		return fmt.Errorf("migrate snapshots.snapshot_type: %w", err)
+	}
 	_, err := s.db.Exec(`INSERT OR REPLACE INTO metadata(key, value) VALUES('schema_version', ?)`, fmt.Sprintf("%d", SchemaVersion))
 	return err
 }
 
+func (s *SQLiteStore) ensureColumn(table, column, colDef string) error {
+	rows, err := s.db.Query(fmt.Sprintf("PRAGMA table_info(%s)", table))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cid int
+		var name, ctype string
+		var notnull int
+		var dflt sql.NullString
+		var pk int
+		if err := rows.Scan(&cid, &name, &ctype, &notnull, &dflt, &pk); err != nil {
+			return err
+		}
+		if name == column {
+			return nil
+		}
+	}
+	_, err = s.db.Exec(fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", table, column, colDef))
+	return err
+}
+
 func (s *SQLiteStore) SaveSnapshot(snap WorldSnapshot) error {
+	if err := s.SaveSnapshotWithType(snap, SnapshotAutomatic); err != nil {
+		return err
+	}
+	_, _ = s.PruneSnapshots(snap.WorldID, DefaultSnapshotRetentionPolicy())
+	return nil
+}
+
+func (s *SQLiteStore) SaveSnapshotWithType(snap WorldSnapshot, snapType SnapshotType) error {
+	if snapType == "" {
+		snapType = SnapshotAutomatic
+	}
 	raw, err := json.Marshal(snap)
 	if err != nil {
 		return err
@@ -799,14 +879,79 @@ func (s *SQLiteStore) SaveSnapshot(snap WorldSnapshot) error {
 	}
 
 	if _, err := tx.Exec(`
-		INSERT INTO snapshots(world_id, world_seconds, event_seq, snapshot_json)
-		VALUES(?, ?, ?, ?)`,
-		snap.WorldID, snap.WorldSeconds, snap.EventSeq, string(raw),
+		INSERT INTO snapshots(world_id, world_seconds, event_seq, snapshot_json, snapshot_type)
+		VALUES(?, ?, ?, ?, ?)`,
+		snap.WorldID, snap.WorldSeconds, snap.EventSeq, string(raw), string(snapType),
 	); err != nil {
 		return err
 	}
 
 	return tx.Commit()
+}
+
+// PruneSnapshots enforces tiered snapshot retention while never deleting the latest snapshot
+// overall or any ManualSnapshot (unless KeepManual > 0).
+func (s *SQLiteStore) PruneSnapshots(worldID string, policy SnapshotRetentionPolicy) (int64, error) {
+	var latestID int64
+	if err := s.db.QueryRow(`SELECT COALESCE(MAX(id), 0) FROM snapshots WHERE world_id = ?`, worldID).Scan(&latestID); err != nil {
+		return 0, err
+	}
+	if latestID == 0 {
+		return 0, nil
+	}
+
+	limits := map[SnapshotType]int{
+		SnapshotRuntimeCheckpoint: policy.KeepRuntimeCheckpoints,
+		SnapshotAutomatic:         policy.KeepAutomatic,
+		SnapshotMilestone:         policy.KeepMilestones,
+		SnapshotManual:            policy.KeepManual,
+	}
+
+	var totalDeleted int64
+	for st, keep := range limits {
+		if keep <= 0 {
+			continue
+		}
+		res, err := s.db.Exec(`
+			DELETE FROM snapshots
+			WHERE world_id = ?
+			  AND snapshot_type = ?
+			  AND id != ?
+			  AND id NOT IN (
+				SELECT id FROM snapshots
+				WHERE world_id = ? AND snapshot_type = ?
+				ORDER BY id DESC LIMIT ?
+			  )`, worldID, string(st), latestID, worldID, string(st), keep)
+		if err != nil {
+			return totalDeleted, err
+		}
+		if n, err := res.RowsAffected(); err == nil {
+			totalDeleted += n
+		}
+	}
+
+	if totalDeleted > 0 || (policy.MaxDBBytes > 0 && s.DBSizeBytes() > policy.MaxDBBytes) {
+		_, _ = s.db.Exec(`PRAGMA wal_checkpoint(TRUNCATE)`)
+	}
+	return totalDeleted, nil
+}
+
+func (s *SQLiteStore) SnapshotCounts(worldID string) (map[SnapshotType]int, error) {
+	rows, err := s.db.Query(`SELECT snapshot_type, COUNT(*) FROM snapshots WHERE world_id = ? GROUP BY snapshot_type`, worldID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make(map[SnapshotType]int)
+	for rows.Next() {
+		var st string
+		var cnt int
+		if err := rows.Scan(&st, &cnt); err != nil {
+			return nil, err
+		}
+		out[SnapshotType(st)] = cnt
+	}
+	return out, nil
 }
 
 func (s *SQLiteStore) LoadLatestSnapshot(worldID string) (*WorldSnapshot, error) {

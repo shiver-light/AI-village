@@ -2152,7 +2152,7 @@ func (e *Engine) stepPsychSexualShadowLocked(now int64, dayChanged bool) {
 			cueSrc := "Default"
 			if e.AttrGraph != nil {
 				if attr, ok := e.AttrGraph.GetAttraction(id, tgtID); ok && attr != nil {
-					if val := attr.Dim("Sexual"); val > 0 {
+					if val := attr.Dim("Sexual"); val > sexCue {
 						sexCue = val
 						cueSrc = "Attraction"
 					}

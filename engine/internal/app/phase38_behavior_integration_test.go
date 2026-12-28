@@ -287,4 +287,23 @@ func TestPhase38_PsychsexualOnlySeekEncounterAndTopTargets(t *testing.T) {
 	if ag02.CurrentAction == nil || ag02.CurrentAction.Type == behavior.ActionIdle {
 		t.Fatalf("expected non-Idle psychsexual action at night when physiology is off, got %+v", ag02.CurrentAction)
 	}
+
+	// Verify completing ActionPsychVoyeurObserve updates AttrGraph for visible opposite-sex adults
+	// and never drags SexCue below the 0.25 baseline.
+	p02 := eng.Perceptions["npc_02"]
+	p02.VisibleAgents = []string{"npc_01"}
+	eng.Perceptions["npc_02"] = p02
+	eng.completePsychsexualActionLocked(ag02, &behavior.Action{
+		ActionID:     "act_obs_test",
+		Type:         behavior.ActionPsychVoyeurObserve,
+		Target:       "tea_house",
+		PsychSubType: "psych_seek_encounter",
+	}, eng.Clock.WorldSeconds)
+	if att, ok := eng.AttrGraph.GetAttraction("npc_02", "npc_01"); !ok || att == nil {
+		t.Fatalf("expected AttrGraph entry created after ActionPsychVoyeurObserve encounter")
+	}
+	eng.stepPsychSexualShadowLocked(eng.Clock.WorldSeconds+300, false)
+	if te01, ok := eng.PsychSexual.GetTargetEval("npc_02", "npc_01"); !ok || te01.SexCue < 0.25 {
+		t.Fatalf("expected SexCue >= 0.25 after encounter, got ok=%v te=%+v", ok, te01)
+	}
 }

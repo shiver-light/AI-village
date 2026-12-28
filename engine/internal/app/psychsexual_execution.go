@@ -130,6 +130,24 @@ func (e *Engine) completePsychsexualActionLocked(ag *agent.Agent, act *behavior.
 			ag.Needs.Solitude = math.Min(1.0, ag.Needs.Solitude+0.08)
 		} else if act.Type == behavior.ActionPsychPrivateMoment {
 			ag.Emotions.Calm = math.Min(1.0, ag.Emotions.Calm+0.05)
+		} else if act.Type == behavior.ActionPsychVoyeurObserve {
+			if p, okP := e.Perceptions[ag.ID]; okP {
+				seen := 0
+				for _, tgtID := range p.VisibleAgents {
+					if tgtID == ag.ID {
+						continue
+					}
+					tgtAg := e.Agents[tgtID]
+					if tgtAg == nil || tgtAg.Age < e.PsychSexual.MinAdultAge {
+						continue
+					}
+					e.updateAttractionOnEncounterLocked(ag, tgtAg, "obs_"+act.ActionID+"_"+tgtID, true, false, false, 0.45, 300, now)
+					seen++
+					if seen >= 3 {
+						break
+					}
+				}
+			}
 		}
 		e.PsychSexual.RecordExecutionOutcome(
 			"exec_"+act.ActionID,

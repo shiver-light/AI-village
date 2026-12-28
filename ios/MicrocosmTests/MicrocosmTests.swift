@@ -58,6 +58,33 @@ final class MicrocosmTests: XCTestCase {
         XCTAssertNil(chErr)
         XCTAssertTrue(chJSON.contains("total_events"))
 
+        // M2.5 Mind Inspector, Social Network, Dyadic, and Psychological Timeline tests
+        var netErr: NSError?
+        let netJSON = sess.getSocialNetworkJSON("familiarity", minThreshold: 0, error: &netErr)
+        XCTAssertNil(netErr)
+        XCTAssertTrue(netJSON.contains("nodes"))
+
+        if let data = obsJSON.data(using: .utf8),
+           let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
+           let firstID = arr.first?["id"] as? String {
+            var insErr: NSError?
+            let insJSON = sess.getAgentInspectorJSON(firstID, error: &insErr)
+            XCTAssertNil(insErr)
+            XCTAssertTrue(insJSON.contains("motivation_modules"))
+
+            var tlErr: NSError?
+            let tlJSON = sess.getPsychologicalTimelineJSON(firstID, error: &tlErr)
+            XCTAssertNil(tlErr)
+            XCTAssertTrue(tlJSON.contains("needs"))
+
+            if arr.count > 1, let secondID = arr[1]["id"] as? String {
+                var dyErr: NSError?
+                let dyJSON = sess.getDyadicComparisonJSON(firstID, agentB: secondID, error: &dyErr)
+                XCTAssertNil(dyErr)
+                XCTAssertTrue(dyJSON.contains("trust_asymmetry"))
+            }
+        }
+
         try sess.pauseWorld()
         try sess.resumeWorld()
         try sess.saveManualCheckpoint()

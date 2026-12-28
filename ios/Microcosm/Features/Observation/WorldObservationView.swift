@@ -122,7 +122,7 @@ struct WorldObservationView: View {
             scene.isPaused = (phase != .active || pureDataMode || mode != .map)
         }
         .sheet(item: $selectedAgent) { ag in
-            AgentObservationSheet(agent: ag, isFollowing: followAgentID == ag.id) {
+            AgentObservationSheet(service: service, agent: ag, isFollowing: followAgentID == ag.id) {
                 followAgentID = (followAgentID == ag.id) ? nil : ag.id
             }
         }
@@ -274,6 +274,7 @@ struct WorldObservationView: View {
 }
 
 private struct AgentObservationSheet: View {
+    @ObservedObject var service: EngineService
     let agent: AgentObservationItem
     let isFollowing: Bool
     let onToggleFollow: () -> Void
@@ -289,6 +290,9 @@ private struct AgentObservationSheet: View {
                     LabeledContent("位置", value: agent.indoors ? "室内 (\(agent.building_id))" : "户外 (\(Int(agent.x)), \(Int(agent.y)))")
                 }
                 Section {
+                    NavigationLink("打开完整心理观察面板 (Mind Inspector)") {
+                        AgentInspectorView(service: service, agentID: agent.id)
+                    }
                     Button(isFollowing ? "取消跟随" : "在地图中跟随该人物") {
                         onToggleFollow()
                     }

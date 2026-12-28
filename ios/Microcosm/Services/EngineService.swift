@@ -710,6 +710,54 @@ final class EngineService: ObservableObject {
         }
     }
 
+    func fetchAgentInspectorJSON(agentID: String) async -> [String: Any]? {
+        guard let sess = activeSession else { return nil }
+        do {
+            let raw = try await onQueue {
+                var err: NSError?
+                let r = sess.getAgentInspectorJSON(agentID, error: &err)
+                if let err { throw err }
+                return r
+            }
+            return (try? JSONSerialization.jsonObject(with: Data(raw.utf8))) as? [String: Any]
+        } catch {
+            self.lastError = error.localizedDescription
+            return nil
+        }
+    }
+
+    func fetchSocialNetworkJSON(layer: String, minThreshold: Double) async -> [String: Any]? {
+        guard let sess = activeSession else { return nil }
+        do {
+            let raw = try await onQueue {
+                var err: NSError?
+                let r = sess.getSocialNetworkJSON(layer, minThreshold: minThreshold, error: &err)
+                if let err { throw err }
+                return r
+            }
+            return (try? JSONSerialization.jsonObject(with: Data(raw.utf8))) as? [String: Any]
+        } catch {
+            self.lastError = error.localizedDescription
+            return nil
+        }
+    }
+
+    func fetchDyadicComparisonJSON(agentA: String, agentB: String) async -> [String: Any]? {
+        guard let sess = activeSession else { return nil }
+        do {
+            let raw = try await onQueue {
+                var err: NSError?
+                let r = sess.getDyadicComparisonJSON(agentA, agentB: agentB, error: &err)
+                if let err { throw err }
+                return r
+            }
+            return (try? JSONSerialization.jsonObject(with: Data(raw.utf8))) as? [String: Any]
+        } catch {
+            self.lastError = error.localizedDescription
+            return nil
+        }
+    }
+
     private func onQueue<T>(_ block: @escaping () throws -> T) async throws -> T {
         try await withCheckedThrowingContinuation { cont in
             engineQueue.async {

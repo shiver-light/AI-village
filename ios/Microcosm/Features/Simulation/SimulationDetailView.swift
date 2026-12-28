@@ -18,6 +18,12 @@ struct SimulationDetailView: View {
                         Label("进入世界观察 (地图 / 场所 / 纪事)", systemImage: "map")
                             .foregroundStyle(MicrocosmTheme.sageAccent)
                     }
+                    NavigationLink {
+                        SocialNetworkView(service: service)
+                    } label: {
+                        Label("社会关系网络图谱 (Social Network)", systemImage: "point.3.connected.trianglepath.dotted")
+                            .foregroundStyle(MicrocosmTheme.slateMuted)
+                    }
                 }
 
                 Section("仿真控制") {
@@ -80,19 +86,23 @@ struct SimulationDetailView: View {
 
                 Section("人物行动摘要 (\(service.activeAgents.count))") {
                     ForEach(service.activeAgents) { ag in
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("\(ag.name) · \(ag.occupation)")
-                                    .font(.subheadline)
-                                Text(ag.current_action?.type ?? "空闲")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            if let emo = ag.emotions?.happiness {
-                                Text(String(format: "愉悦 %.0f%%", emo * 100))
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
+                        NavigationLink {
+                            AgentInspectorView(service: service, agentID: ag.id)
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("\(ag.name) · \(ag.occupation)")
+                                        .font(.subheadline)
+                                    Text(ag.current_action?.type ?? "空闲")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if let emo = ag.emotions?.happiness {
+                                    Text(String(format: "愉悦 %.0f%%", emo * 100))
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
                         }
                     }

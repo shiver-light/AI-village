@@ -286,4 +286,18 @@ func TestMobileProbe_RepeatedSaveAndErrorHandling(t *testing.T) {
 		t.Fatalf("reopen after repeated saves failed: %v", err)
 	}
 	_ = sess.CloseWorld()
+
+	// Verify template listing and OpenWorldFromTemplate via Mobile Bridge
+	tplJSON, err := ListTemplatesJSON()
+	if err != nil || len(tplJSON) == 0 {
+		t.Fatalf("ListTemplatesJSON failed: %v", err)
+	}
+	sessT := NewSession()
+	if err := sessT.OpenWorldFromTemplate(cfgRoot, t.TempDir(), "psych_lab", 2, 20261224); err != nil {
+		t.Fatalf("OpenWorldFromTemplate(psych_lab) failed: %v", err)
+	}
+	if err := sessT.StepSimulation(600); err != nil {
+		t.Fatalf("StepSimulation on template world failed: %v", err)
+	}
+	_ = sessT.CloseWorld()
 }

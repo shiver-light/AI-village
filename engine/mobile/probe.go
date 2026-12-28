@@ -15,6 +15,7 @@ import (
 	"between-mountains/engine/internal/config"
 	simruntime "between-mountains/engine/internal/runtime"
 	"between-mountains/engine/internal/storage"
+	"between-mountains/engine/internal/template"
 )
 
 const Version = "0.2.0-m1.2"
@@ -331,4 +332,55 @@ func (s *Session) GetMemoryStatsJSON() (string, error) {
 		return "", err
 	}
 	return string(raw), nil
+}
+
+// ListTemplatesJSON returns the available built-in world templates as JSON.
+func ListTemplatesJSON() (string, error) {
+	tm, err := template.NewTemplateManager("")
+	if err != nil {
+		return "", err
+	}
+	raw, err := json.Marshal(tm.ListTemplates())
+	if err != nil {
+		return "", err
+	}
+	return string(raw), nil
+}
+
+// OpenWorldFromTemplate instantiates a world from a built-in template in dataRoot.
+func (s *Session) OpenWorldFromTemplate(configRoot, dataRoot, templateID string, population int, seed int64) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.rt != nil {
+		return errors.New("world already open; call CloseWorld first")
+	}
+	resolvedRoot := configRoot
+	if _, err := os.Stat(filepath.Join(resolvedRoot, "configs", "world.yaml")); err != nil {
+		if _, err2 := os.Stat(filepath.Join(resolvedRoot, "world.yaml")); err2 == nil {
+			resolvedRoot = filepath.Dir(resolvedRoot)
+		}
+	}
+	tm, err := template.NewTemplateManager("")
+	if err != nil {
+		return err
+	}
+	wm, err := simruntime.NewWorldManager(filepath.Join(dataRoot, "worlds"))
+	if err != nil {
+		return err
+	}
+	rt, err := tm.InstantiateWorld(wm, template.InstantiateWorldRequest{
+		TemplateID: templateID,
+		WorldID:    templateID + "_mobile",
+		ConfigRoot: resolvedRoot,
+		Population: population,
+		Seed:       seed,
+	})
+	if err != nil {
+		_ = wm.CloseAll()
+		return err
+	}
+	s.rt = rt
+	s.dataRoot = dataRoot
+	s.dbPath = filepath.Join(dataRoot, "worlds", templateID+"_mobile", "world.db")
+	return nil
 }

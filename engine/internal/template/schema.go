@@ -2,7 +2,6 @@ package template
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -124,58 +123,117 @@ type WorldTemplate struct {
 	InitialState  InitialStateConfig       `yaml:"initial_state" json:"initial_state"`
 }
 
-func ValidateTemplate(t WorldTemplate) error {
+type ValidationIssue struct {
+	Level   string `json:"level"` // error | warning
+	Field   string `json:"field"`
+	Message string `json:"message"`
+}
+
+type ValidationReport struct {
+	Valid    bool              `json:"valid"`
+	Errors   []ValidationIssue `json:"errors"`
+	Warnings []ValidationIssue `json:"warnings"`
+}
+
+func ValidateTemplateDetailed(t WorldTemplate) ValidationReport {
+	rep := ValidationReport{
+		Valid:    true,
+		Errors:   []ValidationIssue{},
+		Warnings: []ValidationIssue{},
+	}
+	addErr := func(field, msg string) {
+		rep.Valid = false
+		rep.Errors = append(rep.Errors, ValidationIssue{Level: "error", Field: field, Message: msg})
+	}
+	addWarn := func(field, msg string) {
+		rep.Warnings = append(rep.Warnings, ValidationIssue{Level: "warning", Field: field, Message: msg})
+	}
+
 	if strings.TrimSpace(t.Metadata.ID) == "" {
-		return errors.New("template metadata.id must not be empty")
+		addErr("metadata.id", "模板 ID 不能为空")
 	}
 	if strings.TrimSpace(t.Metadata.Name) == "" {
-		return errors.New("template metadata.name must not be empty")
+		addErr("metadata.name", "模板名称不能为空")
+	}
+	if t.SchemaVersion > TemplateSchemaVersion {
+		addErr("schema_version", fmt.Sprintf("不支持的模板版本 v%d（当前最高支持 v%d）", t.SchemaVersion, TemplateSchemaVersion))
 	}
 	if t.Population.Count < 2 || t.Population.Count > 24 {
-		return fmt.Errorf("population.count must be in [2, 24], got %d", t.Population.Count)
+		addErr("population.count", fmt.Sprintf("人数必须在 [2, 24] 范围内，当前为 %d", t.Population.Count))
+	} else if t.Population.Count > 16 {
+		addWarn("population.count", "人数超过 16 人会显著增加移动端单步计算耗时")
 	}
 	if t.Population.MinAge < 18 {
-		return fmt.Errorf("population.min_age must be >= 18 (adult-only safety constraint), got %d", t.Population.MinAge)
+		addErr("population.min_age", fmt.Sprintf("最小年龄必须 >= 18（成年人安全限制），当前为 %d", t.Population.MinAge))
 	}
 	if t.Population.MaxAge < t.Population.MinAge {
-		return fmt.Errorf("population.max_age (%d) must be >= min_age (%d)", t.Population.MaxAge, t.Population.MinAge)
+		addErr("population.max_age", fmt.Sprintf("最大年龄 (%d) 不能小于最小年龄 (%d)", t.Population.MaxAge, t.Population.MinAge))
 	}
 	for _, ag := range t.Population.PartialAgents {
 		if ag.Age > 0 && ag.Age < 18 {
-			return fmt.Errorf("partial_agents[%s].age must be >= 18, got %d", ag.ID, ag.Age)
+			addErr("population.partial_agents", fmt.Sprintf("指定人物 %s 年龄必须 >= 18，当前为 %d", ag.ID, ag.Age))
 		}
 	}
 	if len(t.Environment.Locations) == 0 {
-		return errors.New("environment.locations must contain at least 1 location")
+		addErr("environment.locations", "至少需要配置 1 个逻辑场所")
 	}
+
+	locIDs := make(map[string]bool, len(t.Environment.Locations))
 	totalCap := 0
+	hasResidential := false
 	for _, loc := range t.Environment.Locations {
 		if loc.ID == "" {
-			return errors.New("location.id must not be empty")
+			addErr("environment.locations", "场所 ID 不能为空")
+			continue
 		}
+		locIDs[loc.ID] = true
 		if loc.Capacity <= 0 {
-			return fmt.Errorf("location %q capacity must be > 0", loc.ID)
+			addErr("environment.locations."+loc.ID, fmt.Sprintf("场所 %q 容量必须 > 0", loc.ID))
 		}
 		if loc.Privacy < 0 || loc.Privacy > 1 {
-			return fmt.Errorf("location %q privacy must be in [0, 1], got %v", loc.ID, loc.Privacy)
+			addErr("environment.locations."+loc.ID, fmt.Sprintf("场所 %q 私密性必须在 [0, 1] 范围内", loc.ID))
 		}
 		if loc.Accessible {
 			totalCap += loc.Capacity
 		}
+		if loc.Type == "residential" && loc.Accessible {
+			hasResidential = true
+		}
+	}
+	for _, loc := range t.Environment.Locations {
+		for _, conn := range loc.ConnectedTo {
+			if !locIDs[conn] {
+				addWarn("environment.locations."+loc.ID, fmt.Sprintf("连接目标场所 %q 不在当前场所列表中", conn))
+			}
+		}
 	}
 	if totalCap < t.Population.Count {
-		return fmt.Errorf("environment accessible capacity (%d) is smaller than population.count (%d)", totalCap, t.Population.Count)
+		addErr("environment.capacity", fmt.Sprintf("可达场所总容量 (%d) 小于人口数量 (%d)", totalCap, t.Population.Count))
+	}
+	if !hasResidential && len(t.Environment.Locations) > 0 {
+		addWarn("environment.locations", "未配置 residential 类型场所，居民将回退共享默认居所")
 	}
 	switch t.Motivation.PsychSexualMode {
 	case "", "off", "shadow", "active":
 	default:
-		return fmt.Errorf("invalid motivation.psychsexual_mode %q", t.Motivation.PsychSexualMode)
+		addErr("motivation.psychsexual_mode", fmt.Sprintf("无效的 Psychsexual 模式 %q", t.Motivation.PsychSexualMode))
 	}
 	if t.Runtime.StepSeconds <= 0 {
-		return fmt.Errorf("runtime.step_seconds must be > 0, got %v", t.Runtime.StepSeconds)
+		addErr("runtime.step_seconds", fmt.Sprintf("仿真步长必须 > 0，当前为 %v", t.Runtime.StepSeconds))
 	}
 	if t.ScenarioRules.EndCondition == "fixed_days" && t.ScenarioRules.MaxDays <= 0 {
-		return errors.New("scenario_rules.max_days must be > 0 when end_condition is fixed_days")
+		addErr("scenario_rules.max_days", "固定周期模式下 max_days 必须 > 0")
+	}
+	if t.Environment.Enclosure == "closed" && t.ScenarioRules.EndCondition == "none" {
+		addWarn("scenario_rules.end_condition", "封闭环境通常建议设置固定实验周期 (fixed_days)")
+	}
+	return rep
+}
+
+func ValidateTemplate(t WorldTemplate) error {
+	rep := ValidateTemplateDetailed(t)
+	if !rep.Valid && len(rep.Errors) > 0 {
+		return fmt.Errorf("%s: %s", rep.Errors[0].Field, rep.Errors[0].Message)
 	}
 	return nil
 }

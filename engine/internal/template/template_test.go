@@ -195,3 +195,30 @@ func TestTemplate_SimulateAllFourBuiltIns7And30Days(t *testing.T) {
 		})
 	}
 }
+
+func TestTemplate_DetailedValidationAndTrialRun(t *testing.T) {
+	cfgRoot := repoRoot(t)
+	tm, err := NewTemplateManager("")
+	if err != nil {
+		t.Fatalf("NewTemplateManager: %v", err)
+	}
+	island, ok := tm.GetTemplate("island")
+	if !ok {
+		t.Fatal("missing island template")
+	}
+	island.Metadata.ID = "island_trial_custom"
+	island.Metadata.BuiltIn = false
+	island.Population.Count = 6
+
+	rep := ValidateTemplateDetailed(island)
+	if !rep.Valid || len(rep.Errors) != 0 {
+		t.Fatalf("expected valid report, got %+v", rep)
+	}
+
+	res := TrialRunTemplate(island, cfgRoot, 20261224)
+	if !res.Valid || !res.Initialized || res.Population != 6 || res.AgentsActive == 0 || res.EventCount == 0 || res.InvariantViolations != 0 {
+		t.Fatalf("unexpected trial run result: %+v", res)
+	}
+	t.Logf("TrialRun island_6: elapsed=%.1fms events=%d active=%d locs=%v inv=%d",
+		res.ElapsedMs, res.EventCount, res.AgentsActive, res.LocationsVisited, res.InvariantViolations)
+}

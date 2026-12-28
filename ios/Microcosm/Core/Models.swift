@@ -84,47 +84,116 @@ struct WorldEventItem: Identifiable, Decodable, Hashable {
     let summary: String
 }
 
-struct WorldTemplateItem: Identifiable, Decodable, Hashable {
+struct WorldTemplateItem: Identifiable, Codable, Hashable {
     var id: String { metadata.id }
-    let metadata: TemplateMeta
-    let population: TemplatePop
-    let scenario_rules: TemplateRules
-    let motivation: TemplateMotivation
-    let runtime: TemplateRuntime
-    let initial_state: TemplateInitialState
+    var schema_version: Int?
+    var metadata: TemplateMeta
+    var population: TemplatePop
+    var environment: TemplateEnv?
+    var scenario_rules: TemplateRules
+    var motivation: TemplateMotivation
+    var psychology: TemplatePsychology?
+    var evolution: TemplateEvolution?
+    var runtime: TemplateRuntime
+    var initial_state: TemplateInitialState
 
-    struct TemplateMeta: Decodable, Hashable {
-        let id: String
-        let name: String
-        let description: String
-        let version: Int
-        let built_in: Bool
+    struct TemplateMeta: Codable, Hashable {
+        var id: String
+        var name: String
+        var description: String
+        var version: Int
+        var built_in: Bool
     }
-    struct TemplatePop: Decodable, Hashable {
-        let count: Int
-        let min_age: Int
-        let max_age: Int
-        let personality_mode: String
-        let generation_mode: String
+    struct TemplatePop: Codable, Hashable {
+        var count: Int
+        var min_age: Int
+        var max_age: Int
+        var personality_mode: String
+        var generation_mode: String
     }
-    struct TemplateRules: Decodable, Hashable {
-        let daily_schedule_mode: String
-        let end_condition: String
-        let max_days: Int
+    struct TemplateLocation: Identifiable, Codable, Hashable {
+        var id: String
+        var name: String
+        var type: String
+        var capacity: Int
+        var privacy: Double
+        var accessible: Bool
+        var allowed_activities: [String]?
+        var available_resources: [String]?
+        var connected_to: [String]?
     }
-    struct TemplateMotivation: Decodable, Hashable {
-        let preset: String
-        let psychsexual_mode: String
-        let psychsexual_active_weight: Double
+    struct TemplateEnv: Codable, Hashable {
+        var map_id: String
+        var map_file: String
+        var enclosure: String
+        var locations: [TemplateLocation]
     }
-    struct TemplateRuntime: Decodable, Hashable {
-        let default_days: Int
-        let time_scale: Double
-        let step_seconds: Double
+    struct TemplateRules: Codable, Hashable {
+        var daily_schedule_mode: String
+        var group_tasks: [String]?
+        var random_task_pool: [String]?
+        var allow_cooperation: Bool?
+        var allow_competition: Bool?
+        var free_grouping: Bool?
+        var resource_limits: String?
+        var end_condition: String
+        var max_days: Int
     }
-    struct TemplateInitialState: Decodable, Hashable {
-        let relationship_mode: String
+    struct TemplateMotivation: Codable, Hashable {
+        var preset: String
+        var psychsexual_mode: String
+        var psychsexual_active_weight: Double
     }
+    struct TemplatePsychology: Codable, Hashable {
+        var dual_control_enabled: Bool
+        var attraction_enabled: Bool
+        var metacognition_enabled: Bool
+        var courtship_enabled: Bool
+        var intimacy_enabled: Bool
+        var consent_enabled: Bool
+    }
+    struct TemplateEvolution: Codable, Hashable {
+        var evolution_enabled: Bool
+        var individual_adaptation: Bool
+        var directional_adaptation: Bool
+        var coupled_evolution: Bool
+        var shame_mode: Bool
+    }
+    struct TemplateRuntime: Codable, Hashable {
+        var default_days: Int
+        var time_scale: Double
+        var step_seconds: Double
+        var disable_llm: Bool?
+    }
+    struct TemplateInitialState: Codable, Hashable {
+        var relationship_mode: String
+    }
+}
+
+struct ValidationIssueItem: Identifiable, Decodable, Hashable {
+    var id: String { "\(level)_\(field)_\(message)" }
+    let level: String
+    let field: String
+    let message: String
+}
+
+struct ValidationReportItem: Decodable {
+    let valid: Bool
+    let errors: [ValidationIssueItem]
+    let warnings: [ValidationIssueItem]
+}
+
+struct TrialRunResultItem: Decodable {
+    let template_id: String
+    let valid: Bool
+    let initialized: Bool
+    let population: Int
+    let agents_active: Int
+    let event_count: Int64
+    let locations_visited: [String]?
+    let invariant_violations: Int
+    let elapsed_ms: Double
+    let error: String?
 }
 
 struct CharacterTemplateItem: Identifiable, Codable, Hashable {

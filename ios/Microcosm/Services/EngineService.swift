@@ -358,6 +358,132 @@ final class EngineService: ObservableObject {
         }
     }
 
+    func createBlankTemplate(name: String) async -> WorldTemplateItem? {
+        guard let mgr = manager else { return nil }
+        let id = "custom_\(Int(Date().timeIntervalSince1970) % 100000)"
+        do {
+            let raw = try await onQueue {
+                var err: NSError?
+                let r = mgr.createBlankTemplateJSON(id, name: name, error: &err)
+                if let err { throw err }
+                return r
+            }
+            let item = try JSONDecoder().decode(WorldTemplateItem.self, from: Data(raw.utf8))
+            await refreshAll()
+            return item
+        } catch {
+            self.lastError = error.localizedDescription
+            return nil
+        }
+    }
+
+    func saveCustomTemplate(_ tmpl: WorldTemplateItem) async -> Bool {
+        guard let mgr = manager else { return false }
+        do {
+            let data = try JSONEncoder().encode(tmpl)
+            guard let jsonStr = String(data: data, encoding: .utf8) else { return false }
+            _ = try await onQueue {
+                var err: NSError?
+                let r = mgr.saveCustomTemplateJSON(jsonStr, error: &err)
+                if let err { throw err }
+                return r
+            }
+            await refreshAll()
+            return true
+        } catch {
+            self.lastError = error.localizedDescription
+            return false
+        }
+    }
+
+    func renameCustomTemplate(id: String, newName: String) {
+        guard let mgr = manager else { return }
+        Task {
+            try? await onQueue { try mgr.renameCustomTemplate(id, newName: newName) }
+            await refreshAll()
+        }
+    }
+
+    func deleteCustomTemplate(id: String) {
+        guard let mgr = manager else { return }
+        Task {
+            do {
+                try await onQueue { try mgr.deleteCustomTemplate(id) }
+                await refreshAll()
+            } catch {
+                self.lastError = error.localizedDescription
+            }
+        }
+    }
+
+    func validateTemplate(_ tmpl: WorldTemplateItem) async -> ValidationReportItem? {
+        guard let mgr = manager else { return nil }
+        do {
+            let data = try JSONEncoder().encode(tmpl)
+            guard let jsonStr = String(data: data, encoding: .utf8) else { return nil }
+            let raw = try await onQueue {
+                var err: NSError?
+                let r = mgr.validateTemplateJSON(jsonStr, error: &err)
+                if let err { throw err }
+                return r
+            }
+            return try JSONDecoder().decode(ValidationReportItem.self, from: Data(raw.utf8))
+        } catch {
+            self.lastError = error.localizedDescription
+            return nil
+        }
+    }
+
+    func exportTemplate(id: String, format: String) async -> String? {
+        guard let mgr = manager else { return nil }
+        do {
+            return try await onQueue {
+                var err: NSError?
+                let r = mgr.exportTemplateData(id, format: format, error: &err)
+                if let err { throw err }
+                return r
+            }
+        } catch {
+            self.lastError = error.localizedDescription
+            return nil
+        }
+    }
+
+    func importTemplate(raw: String, format: String) async -> Bool {
+        guard let mgr = manager else { return false }
+        do {
+            _ = try await onQueue {
+                var err: NSError?
+                let r = mgr.importTemplateData(raw, format: format, error: &err)
+                if let err { throw err }
+                return r
+            }
+            await refreshAll()
+            return true
+        } catch {
+            self.lastError = error.localizedDescription
+            return false
+        }
+    }
+
+    func trialRunTemplate(_ tmpl: WorldTemplateItem, seed: Int64 = 20261224) async -> TrialRunResultItem? {
+        guard let mgr = manager else { return nil }
+        do {
+            let data = try JSONEncoder().encode(tmpl)
+            guard let jsonStr = String(data: data, encoding: .utf8) else { return nil }
+            let raw = try await onQueue {
+                var err: NSError?
+                let r = mgr.trialRunTemplateJSON(jsonStr, seed: seed, error: &err)
+                if let err { throw err }
+                return r
+            }
+            return try JSONDecoder().decode(TrialRunResultItem.self, from: Data(raw.utf8))
+        } catch {
+            self.lastError = error.localizedDescription
+            return nil
+        }
+    }
+
     func setBackgroundStrategy(_ strategy: String) {
         backgroundStrategy = strategy
         defaults.set(strategy, forKey: kBgStrategyKey)

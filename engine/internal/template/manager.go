@@ -1,6 +1,7 @@
 package template
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -8,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"between-mountains/engine/internal/config"
 	"between-mountains/engine/internal/relationship"
@@ -325,6 +327,104 @@ func (tm *TemplateManager) InstantiateWorld(wm *runtime.WorldManager, req Instan
 		applyInitialRelationships(eng.RelMgr, chars, tmpl.InitialState)
 	}
 	return sess, nil
+}
+
+type TrialRunResult struct {
+	TemplateID          string           `json:"template_id"`
+	Valid               bool             `json:"valid"`
+	Validation          ValidationReport `json:"validation"`
+	Initialized         bool             `json:"initialized"`
+	Population          int              `json:"population"`
+	AgentsActive        int              `json:"agents_active"`
+	EventCount          int64            `json:"event_count"`
+	LocationsVisited    []string         `json:"locations_visited"`
+	InvariantViolations int              `json:"invariant_violations"`
+	ElapsedMs           float64          `json:"elapsed_ms"`
+	Error               string           `json:"error,omitempty"`
+}
+
+// TrialRunTemplate creates an isolated temporary world, executes 1 simulated day (86400s),
+// collects diagnostics, and deletes all temporary files without touching formal worlds.
+func TrialRunTemplate(tmpl WorldTemplate, configRoot string, seed int64) TrialRunResult {
+	rep := ValidateTemplateDetailed(tmpl)
+	res := TrialRunResult{
+		TemplateID: tmpl.Metadata.ID,
+		Valid:      rep.Valid,
+		Validation: rep,
+	}
+	if !rep.Valid {
+		res.Error = rep.Errors[0].Message
+		return res
+	}
+	tmpRoot, err := os.MkdirTemp("", "microcosm_trial_*")
+	if err != nil {
+		res.Error = err.Error()
+		return res
+	}
+	defer os.RemoveAll(tmpRoot)
+
+	tm, err := NewTemplateManager(filepath.Join(tmpRoot, "tpls"))
+	if err != nil {
+		res.Error = err.Error()
+		return res
+	}
+	wm, err := runtime.NewWorldManager(filepath.Join(tmpRoot, "worlds"))
+	if err != nil {
+		res.Error = err.Error()
+		return res
+	}
+	defer func() { _ = wm.CloseAll() }()
+
+	tmpl.Metadata.BuiltIn = false
+	tmpl.Metadata.ID = "trial_" + tmpl.Metadata.ID
+	if err := tm.CreateTemplate(tmpl); err != nil {
+		res.Error = err.Error()
+		return res
+	}
+
+	t0 := time.Now()
+	sess, err := tm.InstantiateWorld(wm, InstantiateWorldRequest{
+		TemplateID: tmpl.Metadata.ID,
+		WorldID:    "trial_world",
+		ConfigRoot: configRoot,
+		Seed:       seed,
+	})
+	if err != nil {
+		res.Error = err.Error()
+		return res
+	}
+	res.Initialized = true
+	res.Population = sess.GetWorldState().Population
+
+	step := tmpl.Runtime.StepSeconds
+	if step <= 0 {
+		step = 10.0
+	}
+	if err := sess.AdvanceBy(context.Background(), 86400, step); err != nil {
+		res.Error = err.Error()
+		return res
+	}
+	res.ElapsedMs = float64(time.Since(t0).Microseconds()) / 1000.0
+
+	eng := sess.Engine()
+	res.EventCount = eng.Bus.Sequence()
+	if eng.Invariants != nil {
+		res.InvariantViolations = len(eng.Invariants.Violations)
+	}
+	locSet := make(map[string]bool)
+	for _, ag := range sess.GetWorldState().Agents {
+		if ag.Stats.ActionCount > 0 {
+			res.AgentsActive++
+		}
+		for loc := range ag.Stats.VisitedLocations {
+			locSet[loc] = true
+		}
+	}
+	for loc := range locSet {
+		res.LocationsVisited = append(res.LocationsVisited, loc)
+	}
+	sort.Strings(res.LocationsVisited)
+	return res
 }
 
 func applyInitialRelationships(rm *relationship.Manager, chars []config.CharacterConfig, init InitialStateConfig) {

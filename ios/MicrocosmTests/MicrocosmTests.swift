@@ -42,6 +42,34 @@ final class MicrocosmTests: XCTestCase {
         XCTAssertTrue(cloned.contains("mc_t2"))
 
         try mgr!.deleteWorld("mc_t2")
+
+        // M2.2 Template Studio tests: create blank -> validate -> trial run -> export/import -> delete
+        var bErr: NSError?
+        let blankJSON = mgr!.createBlankTemplateJSON("mc_blank", name: "Blank Studio", error: &bErr)
+        XCTAssertNil(bErr)
+        XCTAssertTrue(blankJSON.contains("mc_blank"))
+
+        var vErr: NSError?
+        let valJSON = mgr!.validateTemplateJSON(blankJSON, error: &vErr)
+        XCTAssertNil(vErr)
+        XCTAssertTrue(valJSON.contains("\"valid\":true"))
+
+        var trErr: NSError?
+        let trialJSON = mgr!.trialRunTemplateJSON(blankJSON, seed: 20261224, error: &trErr)
+        XCTAssertNil(trErr)
+        XCTAssertTrue(trialJSON.contains("\"initialized\":true") && trialJSON.contains("\"invariant_violations\":0"))
+
+        var expErr: NSError?
+        let yaml = mgr!.exportTemplateData("mc_blank", format: "yaml", error: &expErr)
+        XCTAssertNil(expErr)
+        XCTAssertFalse(yaml.isEmpty)
+        try mgr!.deleteCustomTemplate("mc_blank")
+
+        var impErr: NSError?
+        let imported = mgr!.importTemplateData(yaml, format: "yaml", error: &impErr)
+        XCTAssertNil(impErr)
+        XCTAssertTrue(imported.contains("mc_blank"))
+
         try mgr!.closeAll()
     }
 }

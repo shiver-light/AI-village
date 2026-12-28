@@ -275,6 +275,135 @@ func (m *MicrocosmManager) CloneTemplate(srcID, newID, newName string) (string, 
 	return string(raw), nil
 }
 
+func (m *MicrocosmManager) CreateBlankTemplateJSON(id, name string) (string, error) {
+	if id == "" || name == "" {
+		return "", errors.New("id and name are required")
+	}
+	t := template.WorldTemplate{
+		SchemaVersion: template.TemplateSchemaVersion,
+		Metadata:      template.Metadata{ID: id, Name: name, Description: "自定义微型社会模板", Version: 1, BuiltIn: false},
+		Population: template.PopulationConfig{
+			Count: 6, MinAge: 20, MaxAge: 40, PersonalityMode: "diverse", GenerationMode: "random",
+		},
+		Environment: template.EnvironmentConfig{
+			MapID: "custom_64x64", MapFile: "configs/map.json", Enclosure: "closed",
+			Locations: []template.LocationSpec{
+				{ID: "tea_house", Name: "公共客厅", Type: "social", Capacity: 8, Privacy: 0.30, Accessible: true, AllowedActivities: []string{"socialize", "rest"}},
+				{ID: "house_01", Name: "一号居所", Type: "residential", Capacity: 3, Privacy: 0.90, Accessible: true, AllowedActivities: []string{"sleep", "rest"}},
+				{ID: "house_02", Name: "二号居所", Type: "residential", Capacity: 3, Privacy: 0.90, Accessible: true, AllowedActivities: []string{"sleep", "rest"}},
+			},
+		},
+		ScenarioRules: template.ScenarioRules{
+			DailyScheduleMode: "standard", AllowCooperation: true, FreeGrouping: true, ResourceLimits: "abundant", EndCondition: "fixed_days", MaxDays: 30,
+		},
+		Motivation: template.MotivationTemplateConfig{Preset: "balanced", PsychSexualMode: "active", PsychSexualActiveWeight: 0.35},
+		Psychology: template.PsychologyTemplateConfig{DualControlEnabled: true, AttractionEnabled: true, MetacognitionEnabled: true, CourtshipEnabled: true, IntimacyEnabled: true, ConsentEnabled: true},
+		Runtime:    template.RuntimeTemplateConfig{DefaultDays: 30, TimeScale: 60, StepSeconds: 10.0, DisableLLM: true},
+		InitialState: template.InitialStateConfig{RelationshipMode: "strangers", MemoryMode: "empty", ResourceDistribution: "balanced"},
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if err := m.tm.CreateTemplate(t); err != nil {
+		return "", err
+	}
+	raw, _ := json.Marshal(t)
+	return string(raw), nil
+}
+
+func (m *MicrocosmManager) SaveCustomTemplateJSON(templateJSON string) (string, error) {
+	var t template.WorldTemplate
+	if err := json.Unmarshal([]byte(templateJSON), &t); err != nil {
+		return "", fmt.Errorf("decode template json: %w", err)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if existing, ok := m.tm.GetTemplate(t.Metadata.ID); ok {
+		if existing.Metadata.BuiltIn {
+			return "", fmt.Errorf("built-in template %q is read-only", t.Metadata.ID)
+		}
+		t.Metadata.Version = existing.Metadata.Version + 1
+		t.Metadata.BuiltIn = false
+		if err := m.tm.UpdateTemplate(t); err != nil {
+			return "", err
+		}
+	} else {
+		if t.Metadata.Version <= 0 {
+			t.Metadata.Version = 1
+		}
+		t.Metadata.BuiltIn = false
+		if err := m.tm.CreateTemplate(t); err != nil {
+			return "", err
+		}
+	}
+	raw, _ := json.Marshal(t)
+	return string(raw), nil
+}
+
+func (m *MicrocosmManager) RenameCustomTemplate(id, newName string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	t, ok := m.tm.GetTemplate(id)
+	if !ok {
+		return fmt.Errorf("template %q not found", id)
+	}
+	if t.Metadata.BuiltIn {
+		return fmt.Errorf("built-in template %q is read-only", id)
+	}
+	t.Metadata.Name = newName
+	t.Metadata.Version++
+	return m.tm.UpdateTemplate(t)
+}
+
+func (m *MicrocosmManager) DeleteCustomTemplate(id string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.tm.DeleteTemplate(id)
+}
+
+func (m *MicrocosmManager) ValidateTemplateJSON(templateJSON string) (string, error) {
+	var t template.WorldTemplate
+	if err := json.Unmarshal([]byte(templateJSON), &t); err != nil {
+		return "", fmt.Errorf("decode template json: %w", err)
+	}
+	rep := template.ValidateTemplateDetailed(t)
+	raw, _ := json.Marshal(rep)
+	return string(raw), nil
+}
+
+func (m *MicrocosmManager) ImportTemplateData(rawData, format string) (string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	t, err := m.tm.ImportTemplate([]byte(rawData), format)
+	if err != nil {
+		return "", err
+	}
+	raw, _ := json.Marshal(t)
+	return string(raw), nil
+}
+
+func (m *MicrocosmManager) ExportTemplateData(id, format string) (string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	b, err := m.tm.ExportTemplate(id, format)
+	if err != nil {
+		return "", err
+	}
+	return string(b), nil
+}
+
+func (m *MicrocosmManager) TrialRunTemplateJSON(templateJSON string, seed int64) (string, error) {
+	var t template.WorldTemplate
+	if err := json.Unmarshal([]byte(templateJSON), &t); err != nil {
+		return "", fmt.Errorf("decode template json: %w", err)
+	}
+	if seed == 0 {
+		seed = 20261224
+	}
+	res := template.TrialRunTemplate(t, m.configRoot, seed)
+	raw, _ := json.Marshal(res)
+	return string(raw), nil
+}
+
 // GenerateAgentsJSON generates deterministic adult characters using TemplateManager & PopulationGenerator.
 func (m *MicrocosmManager) GenerateAgentsJSON(templateID string, count int, seed int64) (string, error) {
 	m.mu.Lock()

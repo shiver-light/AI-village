@@ -178,11 +178,12 @@ func TestMotivationRegistry_LockNeedsWhenModulesDisabled(t *testing.T) {
 	ag.Needs.Hunger = 0.05
 	ag.Needs.Energy = 0.05
 	ag.Needs.Comfort = 0.10
+	ag.Needs.Solitude = 0.05
 	ag.Needs.Entertainment = 0.10
 
 	eng.clampDisabledModuleNeedsLocked(ag)
-	if ag.Needs.Hunger != 1.0 || ag.Needs.Energy != 1.0 || ag.Needs.Comfort != 1.0 || ag.Needs.Entertainment != 1.0 {
-		t.Fatalf("expected disabled module needs locked at 1.0, got hunger=%.2f energy=%.2f comfort=%.2f ent=%.2f",
-			ag.Needs.Hunger, ag.Needs.Energy, ag.Needs.Comfort, ag.Needs.Entertainment)
+	if ag.Needs.Hunger != 1.0 || ag.Needs.Energy != 1.0 || ag.Needs.Comfort != 1.0 || ag.Needs.Solitude != 1.0 || ag.Needs.Entertainment != 1.0 {
+		t.Fatalf("expected disabled module needs locked at 1.0, got hunger=%.2f energy=%.2f comfort=%.2f solitude=%.2f ent=%.2f",
+			ag.Needs.Hunger, ag.Needs.Energy, ag.Needs.Comfort, ag.Needs.Solitude, ag.Needs.Entertainment)
 	}
 }

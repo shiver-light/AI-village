@@ -77,7 +77,7 @@ func (e *Engine) homeVisitCandidatesLocked(ag *agent.Agent, now int64) []behavio
 			if te, okT := e.PsychSexual.GetTargetEval(ag.ID, oid); okT {
 				uAct := te.UAct
 				hasPosProbe := e.MemStore != nil && e.MemStore.HasRecentType(ag.ID, oid, "psych_probe_positive", now, 86400)
-				if (uAct >= 0.20 || hasPosProbe) && (rel.Trust >= 12 || rel.Familiarity >= 12 || hasPosProbe) {
+				if (uAct >= 0.20 || hasPosProbe) && (rel.Trust >= 30 || (hasPosProbe && (rel.Trust >= 18 || rel.Affection >= 15))) {
 					psScore := 0.28 + uAct*0.42 + rel.Trust/100.0*0.15 - distPen
 					if hasPosProbe {
 						psScore += 0.16

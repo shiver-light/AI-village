@@ -1128,6 +1128,7 @@ func (e *Engine) clampDisabledModuleNeedsLocked(ag *agent.Agent) {
 	}
 	if m, _, _ := e.Motivation.Resolve(ag.ID, motivation.ModRest); m != motivation.ModeActive {
 		ag.Needs.Comfort = 1.0
+		ag.Needs.Solitude = 1.0
 	}
 	if m, _, _ := e.Motivation.Resolve(ag.ID, motivation.ModEntertainment); m != motivation.ModeActive {
 		ag.Needs.Entertainment = 1.0

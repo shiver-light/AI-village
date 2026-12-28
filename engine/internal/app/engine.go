@@ -1118,6 +1118,11 @@ func (e *Engine) stepSimLocked(simDt float64, dayChanged bool) {
 }
 
 func (e *Engine) needsUrgentInterruption(ag *agent.Agent) bool {
+	if e.Motivation != nil {
+		if physMode, _, _ := e.Motivation.Resolve(ag.ID, motivation.ModPhysiology); physMode != motivation.ModeActive {
+			return false
+		}
+	}
 	th := e.Cfg.Behaviors.Decision.UrgentThreshold
 	if ag.Needs.Hunger < th && ag.CurrentAction.Type != behavior.ActionEat {
 		return true

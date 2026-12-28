@@ -152,3 +152,18 @@ func TestMotivationRegistry_ControlledCombinationsSameSeed(t *testing.T) {
 		t.Fatalf("expected shadow_non_physiology to record competition logs")
 	}
 }
+
+func TestMotivationRegistry_NoUrgentInterruptionWhenPhysiologyOff(t *testing.T) {
+	eng := loadTest12World(t, true, false)
+	_ = eng.Motivation.SetWorldModule(motivation.ModPhysiology, motivation.ModeOff, 1.0)
+	ag := eng.Agents["npc_01"]
+	ag.Needs.Hunger = 0.0
+	ag.Needs.Energy = 0.0
+	ag.CurrentAction = &behavior.Action{
+		Type:          behavior.ActionPsychVoyeurObserve,
+		Interruptible: true,
+	}
+	if eng.needsUrgentInterruption(ag) {
+		t.Fatalf("expected needsUrgentInterruption=false when ModPhysiology is off")
+	}
+}

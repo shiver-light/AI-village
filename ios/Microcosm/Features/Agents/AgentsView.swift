@@ -108,9 +108,14 @@ struct AgentsView: View {
                     Menu {
                         Button {
                             let newID = "agent_\(Int(Date().timeIntervalSince1970) % 100000)"
+                            let defaultPersonality = service.agentPresets.first?.personality ?? CharacterPersonalityItem(
+                                openness: 0.6, conscientiousness: 0.6, extraversion: 0.55, agreeableness: 0.65,
+                                neuroticism: 0.35, empathy: 0.65, jealousy: 0.3, honesty: 0.7,
+                                ambition: 0.55, self_esteem: 0.6, curiosity: 0.6, independence: 0.55
+                            )
                             agentToEdit = CharacterTemplateItem(
                                 id: newID, name: "新居民", gender: "Female", age: 25, occupation: "研究员",
-                                personality: service.agentPresets.first?.personality
+                                personality: defaultPersonality
                             )
                         } label: {
                             Label("手动创建人物", systemImage: "person.badge.plus")

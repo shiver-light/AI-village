@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sync"
 
+	"between-mountains/engine/internal/agentlib"
 	"between-mountains/engine/internal/config"
 	simruntime "between-mountains/engine/internal/runtime"
 	"between-mountains/engine/internal/storage"
@@ -21,6 +22,7 @@ type MicrocosmManager struct {
 	dataRoot   string
 	wm         *simruntime.WorldManager
 	tm         *template.TemplateManager
+	agLib      *agentlib.AgentLibrary
 }
 
 func resolveConfigRoot(configRoot string) string {

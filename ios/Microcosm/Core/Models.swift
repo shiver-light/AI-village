@@ -197,20 +197,72 @@ struct TrialRunResultItem: Decodable {
 }
 
 struct CharacterTemplateItem: Identifiable, Codable, Hashable {
-    let id: String
-    let name: String
-    let age: Int
-    let occupation: String
-    let personality: CharacterPersonalityItem?
+    var id: String
+    var name: String
+    var gender: String?
+    var age: Int
+    var occupation: String
+    var gender_identity: String?
+    var education: String?
+    var bio: String?
+    var avatar_id: String?
+    var preset_id: String?
+    var relationship_values: String?
+    var evolution_enabled: Bool?
+    var goals: [String]?
+    var likes: [String]?
+    var dislikes: [String]?
+    var personality: CharacterPersonalityItem?
+    var psychsexual: PsychSexualTraitsItem?
 }
 
 struct CharacterPersonalityItem: Codable, Hashable {
-    let openness: Double
-    let conscientiousness: Double
-    let extraversion: Double
-    let agreeableness: Double
-    let neuroticism: Double
-    let empathy: Double
+    var openness: Double
+    var conscientiousness: Double
+    var extraversion: Double
+    var agreeableness: Double
+    var neuroticism: Double
+    var empathy: Double
+    var jealousy: Double?
+    var honesty: Double?
+    var ambition: Double?
+    var self_esteem: Double?
+    var curiosity: Double?
+    var independence: Double?
+}
+
+struct PsychSexualTraitsItem: Codable, Hashable {
+    var preset: String?
+    var ses: Double?
+    var sis1: Double?
+    var sis2: Double?
+    var wet: Double?
+    var gamma: Double?
+    var alpha_gap: Double?
+    var plasticity: Double?
+}
+
+struct AgentPresetItem: Identifiable, Decodable, Hashable {
+    let id: String
+    let name: String
+    let chinese_name: String
+    let description: String
+    let personality: CharacterPersonalityItem
+}
+
+struct ParameterMetadataItem: Identifiable, Decodable, Hashable {
+    var id: String { field_id }
+    let field_id: String
+    let english_name: String
+    let chinese_name: String
+    let module: String
+    let category: String
+    let min: Double
+    let max: Double
+    let default_value: Double
+    let editable: Bool
+    let psych_meaning: String
+    let engine_role: String
 }
 
 struct SchedulerJobResult: Decodable {

@@ -70,6 +70,27 @@ final class MicrocosmTests: XCTestCase {
         XCTAssertNil(impErr)
         XCTAssertTrue(imported.contains("mc_blank"))
 
+        // M2.3 Agent Studio tests: presets, schema, library, batch generation, YAML roundtrip
+        var prErr: NSError?
+        let presets = mgr!.listAgentPresetsJSON(&prErr)
+        XCTAssertNil(prErr)
+        XCTAssertTrue(presets.contains("empathetic"))
+
+        var scErr: NSError?
+        let schema = mgr!.getAgentSchemaJSON(&scErr)
+        XCTAssertNil(scErr)
+        XCTAssertTrue(schema.contains("psychsexual.wet"))
+
+        var batchErr: NSError?
+        let batch = mgr!.generateAgentBatchJSON(#"{"count":6,"min_age":22,"max_age":35,"preset_id":"balanced","diversity":0.2,"seed":20261224}"#, error: &batchErr)
+        XCTAssertNil(batchErr)
+        XCTAssertTrue(batch.contains("gen_"))
+
+        var expAgErr: NSError?
+        let agYAML = mgr!.exportAgentData("lin_chuan", format: "yaml", error: &expAgErr)
+        XCTAssertNil(expAgErr)
+        XCTAssertTrue(agYAML.contains("lin_chuan"))
+
         try mgr!.closeAll()
     }
 }

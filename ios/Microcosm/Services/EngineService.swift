@@ -7,6 +7,8 @@ final class EngineService: ObservableObject {
     @Published var worlds: [WorldSummary] = []
     @Published var templates: [WorldTemplateItem] = []
     @Published var agentLibrary: [CharacterTemplateItem] = []
+    @Published var agentPresets: [AgentPresetItem] = []
+    @Published var parameterSchema: [ParameterMetadataItem] = []
     @Published var selectedAgentsForNewWorld: [CharacterTemplateItem] = []
 
     // Active world session state
@@ -76,15 +78,26 @@ final class EngineService: ObservableObject {
                 let t = mgr.listTemplatesJSON(&e2)
                 if let e2 { throw e2 }
                 var e3: NSError?
-                let a = mgr.generateAgentsJSON("village", count: 12, seed: 20261224, error: &e3)
+                let a = mgr.listAgentLibraryJSON("", error: &e3)
                 if let e3 { throw e3 }
                 return (w, t, a)
             }
             let dec = JSONDecoder()
             self.worlds = try dec.decode([WorldSummary].self, from: Data(worldsRaw.utf8))
             self.templates = try dec.decode([WorldTemplateItem].self, from: Data(templatesRaw.utf8))
-            if self.agentLibrary.isEmpty {
-                self.agentLibrary = try dec.decode([CharacterTemplateItem].self, from: Data(agentsRaw.utf8))
+            self.agentLibrary = try dec.decode([CharacterTemplateItem].self, from: Data(agentsRaw.utf8))
+            if self.agentPresets.isEmpty {
+                let (prRaw, scRaw) = try await onQueue { () -> (String, String) in
+                    var e1: NSError?
+                    let pr = mgr.listAgentPresetsJSON(&e1)
+                    if let e1 { throw e1 }
+                    var e2: NSError?
+                    let sc = mgr.getAgentSchemaJSON(&e2)
+                    if let e2 { throw e2 }
+                    return (pr, sc)
+                }
+                self.agentPresets = try dec.decode([AgentPresetItem].self, from: Data(prRaw.utf8))
+                self.parameterSchema = try dec.decode([ParameterMetadataItem].self, from: Data(scRaw.utf8))
             }
         } catch {
             self.lastError = error.localizedDescription
@@ -92,19 +105,119 @@ final class EngineService: ObservableObject {
     }
 
     func generateRandomAgents(templateID: String = "village", count: Int = 6, seed: Int64) {
+        generateAgentBatch(count: count, minAge: 20, maxAge: 42, presetID: "balanced", diversity: 0.20, seed: seed)
+    }
+
+    func generateAgentBatch(count: Int, minAge: Int, maxAge: Int, presetID: String, diversity: Double, seed: Int64) {
         guard let mgr = manager else { return }
+        let payload: [String: Any] = [
+            "count": count,
+            "min_age": minAge,
+            "max_age": maxAge,
+            "preset_id": presetID,
+            "diversity": diversity,
+            "seed": seed,
+        ]
         Task {
             do {
+                let data = try JSONSerialization.data(withJSONObject: payload)
+                guard let reqStr = String(data: data, encoding: .utf8) else { return }
                 let raw = try await onQueue {
                     var err: NSError?
-                    let res = mgr.generateAgentsJSON(templateID, count: count, seed: seed, error: &err)
+                    let res = mgr.generateAgentBatchJSON(reqStr, error: &err)
                     if let err { throw err }
                     return res
                 }
-                self.agentLibrary = try JSONDecoder().decode([CharacterTemplateItem].self, from: Data(raw.utf8))
+                let batch = try JSONDecoder().decode([CharacterTemplateItem].self, from: Data(raw.utf8))
+                for p in batch {
+                    _ = await saveAgentProfile(p)
+                }
+                await refreshAll()
             } catch {
                 self.lastError = error.localizedDescription
             }
+        }
+    }
+
+    func saveAgentProfile(_ profile: CharacterTemplateItem) async -> Bool {
+        guard let mgr = manager else { return false }
+        do {
+            let data = try JSONEncoder().encode(profile)
+            guard let jsonStr = String(data: data, encoding: .utf8) else { return false }
+            _ = try await onQueue {
+                var err: NSError?
+                let r = mgr.saveAgentProfileJSON(jsonStr, error: &err)
+                if let err { throw err }
+                return r
+            }
+            await refreshAll()
+            return true
+        } catch {
+            self.lastError = error.localizedDescription
+            return false
+        }
+    }
+
+    func cloneAgentProfile(srcID: String, newName: String) {
+        guard let mgr = manager else { return }
+        let newID = "\(srcID)_copy_\(Int(Date().timeIntervalSince1970) % 100000)"
+        Task {
+            do {
+                _ = try await onQueue {
+                    var err: NSError?
+                    let r = mgr.cloneAgentProfile(srcID, newID: newID, newName: newName, error: &err)
+                    if let err { throw err }
+                    return r
+                }
+                await refreshAll()
+            } catch {
+                self.lastError = error.localizedDescription
+            }
+        }
+    }
+
+    func deleteAgentProfile(id: String) {
+        guard let mgr = manager else { return }
+        Task {
+            do {
+                try await onQueue { try mgr.deleteAgentProfile(id) }
+                selectedAgentsForNewWorld.removeAll(where: { $0.id == id })
+                await refreshAll()
+            } catch {
+                self.lastError = error.localizedDescription
+            }
+        }
+    }
+
+    func exportAgent(id: String, format: String) async -> String? {
+        guard let mgr = manager else { return nil }
+        do {
+            return try await onQueue {
+                var err: NSError?
+                let r = mgr.exportAgentData(id, format: format, error: &err)
+                if let err { throw err }
+                return r
+            }
+        } catch {
+            self.lastError = error.localizedDescription
+            return nil
+        }
+    }
+
+    func importAgents(raw: String, format: String) async -> Bool {
+        guard let mgr = manager else { return false }
+        do {
+            _ = try await onQueue {
+                var err: NSError?
+                let r = mgr.importAgentsData(raw, format: format, error: &err)
+                if let err { throw err }
+                return r
+            }
+            await refreshAll()
+            return true
+        } catch {
+            self.lastError = error.localizedDescription
+            return false
         }
     }
 

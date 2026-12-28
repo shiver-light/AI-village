@@ -1,0 +1,40 @@
+name: SimulationProbe
+options:
+  bundleIdPrefix: com.betweenmountains
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  SimulationProbe:
+    type: application
+    platform: iOS
+    sources:
+      - path: SimulationProbe
+      - path: ../configs
+        type: folder
+        buildPhase: resources
+    info:
+      path: SimulationProbe/Info.plist
+    dependencies:
+      - framework: Frameworks/SimulationCore.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.betweenmountains.simulationprobe
+        SWIFT_VERSION: "5.0"
+        ENABLE_BITCODE: NO
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        INFOPLIST_FILE: SimulationProbe/Info.plist
+  SimulationProbeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SimulationProbeTests
+    dependencies:
+      - target: SimulationProbe
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.betweenmountains.simulationprobetests
+        SWIFT_VERSION: "5.0"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO

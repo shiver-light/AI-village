@@ -20,3 +20,6 @@ engine/simulator
 renderer/.godot/
 renderer/export/
 .DS_Store
+
+# iOS build artifacts
+ios/Frameworks/*.xcframework/

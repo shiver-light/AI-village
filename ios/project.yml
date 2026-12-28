@@ -36,5 +36,6 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.betweenmountains.simulationprobetests
         SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGNING_REQUIRED: NO

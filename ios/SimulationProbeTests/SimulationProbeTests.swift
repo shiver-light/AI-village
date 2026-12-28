@@ -19,10 +19,16 @@ final class SimulationProbeTests: XCTestCase {
         XCTAssertNotNil(session)
 
         try session!.openWorld(configRoot, dataRoot: tempDir.path)
-        try session!.stepSimulation(3600) // 1 hour
+        let t0 = CFAbsoluteTimeGetCurrent()
+        try session!.stepSimulation(86400) // 1 simulated day benchmark
+        let elapsedMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
         var err1: NSError?
         let stateRaw = session!.getWorldStateJSON(&err1)
         XCTAssertNil(err1)
+        var memErr: NSError?
+        let memRaw = session!.getMemoryStatsJSON(&memErr)
+        XCTAssertNil(memErr)
+        print("PHYS_BENCH_1D elapsed_ms=\(String(format: "%.1f", elapsedMs)) rtf=\(String(format: "%.1f", 86400.0 / (elapsedMs / 1000.0)))x state=\(stateRaw) mem=\(memRaw)")
         XCTAssertTrue(stateRaw.contains("\"population\":12"), "Unexpected state: \(stateRaw)")
 
         try session!.saveCheckpoint()
@@ -33,7 +39,7 @@ final class SimulationProbeTests: XCTestCase {
         var err2: NSError?
         let state2Raw = session2.getWorldStateJSON(&err2)
         XCTAssertNil(err2)
-        XCTAssertTrue(state2Raw.contains("\"world_seconds\":3600") || state2Raw.contains("\"day\":1"), "Unexpected restored state: \(state2Raw)")
+        XCTAssertTrue(state2Raw.contains("\"world_seconds\":86400") || state2Raw.contains("\"day\":2"), "Unexpected restored state: \(state2Raw)")
         try session2.closeWorld()
     }
 }

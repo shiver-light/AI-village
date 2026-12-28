@@ -20,7 +20,7 @@
 | `SimulationCore.xcframework` (`gomobile bind -target=ios,iossimulator -iosversion=16.0`) | **PASS** | 75 MB (`ios-arm64` + `ios-arm64_x86_64-simulator`) |
 | `SimulationProbeTests` on `iOS Simulator` (`iPhone 15 Pro, iOS 17.4`) | **PASS** | 1/1 test passed in `0.557s`; `SimulationProbe.app` installed & launched (PID `61872`) |
 | `SimulationProbe` build for `generic/platform=iOS` (`iphoneos27.3`, `CODE_SIGNING_ALLOWED=NO`) | **PASS** | Compiles & links against `ios-arm64` slice |
-| `iPhone` physical device execution & profiling | **NOT TESTED** | Device detected (`26.3`), skipped due to `CODE_SIGNING_ALLOWED=NO` / no signing profile |
+| `iPhone` physical device execution & profiling (`iPhone 13 Pro Max, iOS 26.3`) | **PASS** | Signed with Personal Team `P5XP9MKCP2`; 12-agent 1-day sim `1421.5 ms` (`60,778.9x` RTF), `HeapAlloc=9.68 MB`, `Sys=26.29 MB`, `DB=1.48 MB`, SQLite save/restore `PASS` (`1.515s` total) |
 
 ## 3. Go Dependency & Platform Audit
 
@@ -77,8 +77,8 @@ All runs use `step=10.0s` (standard headless step), `seed=20261224`, all psychol
 
 - **T01/T02/T03**: Verified via `SimulationViewModel` (`beginBackgroundTask` checkpoint on `scenePhase == .background`) and `SimulationProbeTests` (`saveCheckpoint` -> `closeWorld` -> `openWorld` restore).
 - **T04 (Offline Catch-Up)**: Implemented bounded catch-up (`maxCatchupSimSeconds = 7 * 86400`), pause check, and clock-rollback guard (`deltaReal <= 0`).
-- **T05 (System Background Tasks)**: `BGAppRefreshTask` and `BGProcessingTask` identifiers registered in `Info.plist` & `SimulationProbeApp.swift`. Permanent background execution is not possible/promised on standard iOS apps.
+- **T05 (System Background Tasks)**: `BGAppRefreshTask` and `BGProcessingTask` identifiers registered in `Info.plist` & `SimulationProbeApp.swift`. Note: on physical device launch, `BGTaskScheduler` logged `Registration rejected ... not advertised in the application's Info.plist` (check Xcode target `INFOPLIST_FILE` / `BGTaskSchedulerPermittedIdentifiers` propagation in M1). Permanent background execution is not possible/promised on standard iOS apps.
 
 ## 8. Readiness for M1
 
-**Verdict: Ready to proceed to M1** (all core technical feasibility gates passed on macOS, iOS arm64 compile, XCFramework, SQLite, and iOS Simulator runtime; physical iPhone execution remains `NOT TESTED` until an Apple Developer signing profile is attached).
+**Verdict: Ready to proceed to M1** (all core technical feasibility gates—including macOS, iOS arm64 compile, XCFramework, SQLite save/restore, iOS Simulator, and physical iPhone 13 Pro Max execution & profiling—passed).

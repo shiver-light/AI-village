@@ -220,3 +220,51 @@ func TestPhase38_OffShadowActiveClosedLoop(t *testing.T) {
 		t.Fatalf("expected events.jsonl to contain PsychSexualEvent records, err=%v", err)
 	}
 }
+
+func TestPhase38_PsychsexualOnlySeekEncounterAndTopTargets(t *testing.T) {
+	eng, err := BuildEngineForScenario("../../../", 12, 20261224, "psychsexual_only")
+	if err != nil {
+		t.Fatalf("BuildEngineForScenario failed: %v", err)
+	}
+
+	now := eng.Clock.WorldSeconds + 36000
+	// Step npc_02 (non-voyeur, non-exhibitionist) and verify psych_seek_encounter candidate is emitted.
+	eng.PsychSexual.StepAgent(psychsexualadapter.WorldAgentContext{
+		Agent:         eng.Agents["npc_02"],
+		WorldTime:     now,
+		Privacy:       0.80,
+		PrivacySource: "test",
+	})
+	cands02 := eng.PsychSexual.MapBehaviorCandidates("npc_02", now, false, nil, func(tid string) psychsexualadapter.TargetWorldView {
+		return psychsexualadapter.TargetWorldView{Age: 30, BoundaryOK: true}
+	})
+	foundSeek := false
+	for _, c := range cands02 {
+		if c.ActionType == behavior.ActionPsychVoyeurObserve && c.SubType == "psych_seek_encounter" {
+			if c.TargetLocID != "tea_house" && c.TargetLocID != "square" && c.TargetLocID != "market" {
+				t.Fatalf("unexpected hotspot TargetLocID: %q", c.TargetLocID)
+			}
+			foundSeek = true
+		}
+	}
+	if !foundSeek {
+		t.Fatalf("expected npc_02 to emit psych_seek_encounter candidate in psychsexual_only mode, got %+v", cands02)
+	}
+
+	// Give npc_07 6 acquaintances and ensure highest-affection/attraction npc_12 is always included in TargetEvaluations.
+	for _, tid := range []string{"npc_01", "npc_02", "npc_03", "npc_04", "npc_05"} {
+		eng.RelMgr.ApplyDelta("d_fam_"+tid, "npc_07", tid, "familiarity", 10, false, "test", now)
+		eng.RelMgr.ApplyDelta("d_aff_"+tid, "npc_07", tid, "affection", 5, false, "test", now)
+	}
+	for i := 0; i < 6; i++ {
+		sfx := string(rune('a' + i))
+		eng.RelMgr.ApplyDelta("d12_fam_"+sfx, "npc_07", "npc_12", "familiarity", 20, false, "test", now+int64(i*3600))
+		eng.RelMgr.ApplyDelta("d12_aff_"+sfx, "npc_07", "npc_12", "affection", 20, false, "test", now+int64(i*3600))
+		eng.RelMgr.ApplyDelta("d12_att_"+sfx, "npc_07", "npc_12", "attraction", 15, false, "test", now+int64(i*3600))
+	}
+
+	eng.stepPsychSexualShadowLocked(now+300, false)
+	if _, ok := eng.PsychSexual.GetTargetEval("npc_07", "npc_12"); !ok {
+		t.Fatalf("expected highest-affection/attraction npc_12 in npc_07 TargetEvaluations")
+	}
+}

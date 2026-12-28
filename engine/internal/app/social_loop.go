@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 
 	"between-mountains/engine/internal/agent"
@@ -2134,10 +2135,11 @@ func (e *Engine) stepPsychSexualShadowLocked(now int64, dayChanged bool) {
 			}
 		}
 
+		const maxPsychTargets = 5
 		seenTargets := make(map[string]bool)
 		var targets []psychsexualadapter.TargetObservation
 		addTarget := func(tgtID string, srcTag string) {
-			if len(targets) >= 3 || seenTargets[tgtID] || tgtID == id {
+			if len(targets) >= maxPsychTargets || seenTargets[tgtID] || tgtID == id {
 				return
 			}
 			tgtAg := e.Agents[tgtID]
@@ -2208,8 +2210,17 @@ func (e *Engine) stepPsychSexualShadowLocked(now int64, dayChanged bool) {
 		for _, tgtID := range p.VisibleAgents {
 			addTarget(tgtID, "Perception")
 		}
-		if len(targets) < 3 && e.RelMgr != nil {
-			for _, r := range e.RelMgr.ForAgent(id) {
+		if len(targets) < maxPsychTargets && e.RelMgr != nil {
+			rels := e.RelMgr.ForAgent(id)
+			sort.Slice(rels, func(i, j int) bool {
+				si := rels[i].Affection + rels[i].Attraction*0.8 + rels[i].Trust*0.2
+				sj := rels[j].Affection + rels[j].Attraction*0.8 + rels[j].Trust*0.2
+				if si != sj {
+					return si > sj
+				}
+				return rels[i].TargetID < rels[j].TargetID
+			})
+			for _, r := range rels {
 				if r.Familiarity > 0.2 || r.Affection > 0.1 {
 					addTarget(r.TargetID, "Relationship")
 				}

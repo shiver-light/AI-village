@@ -180,6 +180,37 @@ func (m *RuntimeManager) MapBehaviorCandidates(
 				},
 			})
 		}
+	} else if !isNight && !onCooldown(behavior.ActionPsychVoyeurObserve) && st.CooldownSec <= 0 && st.RefractorySec <= 0 &&
+		st.ShameMode != psychsexual.ShameBroken && (tr.SES >= 0.60 || aPhys >= 0.12 || uFan >= 0.18 || st.CurrAlphaGap < 0.70) {
+		// 3b. Psychsexual-only social encounter seeking: visit public hotspots so agents
+		// can physically meet potential partners even when Entertainment/Social are Off.
+		hotspots := [3]string{"tea_house", "square", "market"}
+		var h uint32
+		for i := 0; i < len(agentID); i++ {
+			h = h*31 + uint32(agentID[i])
+		}
+		locID := hotspots[(uint64(worldTime/1800)+uint64(h))%3]
+		rawScore := 0.22 + tr.SES*0.22 + aPhys*0.18 + aFree*0.15 - sis1*0.15 - sis2*0.10
+		if rawScore > 0.12 {
+			out = append(out, MappedBehaviorCandidate{
+				ActionType:  behavior.ActionPsychVoyeurObserve,
+				TargetLocID: locID,
+				SubType:     "psych_seek_encounter",
+				Intent:      psychsexual.ActionProbe,
+				CausalID:    m.Telemetry.NextCausalID(),
+				Score:       clamp01(rawScore) * weightScale,
+				DurationSec: 900,
+				Reason:      "在茶馆/广场/集市等公共场所走动，寻找可能产生交集的对象",
+				UtilityBreakdown: map[string]float64{
+					"ses":       tr.SES,
+					"a_phys":    aPhys,
+					"a_free":    aFree,
+					"sis1_pen":  -sis1 * 0.15,
+					"sis2_pen":  -sis2 * 0.10,
+					"raw_score": rawScore,
+				},
+			})
+		}
 	}
 
 	// 4. Dyadic Target Candidates (FlirtProbe & IntimateInvite)

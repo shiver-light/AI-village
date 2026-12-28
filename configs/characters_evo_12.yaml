@@ -1,6 +1,6 @@
 characters:
   - id: npc_01
-    name: 林澈
+    name: 张磊
     gender: Male
     age: 34
     occupation: 茶馆经营者
@@ -52,7 +52,7 @@ characters:
       hard_limits:
         NTR: true
   - id: npc_02
-    name: 许知遥
+    name: 陈静
     gender: Female
     age: 29
     occupation: 农夫
@@ -104,7 +104,7 @@ characters:
         NTR: true
         Group: true
   - id: npc_03
-    name: 陈屿
+    name: 王浩
     gender: Male
     age: 41
     occupation: 木匠
@@ -154,7 +154,7 @@ characters:
         Humiliation: 0.55
         Vanilla: 0.60
   - id: npc_04
-    name: 苏晚
+    name: 李婷
     gender: Female
     age: 27
     occupation: 书屋管理员
@@ -206,7 +206,7 @@ characters:
       hard_limits:
         Group: true
   - id: npc_05
-    name: 顾言
+    name: 徐杰
     gender: Male
     age: 38
     occupation: 医师
@@ -258,7 +258,7 @@ characters:
         Humiliation: 0.55
         Vanilla: 0.60
   - id: npc_06
-    name: 陆沉
+    name: 沈浪
     gender: Male
     age: 32
     occupation: 商人
@@ -308,7 +308,7 @@ characters:
         Group: 0.65
         SM_Dom: 0.55
   - id: npc_07
-    name: 叶清
+    name: 赵倩
     gender: Female
     age: 30
     occupation: 画师
@@ -361,7 +361,7 @@ characters:
       hard_limits:
         Group: true
   - id: npc_08
-    name: 江野
+    name: 陈家洛
     gender: Male
     age: 26
     occupation: 渔夫
@@ -411,7 +411,7 @@ characters:
         Vanilla: 0.60
         Group: 0.45
   - id: npc_09
-    name: 周寻
+    name: 苏樱
     gender: Female
     age: 45
     occupation: 教师
@@ -464,7 +464,7 @@ characters:
         Group: true
         NTR: true
   - id: npc_10
-    name: 沈默
+    name: 林诗音
     gender: Female
     age: 24
     occupation: 工匠
@@ -517,7 +517,7 @@ characters:
         Group: true
         Exhibitionism: true
   - id: npc_11
-    name: 温宁
+    name: 程灵素
     gender: Female
     age: 36
     occupation: 采药人
@@ -569,7 +569,7 @@ characters:
         NTR: true
         Group: true
   - id: npc_12
-    name: 程朗
+    name: 宋青书
     gender: Male
     age: 28
     occupation: 自由职业者

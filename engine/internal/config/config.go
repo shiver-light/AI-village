@@ -43,34 +43,34 @@ type WorldConfig struct {
 }
 
 type CharacterSchedule struct {
-	WakeHour  int `yaml:"wake_hour"`
-	SleepHour int `yaml:"sleep_hour"`
-	WorkStart int `yaml:"work_start"`
-	WorkEnd   int `yaml:"work_end"`
+	WakeHour  int `yaml:"wake_hour" json:"wake_hour"`
+	SleepHour int `yaml:"sleep_hour" json:"sleep_hour"`
+	WorkStart int `yaml:"work_start" json:"work_start"`
+	WorkEnd   int `yaml:"work_end" json:"work_end"`
 }
 
 type CharacterPersonality struct {
-	Openness          float64 `yaml:"openness"`
-	Conscientiousness float64 `yaml:"conscientiousness"`
-	Extraversion      float64 `yaml:"extraversion"`
-	Agreeableness     float64 `yaml:"agreeableness"`
-	Neuroticism       float64 `yaml:"neuroticism"`
-	Empathy           float64 `yaml:"empathy"`
-	Jealousy          float64 `yaml:"jealousy"`
-	Honesty           float64 `yaml:"honesty"`
-	Ambition          float64 `yaml:"ambition"`
-	SelfEsteem        float64 `yaml:"self_esteem"`
-	Curiosity         float64 `yaml:"curiosity"`
-	Independence      float64 `yaml:"independence"`
+	Openness          float64 `yaml:"openness" json:"openness"`
+	Conscientiousness float64 `yaml:"conscientiousness" json:"conscientiousness"`
+	Extraversion      float64 `yaml:"extraversion" json:"extraversion"`
+	Agreeableness     float64 `yaml:"agreeableness" json:"agreeableness"`
+	Neuroticism       float64 `yaml:"neuroticism" json:"neuroticism"`
+	Empathy           float64 `yaml:"empathy" json:"empathy"`
+	Jealousy          float64 `yaml:"jealousy" json:"jealousy"`
+	Honesty           float64 `yaml:"honesty" json:"honesty"`
+	Ambition          float64 `yaml:"ambition" json:"ambition"`
+	SelfEsteem        float64 `yaml:"self_esteem" json:"self_esteem"`
+	Curiosity         float64 `yaml:"curiosity" json:"curiosity"`
+	Independence      float64 `yaml:"independence" json:"independence"`
 }
 
 type CharacterAppearance struct {
-	ClothingColor string  `yaml:"clothing_color"`
-	HairColor     string  `yaml:"hair_color"`
-	HairStyle     string  `yaml:"hair_style"`
-	Height        float64 `yaml:"height"`
-	Accessory     string  `yaml:"accessory"`
-	WalkSpeed     float64 `yaml:"walk_speed"`
+	ClothingColor string  `yaml:"clothing_color" json:"clothing_color"`
+	HairColor     string  `yaml:"hair_color" json:"hair_color"`
+	HairStyle     string  `yaml:"hair_style" json:"hair_style"`
+	Height        float64 `yaml:"height" json:"height"`
+	Accessory     string  `yaml:"accessory" json:"accessory"`
+	WalkSpeed     float64 `yaml:"walk_speed" json:"walk_speed"`
 }
 
 type PsychSexualTraitsConfig struct {
@@ -134,19 +134,19 @@ type PsychSexualModuleConfig struct {
 }
 
 type CharacterConfig struct {
-	ID          string                   `yaml:"id"`
-	Name        string                   `yaml:"name"`
-	Gender      string                   `yaml:"gender,omitempty"`
-	Age         int                      `yaml:"age"`
-	Occupation  string                   `yaml:"occupation"`
-	Home        string                   `yaml:"home"`
-	Workplace   string                   `yaml:"workplace"`
-	Schedule    CharacterSchedule        `yaml:"schedule"`
-	Personality CharacterPersonality     `yaml:"personality"`
-	Likes       []string                 `yaml:"likes"`
-	Dislikes    []string                 `yaml:"dislikes"`
-	Appearance  CharacterAppearance      `yaml:"appearance"`
-	PsychSexual *PsychSexualTraitsConfig `yaml:"psychsexual,omitempty"`
+	ID          string                   `yaml:"id" json:"id"`
+	Name        string                   `yaml:"name" json:"name"`
+	Gender      string                   `yaml:"gender,omitempty" json:"gender,omitempty"`
+	Age         int                      `yaml:"age" json:"age"`
+	Occupation  string                   `yaml:"occupation" json:"occupation"`
+	Home        string                   `yaml:"home" json:"home"`
+	Workplace   string                   `yaml:"workplace" json:"workplace"`
+	Schedule    CharacterSchedule        `yaml:"schedule" json:"schedule"`
+	Personality CharacterPersonality     `yaml:"personality" json:"personality"`
+	Likes       []string                 `yaml:"likes" json:"likes"`
+	Dislikes    []string                 `yaml:"dislikes" json:"dislikes"`
+	Appearance  CharacterAppearance      `yaml:"appearance" json:"appearance"`
+	PsychSexual *PsychSexualTraitsConfig `yaml:"psychsexual,omitempty" json:"psychsexual,omitempty"`
 }
 
 type CharactersFile struct {

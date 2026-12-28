@@ -136,6 +136,63 @@ func NewManager(cfg config.SocialConfig) *Manager {
 	}
 }
 
+// CancelAgentInteractions cancels active interactions and pending commitments involving agentID
+// and returns the IDs of any partner agents whose busy/interaction state was cleared.
+func (m *Manager) CancelAgentInteractions(agentID string, now int64) []string {
+	if agentID == "" {
+		return nil
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var partners []string
+	for iid, in := range m.active {
+		involved := in.InitiatorID == agentID
+		if !involved {
+			for _, pid := range in.Participants {
+				if pid == agentID {
+					involved = true
+					break
+				}
+			}
+		}
+		if involved {
+			in.State = StateCancelled
+			in.EndTime = now
+			delete(m.agentBusy, in.InitiatorID)
+			if in.InitiatorID != agentID {
+				partners = append(partners, in.InitiatorID)
+			}
+			for _, pid := range in.Participants {
+				delete(m.agentBusy, pid)
+				if pid != agentID {
+					partners = append(partners, pid)
+				}
+			}
+			m.history = append(m.history, in)
+			delete(m.active, iid)
+		}
+	}
+	delete(m.agentBusy, agentID)
+	for _, c := range m.commitments {
+		if c.Status != CommitProposed && c.Status != CommitAccepted {
+			continue
+		}
+		involved := c.InitiatorID == agentID
+		if !involved {
+			for _, pid := range c.Participants {
+				if pid == agentID {
+					involved = true
+					break
+				}
+			}
+		}
+		if involved {
+			c.Status = CommitCancelled
+		}
+	}
+	return partners
+}
+
 func (m *Manager) IsBusy(agentID string) bool {
 	m.mu.RLock()
 	defer m.mu.RUnlock()

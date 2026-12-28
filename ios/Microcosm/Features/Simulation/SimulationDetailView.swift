@@ -85,6 +85,12 @@ struct SimulationDetailView: View {
                 }
 
                 Section("人物行动摘要 (\(service.activeAgents.count))") {
+                    NavigationLink {
+                        WorldPopulationView(service: service)
+                    } label: {
+                        Label("居民管理（引入 / 新建 / 移出）", systemImage: "person.2.badge.gearshape")
+                            .foregroundStyle(MicrocosmTheme.sageAccent)
+                    }
                     ForEach(service.activeAgents) { ag in
                         NavigationLink {
                             AgentInspectorView(service: service, agentID: ag.id)

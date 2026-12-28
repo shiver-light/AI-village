@@ -162,17 +162,23 @@ func (e *Engine) EvaluatePrivateActivityConsentLocked(
 		}
 		if e.Consent != nil && e.Intimacy != nil {
 			relHV, _ := e.RelMgr.Get(host.ID, visitor.ID)
-			imSt, _ := e.Intimacy.GetState(host.ID, visitor.ID)
+			var targetDesire, emoConn, valSeek, imTrust float64
+			if imSt, ok := e.Intimacy.GetState(host.ID, visitor.ID); ok && imSt != nil {
+				targetDesire = imSt.TargetSexualDesire
+				emoConn = imSt.Motivations.Latent["EmotionalConnection"]
+				valSeek = imSt.Motivations.Latent["ValidationSeeking"]
+				imTrust = imSt.Trust
+			}
 			res := e.Consent.EvaluateSevenLayers(
 				host.ID, visitor.ID, string(cand.Type), "priv_"+cand.Motive, "private_space",
-				relHV.Attraction/100.0, imSt.TargetSexualDesire,
-				imSt.Motivations.Latent["EmotionalConnection"],
-				imSt.Motivations.Latent["ValidationSeeking"],
+				relHV.Attraction/100.0, targetDesire,
+				emoConn,
+				valSeek,
 				consent.PowerAsymmetryAssessment{ObserverID: host.ID, CounterpartyID: visitor.ID, AbilityToDeclineSafely: 0.90},
 				consent.ReadinessState{
 					EmotionalReadiness:     0.65,
 					PsychologicalReadiness: 0.65,
-					TrustReadiness:         math.Max(imSt.Trust, relHV.Trust/100.0),
+					TrustReadiness:         math.Max(imTrust, relHV.Trust/100.0),
 					CurrentEnergy:          host.Needs.Energy,
 				},
 				now,

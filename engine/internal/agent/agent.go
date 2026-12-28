@@ -66,6 +66,11 @@ type Agent struct {
 	Cooldowns       map[behavior.ActionType]int64 `json:"cooldowns,omitempty"`
 	History         []HistoryEntry             `json:"history,omitempty"`
 	Stats           Stats                      `json:"stats"`
+
+	// Profile provenance (instance isolation from AgentLibrary)
+	SourceProfileID  string `json:"source_profile_id,omitempty"`
+	ProfileVersion   int    `json:"profile_version,omitempty"`
+	JoinedAtWorldSec int64  `json:"joined_at_world_sec,omitempty"`
 }
 
 func NewFromConfig(c config.CharacterConfig, startPos config.Point) *Agent {

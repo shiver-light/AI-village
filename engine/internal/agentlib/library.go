@@ -105,6 +105,13 @@ func (l *AgentLibrary) Save(p AgentProfile) error {
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if existing, ok := l.profiles[p.ID]; ok {
+		if p.ProfileVersion <= existing.ProfileVersion {
+			p.ProfileVersion = existing.ProfileVersion + 1
+		}
+	} else if p.ProfileVersion <= 0 {
+		p.ProfileVersion = 1
+	}
 	if err := l.persistLocked(p); err != nil {
 		return err
 	}

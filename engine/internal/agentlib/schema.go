@@ -72,7 +72,8 @@ func GetParameterSchema() []ParameterMetadata {
 }
 
 type AgentProfile struct {
-	config.CharacterConfig `yaml:",inline" json:",inline"`
+	config.CharacterConfig `yaml:",inline"`
+	ProfileVersion         int                                     `yaml:"profile_version,omitempty" json:"profile_version,omitempty"`
 	GenderIdentity         string                                  `yaml:"gender_identity,omitempty" json:"gender_identity,omitempty"`
 	Education              string                                  `yaml:"education,omitempty" json:"education,omitempty"`
 	Bio                    string                                  `yaml:"bio,omitempty" json:"bio,omitempty"`

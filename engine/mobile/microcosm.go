@@ -111,10 +111,12 @@ type CreateWorldRequest struct {
 	MotivationPreset  string                                      `json:"motivation_preset"`
 	PsychSexualMode   string                                      `json:"psychsexual_mode"`
 	PsychSexualWeight float64                                     `json:"psychsexual_weight"`
-	TimeScale         float64                                     `json:"time_scale"`
-	DefaultDays       int                                         `json:"default_days"`
-	PartialAgents     []config.CharacterConfig                    `json:"partial_agents,omitempty"`
-	Modules           map[string]config.MotivationModuleEntry     `json:"modules,omitempty"`
+	TimeScale          float64                                     `json:"time_scale"`
+	DefaultDays        int                                         `json:"default_days"`
+	GenerationMode     string                                      `json:"generation_mode,omitempty"`
+	SelectedProfileIDs []string                                    `json:"selected_profile_ids,omitempty"`
+	PartialAgents      []config.CharacterConfig                    `json:"partial_agents,omitempty"`
+	Modules            map[string]config.MotivationModuleEntry     `json:"modules,omitempty"`
 }
 
 // CreateWorldJSON creates a new isolated world from a template and options JSON, saves an initial checkpoint, and returns its metadata JSON.
@@ -158,8 +160,41 @@ func (m *MicrocosmManager) CreateWorldJSON(requestJSON string) (string, error) {
 	if req.DefaultDays > 0 {
 		tmpl.Runtime.DefaultDays = req.DefaultDays
 	}
-	if len(req.PartialAgents) > 0 {
+	if req.GenerationMode != "" {
+		tmpl.Population.GenerationMode = req.GenerationMode
+	}
+	selectedProfiles := make(map[string]agentlib.AgentProfile)
+	if len(req.SelectedProfileIDs) > 0 {
+		lib, lerr := m.ensureAgentLibLocked()
+		if lerr != nil {
+			return "", lerr
+		}
+		resolved := make([]config.CharacterConfig, 0, len(req.SelectedProfileIDs))
+		for _, pid := range req.SelectedProfileIDs {
+			p, ok := lib.Get(pid)
+			if !ok {
+				return "", fmt.Errorf("selected agent profile %q not found in library", pid)
+			}
+			selectedProfiles[p.ID] = p
+			resolved = append(resolved, p.CharacterConfig)
+		}
+		tmpl.Population.PartialAgents = resolved
+		if req.GenerationMode == "" {
+			if len(resolved) >= tmpl.Population.Count {
+				tmpl.Population.GenerationMode = "manual"
+			} else {
+				tmpl.Population.GenerationMode = "hybrid"
+			}
+		}
+	} else if len(req.PartialAgents) > 0 {
 		tmpl.Population.PartialAgents = req.PartialAgents
+		if req.GenerationMode == "" {
+			if len(req.PartialAgents) >= tmpl.Population.Count {
+				tmpl.Population.GenerationMode = "manual"
+			} else {
+				tmpl.Population.GenerationMode = "hybrid"
+			}
+		}
 	}
 	if len(req.Modules) > 0 {
 		if tmpl.Motivation.Modules == nil {
@@ -191,6 +226,13 @@ func (m *MicrocosmManager) CreateWorldJSON(requestJSON string) (string, error) {
 	})
 	if err != nil {
 		return "", err
+	}
+	for id, prof := range selectedProfiles {
+		ver := prof.ProfileVersion
+		if ver <= 0 {
+			ver = 1
+		}
+		sess.SetAgentProvenance(id, prof.ID, ver, prof.MotivationOverrides)
 	}
 	_ = sess.SaveCheckpoint(storage.SnapshotManual)
 	ws := sess.GetWorldState()

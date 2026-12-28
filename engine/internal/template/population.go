@@ -14,7 +14,11 @@ func GenerateTemplatePopulation(baseBundle *config.Bundle, tmpl WorldTemplate, s
 		return nil, err
 	}
 	count := tmpl.Population.Count
-	if tmpl.Population.GenerationMode == "manual" && len(tmpl.Population.PartialAgents) < count {
+	mode := tmpl.Population.GenerationMode
+	if mode == "mixed" {
+		mode = "hybrid"
+	}
+	if mode == "manual" && len(tmpl.Population.PartialAgents) < count {
 		return nil, fmt.Errorf("manual generation_mode requires %d partial_agents, got %d", count, len(tmpl.Population.PartialAgents))
 	}
 
@@ -40,23 +44,28 @@ func GenerateTemplatePopulation(baseBundle *config.Bundle, tmpl WorldTemplate, s
 	out := make([]config.CharacterConfig, 0, count)
 	usedIDs := make(map[string]bool, count)
 
-	// 1. Copy partial/manual specified agents first
-	for i := 0; i < len(tmpl.Population.PartialAgents) && len(out) < count; i++ {
-		ag := tmpl.Population.PartialAgents[i]
-		if ag.ID == "" {
-			ag.ID = fmt.Sprintf("agent_%02d", len(out)+1)
+	// 1. Copy partial/manual specified agents first (unless explicit random mode)
+	if mode != "random" {
+		for i := 0; i < len(tmpl.Population.PartialAgents) && len(out) < count; i++ {
+			ag := tmpl.Population.PartialAgents[i]
+			if ag.ID == "" {
+				ag.ID = fmt.Sprintf("agent_%02d", len(out)+1)
+			}
+			if usedIDs[ag.ID] {
+				return nil, fmt.Errorf("duplicate agent id %q in partial_agents", ag.ID)
+			}
+			if ag.Age < 18 {
+				return nil, fmt.Errorf("agent %q must be adult (>=18), got %d", ag.ID, ag.Age)
+			}
+			if ag.Home == "" {
+				ag.Home = homes[len(out)%len(homes)]
+			}
+			if ag.Workplace == "" {
+				ag.Workplace = workplaces[len(out)%len(workplaces)]
+			}
+			usedIDs[ag.ID] = true
+			out = append(out, ag)
 		}
-		if ag.Age < 18 {
-			return nil, fmt.Errorf("agent %q must be adult (>=18), got %d", ag.ID, ag.Age)
-		}
-		if ag.Home == "" {
-			ag.Home = homes[len(out)%len(homes)]
-		}
-		if ag.Workplace == "" {
-			ag.Workplace = workplaces[len(out)%len(workplaces)]
-		}
-		usedIDs[ag.ID] = true
-		out = append(out, ag)
 	}
 
 	// 2. Fill remaining slots from baseBundle pool or deterministic synthetic generation
@@ -72,13 +81,16 @@ func GenerateTemplatePopulation(baseBundle *config.Bundle, tmpl WorldTemplate, s
 	for len(out) < count {
 		idx := len(out)
 		var ag config.CharacterConfig
-		if tmpl.Population.GenerationMode != "random" && baseBundle != nil && baseIdx < len(baseBundle.Characters) {
-			ag = baseBundle.Characters[baseIdx]
-			baseIdx++
-			if usedIDs[ag.ID] {
-				ag.ID = fmt.Sprintf("agent_%02d", idx+1)
+		if mode != "random" && baseBundle != nil && baseIdx < len(baseBundle.Characters) {
+			for baseIdx < len(baseBundle.Characters) && usedIDs[baseBundle.Characters[baseIdx].ID] {
+				baseIdx++
 			}
-		} else {
+			if baseIdx < len(baseBundle.Characters) {
+				ag = baseBundle.Characters[baseIdx]
+				baseIdx++
+			}
+		}
+		if ag.ID == "" {
 			ag = config.CharacterConfig{
 				ID:         fmt.Sprintf("agent_%02d", idx+1),
 				Name:       surnames[idx%len(surnames)] + givens[(idx*3+rng.Intn(len(givens)))%len(givens)],

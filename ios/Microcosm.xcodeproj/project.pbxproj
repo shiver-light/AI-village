@@ -25,6 +25,7 @@
 		B4ECBD95091FE868A8B97E35 /* WorldMapScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F99A4CCD27D950C8CFDF116 /* WorldMapScene.swift */; };
 		B5E8E53E73ECC94F9EFD2040 /* TemplatesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFAFED001462CC2F91BBBF4A /* TemplatesView.swift */; };
 		BAEC0CD893AF8C59982D5638 /* configs in Resources */ = {isa = PBXBuildFile; fileRef = F5E476D67173C5489721A1D9 /* configs */; };
+		D13085B13E8548F35CDA81F9 /* WorldPopulationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E600594F2168B3A03D0E252E /* WorldPopulationView.swift */; };
 		D380829A2A0139FD1EE12CCE /* MicrocosmTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E289A3AACAE83C6492F6F880 /* MicrocosmTests.swift */; };
 		D89D083AC2F40D1B92C52FA3 /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 104C2F846BA594FFC1E00A0D /* RootTabView.swift */; };
 		FEB4E9BE1ED58C530032FA7D /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14B09B56C8393B17F94243 /* SettingsView.swift */; };
@@ -56,6 +57,7 @@
 		BC14B09B56C8393B17F94243 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		DF2A7F22E2F9D2B29B7E7979 /* TemplateEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplateEditorView.swift; sourceTree = "<group>"; };
 		E289A3AACAE83C6492F6F880 /* MicrocosmTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicrocosmTests.swift; sourceTree = "<group>"; };
+		E600594F2168B3A03D0E252E /* WorldPopulationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldPopulationView.swift; sourceTree = "<group>"; };
 		EA347DD0A48A73C73C28E990 /* SimulationCore.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = SimulationCore.xcframework; path = Frameworks/SimulationCore.xcframework; sourceTree = "<group>"; };
 		EDB39DEB8442EA91B08E87E7 /* WorldObservationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldObservationView.swift; sourceTree = "<group>"; };
 		F068ACDF69BFAFFCBCB1A887 /* CreateWorldSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateWorldSheet.swift; sourceTree = "<group>"; };
@@ -139,6 +141,7 @@
 			isa = PBXGroup;
 			children = (
 				F1FEEB04431803379FE92C79 /* SimulationDetailView.swift */,
+				E600594F2168B3A03D0E252E /* WorldPopulationView.swift */,
 			);
 			path = Simulation;
 			sourceTree = "<group>";
@@ -343,6 +346,7 @@
 				8F0072E4B892109B0CA6FBA9 /* Theme.swift in Sources */,
 				B4ECBD95091FE868A8B97E35 /* WorldMapScene.swift in Sources */,
 				583A74A9F56D8B7B4999688F /* WorldObservationView.swift in Sources */,
+				D13085B13E8548F35CDA81F9 /* WorldPopulationView.swift in Sources */,
 				1D4B9C586E6AD7B80E34DB36 /* WorldsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

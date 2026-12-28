@@ -153,6 +153,20 @@ func (m *Manager) EnsureAgents(agentIDs []string) {
 	}
 }
 
+// RemoveAgent removes all directed relationships involving agentID.
+func (m *Manager) RemoveAgent(agentID string) {
+	if agentID == "" {
+		return
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for k, r := range m.rels {
+		if r.SourceID == agentID || r.TargetID == agentID {
+			delete(m.rels, k)
+		}
+	}
+}
+
 func (m *Manager) Get(sourceID, targetID string) (Relationship, bool) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()

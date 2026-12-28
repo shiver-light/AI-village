@@ -42,6 +42,8 @@ struct AgentSummary: Identifiable, Decodable, Hashable {
     let occupation: String
     let home_id: String?
     let workplace_id: String?
+    let source_profile_id: String?
+    let profile_version: Int?
     let current_action: AgentActionSummary?
     let personality: PersonalitySummary?
     let emotions: EmotionSummary?

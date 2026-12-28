@@ -9,6 +9,8 @@ struct AgentEditorView: View {
 
     @State private var showAdvancedPsych = false
     @State private var showDiscardAlert = false
+    @State private var isSaving = false
+    @State private var saveError: String?
 
     init(service: EngineService, profile: CharacterTemplateItem) {
         self.service = service
@@ -22,6 +24,14 @@ struct AgentEditorView: View {
 
     var body: some View {
         Form {
+            if let saveError {
+                Section {
+                    Label(saveError, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
+                        .font(.caption)
+                }
+            }
+
             Section("1. 基础信息 (Identity)") {
                 TextField("姓名", text: $draft.name)
                 Stepper("年龄：\(draft.age)（>=18）", value: $draft.age, in: 18...100)
@@ -122,16 +132,33 @@ struct AgentEditorView: View {
                 ))
             }
         }
-        .navigationTitle(draft.name)
+        .navigationTitle(draft.name.isEmpty ? "新建人物" : draft.name)
+        .interactiveDismissDisabled(hasUnsavedChanges)
         .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("取消") {
+                    if hasUnsavedChanges {
+                        showDiscardAlert = true
+                    } else {
+                        dismiss()
+                    }
+                }
+            }
             ToolbarItem(placement: .confirmationAction) {
-                Button("保存") {
+                Button(isSaving ? "保存中..." : "保存") {
+                    isSaving = true
+                    saveError = nil
                     Task {
-                        if await service.saveAgentProfile(draft) {
+                        let ok = await service.saveAgentProfile(draft)
+                        isSaving = false
+                        if ok {
                             dismiss()
+                        } else {
+                            saveError = service.lastError ?? "保存失败，请检查输入参数"
                         }
                     }
                 }
+                .disabled(isSaving)
             }
         }
         .alert("放弃未保存的人物修改？", isPresented: $showDiscardAlert) {

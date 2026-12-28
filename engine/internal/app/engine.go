@@ -6,6 +6,7 @@ import (
 	"math"
 	"math/rand"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -329,60 +330,9 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 
 	// Fresh world initialization
 	for _, ch := range cfg.Characters {
-		startPt := config.Point{X: 30, Y: 28}
-		if target, ok := m.GetTarget(ch.Home); ok {
-			startPt = target.Entrance
+		if _, err := eng.initAgentLocked(ch, AgentInstanceMeta{}, true); err != nil {
+			return nil, err
 		}
-		ag := agent.NewFromConfig(ch, startPt)
-		m.RenameBuilding(ch.Home, ch.Name+"宅")
-		eng.Agents[ag.ID] = ag
-		eng.AgentOrder = append(eng.AgentOrder, ag.ID)
-		pst := eng.Psych.InitAgent(ag.ID, ag.Personality, ag.Age)
-		if ch.Gender != "" && pst.Drives != nil && pst.Drives.Identity != nil {
-			switch ch.Gender {
-			case "Male":
-				pst.Drives.Identity.GenderIdentity = drives.GenderMale
-				pst.Drives.Identity.SexualAttraction = drives.AttractionSpectrum{Female: 0.85, Male: 0.10, NonBinary: 0.15, Known: true}
-				pst.Drives.Identity.RomanticAttraction = drives.AttractionSpectrum{Female: 0.85, Male: 0.10, NonBinary: 0.15, Known: true}
-			case "Female":
-				pst.Drives.Identity.GenderIdentity = drives.GenderFemale
-				pst.Drives.Identity.SexualAttraction = drives.AttractionSpectrum{Male: 0.85, Female: 0.10, NonBinary: 0.15, Known: true}
-				pst.Drives.Identity.RomanticAttraction = drives.AttractionSpectrum{Male: 0.85, Female: 0.10, NonBinary: 0.15, Known: true}
-			}
-		}
-		eng.MetaMgr.InitAgent(ag.ID, ag.Personality, pst.SelfConcept.Core.SelfAcceptance, pst.SelfConcept.Core.EmotionalAwareness, pst.SelfConcept.Core.ShameSensitivity)
-		var baseP *drives.AttractionPreferenceProfile
-		if pst.Drives != nil {
-			baseP = pst.Drives.Preferences
-		}
-		eng.ExpMgr.InitAgent(ag.ID, baseP)
-		eng.Courtship.InitAgent(ag.ID, ag.Personality)
-		eng.Intimacy.InitAgent(ag.ID, ag.Age, ag.Personality)
-		eng.Consent.InitAgent(ag.ID, ag.Age, ag.Age > 0, ag.Personality)
-		eng.RelStructs.InitAgent(ag.ID, ag.Personality)
-		eng.SocialInfo.InitAgent(ag.ID, ag.Personality)
-		eng.LongTerm.InitAgent(ag.ID, ag.Personality)
-		eng.Conflict.InitAgent(ag.ID, ag.Personality)
-		eng.Goals.InitAgent(ag.ID, ag.Occupation, ag.Likes, ag.Personality, ag.HomeID, ag.WorkplaceID, eng.validGoalLocations(), "", eng.Clock.WorldSeconds)
-		eng.Planning.InitAgent(ag.ID, ag.Personality)
-		eng.Groups.InitAgent(ag.ID, ag.Personality)
-		if eng.PsychSexual != nil && eng.PsychSexual.Enabled {
-			chCopy := ch
-			eng.PsychSexual.InitAgent(ag, &chCopy, eng.Clock.WorldSeconds)
-		}
-		if eng.EnablePsychsexual && eng.VillagePsych != nil {
-			chCopy := ch
-			eng.InitVillagePsychAgentCfg(ag, chCopy.PsychSexual)
-		}
-		eng.Bus.Emit(
-			eng.Clock.WorldSeconds,
-			event.AgentCreated,
-			[]string{ag.ID},
-			event.Location{X: ag.X, Y: ag.Y, Target: ch.Home},
-			fmt.Sprintf("%s在山间村落醒来。", ag.Name),
-			nil,
-			nil,
-		)
 	}
 	eng.RelMgr = relationship.NewManager(eng.AgentOrder, cfg.Social)
 
@@ -397,6 +347,257 @@ func NewEngine(cfg *config.Bundle, store *storage.SQLiteStore, newWorld bool) (*
 	)
 
 	return eng, nil
+}
+
+// AgentInstanceMeta records provenance from AgentLibrary without coupling the world instance to library edits.
+type AgentInstanceMeta struct {
+	SourceProfileID     string
+	ProfileVersion      int
+	MotivationOverrides map[string]config.MotivationModuleEntry
+}
+
+func (e *Engine) initAgentLocked(ch config.CharacterConfig, meta AgentInstanceMeta, renameHome bool) (*agent.Agent, error) {
+	startPt := config.Point{X: 30, Y: 28}
+	if e.Map != nil {
+		if target, ok := e.Map.GetTarget(ch.Home); ok {
+			startPt = target.Entrance
+		}
+		if renameHome && ch.Home != "" {
+			e.Map.RenameBuilding(ch.Home, ch.Name+"宅")
+		}
+	}
+	ag := agent.NewFromConfig(ch, startPt)
+	ag.SourceProfileID = meta.SourceProfileID
+	ag.ProfileVersion = meta.ProfileVersion
+	ag.JoinedAtWorldSec = e.Clock.WorldSeconds
+	e.Agents[ag.ID] = ag
+	e.AgentOrder = append(e.AgentOrder, ag.ID)
+	pst := e.Psych.InitAgent(ag.ID, ag.Personality, ag.Age)
+	if ch.Gender != "" && pst.Drives != nil && pst.Drives.Identity != nil {
+		switch ch.Gender {
+		case "Male":
+			pst.Drives.Identity.GenderIdentity = drives.GenderMale
+			pst.Drives.Identity.SexualAttraction = drives.AttractionSpectrum{Female: 0.85, Male: 0.10, NonBinary: 0.15, Known: true}
+			pst.Drives.Identity.RomanticAttraction = drives.AttractionSpectrum{Female: 0.85, Male: 0.10, NonBinary: 0.15, Known: true}
+		case "Female":
+			pst.Drives.Identity.GenderIdentity = drives.GenderFemale
+			pst.Drives.Identity.SexualAttraction = drives.AttractionSpectrum{Male: 0.85, Female: 0.10, NonBinary: 0.15, Known: true}
+			pst.Drives.Identity.RomanticAttraction = drives.AttractionSpectrum{Male: 0.85, Female: 0.10, NonBinary: 0.15, Known: true}
+		}
+	}
+	e.MetaMgr.InitAgent(ag.ID, ag.Personality, pst.SelfConcept.Core.SelfAcceptance, pst.SelfConcept.Core.EmotionalAwareness, pst.SelfConcept.Core.ShameSensitivity)
+	var baseP *drives.AttractionPreferenceProfile
+	if pst.Drives != nil {
+		baseP = pst.Drives.Preferences
+	}
+	e.ExpMgr.InitAgent(ag.ID, baseP)
+	e.Courtship.InitAgent(ag.ID, ag.Personality)
+	e.Intimacy.InitAgent(ag.ID, ag.Age, ag.Personality)
+	e.Consent.InitAgent(ag.ID, ag.Age, ag.Age > 0, ag.Personality)
+	e.RelStructs.InitAgent(ag.ID, ag.Personality)
+	e.SocialInfo.InitAgent(ag.ID, ag.Personality)
+	e.LongTerm.InitAgent(ag.ID, ag.Personality)
+	e.Conflict.InitAgent(ag.ID, ag.Personality)
+	e.Goals.InitAgent(ag.ID, ag.Occupation, ag.Likes, ag.Personality, ag.HomeID, ag.WorkplaceID, e.validGoalLocations(), "", e.Clock.WorldSeconds)
+	e.Planning.InitAgent(ag.ID, ag.Personality)
+	e.Groups.InitAgent(ag.ID, ag.Personality)
+	if e.PsychSexual != nil && e.PsychSexual.Enabled {
+		chCopy := ch
+		e.PsychSexual.InitAgent(ag, &chCopy, e.Clock.WorldSeconds)
+	}
+	if e.EnablePsychsexual && e.VillagePsych != nil {
+		chCopy := ch
+		e.InitVillagePsychAgentCfg(ag, chCopy.PsychSexual)
+	}
+	for modID, entry := range meta.MotivationOverrides {
+		if e.Motivation != nil {
+			w := entry.Weight
+			if w == 0 && entry.Mode == string(motivation.ModeActive) {
+				w = 1.0
+			}
+			_ = e.Motivation.SetAgentOverride(ag.ID, motivation.ModuleID(modID), motivation.ModuleMode(entry.Mode), w)
+		}
+	}
+	e.Bus.Emit(
+		e.Clock.WorldSeconds,
+		event.AgentCreated,
+		[]string{ag.ID},
+		event.Location{X: ag.X, Y: ag.Y, Target: ch.Home},
+		fmt.Sprintf("%s来到这个世界。", ag.Name),
+		map[string]any{"source_profile_id": meta.SourceProfileID, "profile_version": meta.ProfileVersion},
+		nil,
+	)
+	return ag, nil
+}
+
+// AddAgent safely adds a new adult resident at a simulation step boundary, checking capacity and initializing all subsystems.
+func (e *Engine) AddAgent(ch config.CharacterConfig, meta AgentInstanceMeta) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	if strings.TrimSpace(ch.ID) == "" {
+		return fmt.Errorf("agent id must not be empty")
+	}
+	if strings.TrimSpace(ch.Name) == "" {
+		return fmt.Errorf("agent name must not be empty")
+	}
+	if ch.Age < 18 {
+		return fmt.Errorf("agent %q must be adult (>=18), got %d", ch.ID, ch.Age)
+	}
+	if _, exists := e.Agents[ch.ID]; exists {
+		return fmt.Errorf("agent %q already exists in world", ch.ID)
+	}
+
+	if e.Map != nil {
+		occ := make(map[string]int, len(e.Agents))
+		for _, existing := range e.Agents {
+			if existing.HomeID != "" {
+				occ[existing.HomeID]++
+			}
+		}
+		var resIDs []string
+		var workIDs []string
+		totalCap := 0
+		for id, b := range e.Map.Buildings {
+			if b.Type == "residential" || strings.HasPrefix(id, "house_") {
+				resIDs = append(resIDs, id)
+				cap := b.Capacity
+				if cap <= 0 {
+					cap = 1
+				}
+				totalCap += cap
+			} else {
+				workIDs = append(workIDs, id)
+			}
+		}
+		sort.Strings(resIDs)
+		sort.Strings(workIDs)
+
+		if len(resIDs) > 0 {
+			if len(e.Agents) >= totalCap {
+				return fmt.Errorf("residential capacity full (%d/%d): cannot add %s without removing a resident or expanding housing", len(e.Agents), totalCap, ch.Name)
+			}
+			if ch.Home != "" {
+				b, ok := e.Map.Buildings[ch.Home]
+				if !ok {
+					return fmt.Errorf("home building %q does not exist on map", ch.Home)
+				}
+				cap := b.Capacity
+				if cap <= 0 {
+					cap = 1
+				}
+				if occ[ch.Home] >= cap {
+					return fmt.Errorf("home %q is at capacity (%d/%d)", ch.Home, occ[ch.Home], cap)
+				}
+			} else {
+				bestID := ""
+				bestOcc := 1 << 30
+				for _, rid := range resIDs {
+					b := e.Map.Buildings[rid]
+					cap := b.Capacity
+					if cap <= 0 {
+						cap = 1
+					}
+					if occ[rid] < cap && occ[rid] < bestOcc {
+						bestOcc = occ[rid]
+						bestID = rid
+					}
+				}
+				if bestID == "" {
+					return fmt.Errorf("no residential building with free capacity")
+				}
+				ch.Home = bestID
+			}
+		}
+		if ch.Workplace == "" && len(workIDs) > 0 {
+			ch.Workplace = workIDs[0]
+		}
+	}
+
+	if ch.Schedule.WakeHour == 0 && ch.Schedule.SleepHour == 0 {
+		ch.Schedule = config.CharacterSchedule{WakeHour: 7, SleepHour: 23, WorkStart: 9, WorkEnd: 17}
+	}
+	if ch.Appearance.WalkSpeed <= 0 {
+		ch.Appearance.WalkSpeed = 1.85
+	}
+	if ch.Appearance.Height <= 0 {
+		ch.Appearance.Height = 1.0
+	}
+
+	ag, err := e.initAgentLocked(ch, meta, false)
+	if err != nil {
+		return err
+	}
+	if e.PrivateSpace != nil && ch.Home != "" {
+		e.PrivateSpace.RegisterSpace(ch.Home, ag.ID, "residence", 0.90)
+	}
+	if e.RelMgr != nil {
+		e.RelMgr.EnsureAgents(e.AgentOrder)
+	}
+	return nil
+}
+
+// RemoveAgent safely removes a resident from the running world, cancelling active interactions and cleaning directed state while preserving historical events.
+func (e *Engine) RemoveAgent(agentID string) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	ag, ok := e.Agents[agentID]
+	if !ok {
+		return fmt.Errorf("agent %q not found in world", agentID)
+	}
+	if e.IntMgr != nil {
+		partners := e.IntMgr.CancelAgentInteractions(agentID, e.Clock.WorldSeconds)
+		for _, pid := range partners {
+			if p := e.Agents[pid]; p != nil {
+				p.InteractionID = ""
+			}
+		}
+	}
+	if e.RelMgr != nil {
+		e.RelMgr.RemoveAgent(agentID)
+	}
+	delete(e.Agents, agentID)
+	filtered := make([]string, 0, len(e.AgentOrder))
+	for _, id := range e.AgentOrder {
+		if id != agentID {
+			filtered = append(filtered, id)
+		}
+	}
+	e.AgentOrder = filtered
+	delete(e.LastBreakdowns, agentID)
+	delete(e.villagePsychAgents, agentID)
+
+	e.Bus.Emit(
+		e.Clock.WorldSeconds,
+		event.Type("AGENT_REMOVED"),
+		[]string{agentID},
+		event.Location{X: ag.X, Y: ag.Y, Target: ag.HomeID},
+		fmt.Sprintf("%s离开了这个世界。", ag.Name),
+		map[string]any{"source_profile_id": ag.SourceProfileID},
+		nil,
+	)
+	return nil
+}
+
+// SetAgentProvenance updates provenance metadata and per-agent motivation overrides after world creation.
+func (e *Engine) SetAgentProvenance(agentID, sourceProfileID string, profileVersion int, overrides map[string]config.MotivationModuleEntry) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if ag, ok := e.Agents[agentID]; ok {
+		ag.SourceProfileID = sourceProfileID
+		ag.ProfileVersion = profileVersion
+		ag.JoinedAtWorldSec = e.Clock.WorldSeconds
+	}
+	if e.Motivation != nil {
+		for modID, entry := range overrides {
+			w := entry.Weight
+			if w == 0 && entry.Mode == "active" {
+				w = 1.0
+			}
+			_ = e.Motivation.SetAgentOverride(agentID, motivation.ModuleID(modID), motivation.ModuleMode(entry.Mode), w)
+		}
+	}
 }
 
 // InitVillagePsychAgent registers an agent into VillageAdapter using an explicit preset or personality-derived preset.

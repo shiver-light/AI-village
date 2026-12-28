@@ -414,6 +414,81 @@ func (s *WorldSession) GetMetrics() map[string]any {
 	return eng.Metrics()
 }
 
+// AddAgent safely adds a new adult agent to the world at a simulation step boundary.
+func (s *WorldSession) AddAgent(ch config.CharacterConfig, meta app.AgentInstanceMeta) error {
+	if !s.execMu.TryLock() {
+		return ErrSimulationAlreadyRunning
+	}
+	defer s.execMu.Unlock()
+
+	s.mu.Lock()
+	if s.state == StateClosed {
+		s.mu.Unlock()
+		return ErrWorldClosed
+	}
+	eng := s.engine
+	s.mu.Unlock()
+
+	if eng == nil {
+		return ErrWorldClosed
+	}
+	if err := eng.AddAgent(ch, meta); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	if s.cfg != nil {
+		s.cfg.Characters = append(s.cfg.Characters, ch)
+	}
+	s.mu.Unlock()
+	return nil
+}
+
+// RemoveAgent safely removes an agent from the world at a simulation step boundary.
+func (s *WorldSession) RemoveAgent(agentID string) error {
+	if !s.execMu.TryLock() {
+		return ErrSimulationAlreadyRunning
+	}
+	defer s.execMu.Unlock()
+
+	s.mu.Lock()
+	if s.state == StateClosed {
+		s.mu.Unlock()
+		return ErrWorldClosed
+	}
+	eng := s.engine
+	s.mu.Unlock()
+
+	if eng == nil {
+		return ErrWorldClosed
+	}
+	if err := eng.RemoveAgent(agentID); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	if s.cfg != nil {
+		filtered := make([]config.CharacterConfig, 0, len(s.cfg.Characters))
+		for _, ch := range s.cfg.Characters {
+			if ch.ID != agentID {
+				filtered = append(filtered, ch)
+			}
+		}
+		s.cfg.Characters = filtered
+	}
+	s.mu.Unlock()
+	return nil
+}
+
+// SetAgentProvenance records the AgentLibrary provenance on an instantiated world agent.
+func (s *WorldSession) SetAgentProvenance(agentID, sourceProfileID string, profileVersion int, overrides map[string]config.MotivationModuleEntry) {
+	s.mu.RLock()
+	eng := s.engine
+	s.mu.RUnlock()
+	if eng == nil {
+		return
+	}
+	eng.SetAgentProvenance(agentID, sourceProfileID, profileVersion, overrides)
+}
+
 func (s *WorldSession) Close() error {
 	s.Cancel()
 	s.mu.Lock()

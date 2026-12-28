@@ -194,6 +194,85 @@ final class EngineService: ObservableObject {
         }
     }
 
+    func addAgentToActiveWorld(profileID: String) async -> Bool {
+        guard let mgr = manager, let wid = activeWorldID else { return false }
+        do {
+            let payload = try JSONSerialization.data(withJSONObject: ["profile_id": profileID])
+            guard let jsonStr = String(data: payload, encoding: .utf8) else { return false }
+            _ = try await onQueue {
+                var err: NSError?
+                let r = mgr.addAgent(toWorldJSON: wid, requestJSON: jsonStr, error: &err)
+                if let err { throw err }
+                return r
+            }
+            await refreshActiveWorldDetails()
+            await refreshAll()
+            return true
+        } catch {
+            self.lastError = error.localizedDescription
+            return false
+        }
+    }
+
+    func addInlineAgentToActiveWorld(_ profile: CharacterTemplateItem) async -> Bool {
+        guard let mgr = manager, let wid = activeWorldID else { return false }
+        do {
+            let wrapper = ["profile": profile]
+            let payload = try JSONEncoder().encode(wrapper)
+            guard let jsonStr = String(data: payload, encoding: .utf8) else { return false }
+            _ = try await onQueue {
+                var err: NSError?
+                let r = mgr.addAgent(toWorldJSON: wid, requestJSON: jsonStr, error: &err)
+                if let err { throw err }
+                return r
+            }
+            await refreshActiveWorldDetails()
+            await refreshAll()
+            return true
+        } catch {
+            self.lastError = error.localizedDescription
+            return false
+        }
+    }
+
+    func generateAndAddAgentToActiveWorld(saveToLibrary: Bool = false) async -> Bool {
+        guard let mgr = manager, let wid = activeWorldID else { return false }
+        do {
+            let payload = try JSONSerialization.data(withJSONObject: ["save_to_library": saveToLibrary])
+            guard let jsonStr = String(data: payload, encoding: .utf8) else { return false }
+            _ = try await onQueue {
+                var err: NSError?
+                let r = mgr.generateAndAddAgent(toWorldJSON: wid, reqJSON: jsonStr, error: &err)
+                if let err { throw err }
+                return r
+            }
+            await refreshActiveWorldDetails()
+            await refreshAll()
+            return true
+        } catch {
+            self.lastError = error.localizedDescription
+            return false
+        }
+    }
+
+    func removeAgentFromActiveWorld(agentID: String) async -> Bool {
+        guard let mgr = manager, let wid = activeWorldID else { return false }
+        do {
+            _ = try await onQueue {
+                var err: NSError?
+                let r = mgr.removeAgent(fromWorld: wid, agentID: agentID, error: &err)
+                if let err { throw err }
+                return r
+            }
+            await refreshActiveWorldDetails()
+            await refreshAll()
+            return true
+        } catch {
+            self.lastError = error.localizedDescription
+            return false
+        }
+    }
+
     func exportAgent(id: String, format: String) async -> String? {
         guard let mgr = manager else { return nil }
         do {

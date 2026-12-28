@@ -922,6 +922,7 @@ func (e *Engine) stepSimLocked(simDt float64, dayChanged bool) {
 			isBadWeather,
 			ag.Indoors,
 		)
+		e.clampDisabledModuleNeedsLocked(ag)
 		ag.Emotions.Update(
 			simDt,
 			e.Cfg.Behaviors.EmotionRates.BaselineRecoveryPerHour,
@@ -1114,6 +1115,22 @@ func (e *Engine) stepSimLocked(simDt float64, dayChanged bool) {
 			_ = e.saveSnapshotLocked()
 			e.LastSnapAt = time.Now()
 		}
+	}
+}
+
+func (e *Engine) clampDisabledModuleNeedsLocked(ag *agent.Agent) {
+	if ag == nil || e.Motivation == nil {
+		return
+	}
+	if m, _, _ := e.Motivation.Resolve(ag.ID, motivation.ModPhysiology); m != motivation.ModeActive {
+		ag.Needs.Hunger = 1.0
+		ag.Needs.Energy = 1.0
+	}
+	if m, _, _ := e.Motivation.Resolve(ag.ID, motivation.ModRest); m != motivation.ModeActive {
+		ag.Needs.Comfort = 1.0
+	}
+	if m, _, _ := e.Motivation.Resolve(ag.ID, motivation.ModEntertainment); m != motivation.ModeActive {
+		ag.Needs.Entertainment = 1.0
 	}
 }
 

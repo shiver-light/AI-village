@@ -167,3 +167,22 @@ func TestMotivationRegistry_NoUrgentInterruptionWhenPhysiologyOff(t *testing.T) 
 		t.Fatalf("expected needsUrgentInterruption=false when ModPhysiology is off")
 	}
 }
+
+func TestMotivationRegistry_LockNeedsWhenModulesDisabled(t *testing.T) {
+	eng := loadTest12World(t, true, false)
+	_ = eng.Motivation.SetWorldModule(motivation.ModPhysiology, motivation.ModeOff, 1.0)
+	_ = eng.Motivation.SetWorldModule(motivation.ModRest, motivation.ModeOff, 1.0)
+	_ = eng.Motivation.SetWorldModule(motivation.ModEntertainment, motivation.ModeOff, 1.0)
+
+	ag := eng.Agents["npc_01"]
+	ag.Needs.Hunger = 0.05
+	ag.Needs.Energy = 0.05
+	ag.Needs.Comfort = 0.10
+	ag.Needs.Entertainment = 0.10
+
+	eng.clampDisabledModuleNeedsLocked(ag)
+	if ag.Needs.Hunger != 1.0 || ag.Needs.Energy != 1.0 || ag.Needs.Comfort != 1.0 || ag.Needs.Entertainment != 1.0 {
+		t.Fatalf("expected disabled module needs locked at 1.0, got hunger=%.2f energy=%.2f comfort=%.2f ent=%.2f",
+			ag.Needs.Hunger, ag.Needs.Energy, ag.Needs.Comfort, ag.Needs.Entertainment)
+	}
+}

@@ -338,6 +338,21 @@ func TestMicrocosmManager_WorldLifecycleAndTemplates(t *testing.T) {
 	if evs, err := sess.GetEventsJSON(10); err != nil || len(evs) < 2 {
 		t.Fatalf("GetEventsJSON failed: %v", err)
 	}
+	if layout, err := sess.GetMapLayoutJSON(); err != nil || len(layout) < 20 {
+		t.Fatalf("GetMapLayoutJSON failed: %v", err)
+	}
+	if obs, err := sess.GetAgentsObservationJSON(); err != nil || len(obs) < 20 {
+		t.Fatalf("GetAgentsObservationJSON failed: %v", err)
+	}
+	if locs, err := sess.GetLocationDetailsJSON(); err != nil || len(locs) < 20 {
+		t.Fatalf("GetLocationDetailsJSON failed: %v", err)
+	}
+	if pev, err := sess.GetEventsPaginatedJSON(0, 10, "", "", "all"); err != nil || len(pev) < 2 {
+		t.Fatalf("GetEventsPaginatedJSON failed: %v", err)
+	}
+	if chr, err := sess.GetDailyChronicleJSON(1); err != nil || len(chr) < 10 {
+		t.Fatalf("GetDailyChronicleJSON failed: %v", err)
+	}
 	if err := sess.SaveManualCheckpoint(); err != nil {
 		t.Fatalf("SaveManualCheckpoint: %v", err)
 	}

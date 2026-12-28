@@ -31,6 +31,33 @@ final class MicrocosmTests: XCTestCase {
         let sess = try mgr!.openWorldSession("mc_t1")
 
         try sess.stepSimulation(1800)
+
+        // M2.4 Observation tests: map layout, agent observations, locations, paginated events, chronicle
+        var mapErr: NSError?
+        let mapJSON = sess.getMapLayoutJSON(&mapErr)
+        XCTAssertNil(mapErr)
+        XCTAssertTrue(mapJSON.contains("buildings"))
+
+        var obsErr: NSError?
+        let obsJSON = sess.getAgentsObservationJSON(&obsErr)
+        XCTAssertNil(obsErr)
+        XCTAssertTrue(obsJSON.contains("behavior_visual"))
+
+        var locErr: NSError?
+        let locJSON = sess.getLocationDetailsJSON(&locErr)
+        XCTAssertNil(locErr)
+        XCTAssertTrue(locJSON.contains("privacy"))
+
+        var pevErr: NSError?
+        let pevJSON = sess.getEventsPaginatedJSON(0, limit: 10, actorFilter: "", locationFilter: "", categoryFilter: "all", error: &pevErr)
+        XCTAssertNil(pevErr)
+        XCTAssertFalse(pevJSON.isEmpty)
+
+        var chErr: NSError?
+        let chJSON = sess.getDailyChronicleJSON(1, error: &chErr)
+        XCTAssertNil(chErr)
+        XCTAssertTrue(chJSON.contains("total_events"))
+
         try sess.pauseWorld()
         try sess.resumeWorld()
         try sess.saveManualCheckpoint()

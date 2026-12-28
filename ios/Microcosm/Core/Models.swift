@@ -265,6 +265,79 @@ struct ParameterMetadataItem: Identifiable, Decodable, Hashable {
     let engine_role: String
 }
 
+struct BuildingViewItem: Identifiable, Decodable, Hashable {
+    let id: String
+    let name: String
+    let type: String
+    let x: Int
+    let y: Int
+    let w: Int
+    let h: Int
+    let capacity: Int
+    let occupants: Int
+    let privacy: Double
+}
+
+struct MapLayoutItem: Decodable {
+    let world_id: String
+    let world_name: String
+    let template: String
+    let width: Int
+    let height: Int
+    let day: Int
+    let phase: String
+    let weather: String
+    let buildings: [BuildingViewItem]
+}
+
+struct AgentAppearanceItem: Decodable, Hashable {
+    let clothing_color: String
+    let hair_color: String
+    let hair_style: String
+    let height: Double
+    let accessory: String
+}
+
+struct AgentObservationItem: Identifiable, Decodable, Hashable {
+    let id: String
+    let name: String
+    let gender: String
+    let age: Int
+    let occupation: String
+    let x: Double
+    let y: Double
+    let indoors: Bool
+    let building_id: String
+    let action_type: String
+    let action_target: String
+    let behavior_visual: String
+    let dominant_emotion: String
+    let happiness: Double
+    let anxiety: Double
+    let appearance: AgentAppearanceItem
+}
+
+struct LocationDetailItem: Identifiable, Decodable, Hashable {
+    let id: String
+    let name: String
+    let type: String
+    let capacity: Int
+    let privacy: Double
+    let occupant_ids: [String]?
+    let occupants: [String]?
+    let recent_events: [String]?
+}
+
+struct DailyChronicleItem: Decodable {
+    let day: Int
+    let total_events: Int
+    let highlights: [String]?
+    let relationship_notes: [String]?
+    let conflict_notes: [String]?
+    let group_notes: [String]?
+    let goal_notes: [String]?
+}
+
 struct SchedulerJobResult: Decodable {
     let job_id: String
     let status: String

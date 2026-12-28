@@ -11,12 +11,16 @@
 		1311328133283F1E1EA8720A /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A6F8C375E4D5CF5B5370C684 /* Localizable.strings */; };
 		1966C92D434941475C013E01 /* CreateWorldSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F068ACDF69BFAFFCBCB1A887 /* CreateWorldSheet.swift */; };
 		1D4B9C586E6AD7B80E34DB36 /* WorldsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD2C5C755562D6C5D5861C1 /* WorldsView.swift */; };
+		277B139ADDB1155EFBEBCC1B /* AgentEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 321F4C9B4748DD9ECE88C51D /* AgentEditorView.swift */; };
+		2F43F9C5F106CD5A266FB126 /* TemplateEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF2A7F22E2F9D2B29B7E7979 /* TemplateEditorView.swift */; };
 		5663EBA89683685718DA2D28 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00D24D70F7E914FB5782425F /* Models.swift */; };
+		583A74A9F56D8B7B4999688F /* WorldObservationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDB39DEB8442EA91B08E87E7 /* WorldObservationView.swift */; };
 		5A6C987E3767D0584601C11F /* SimulationDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FEEB04431803379FE92C79 /* SimulationDetailView.swift */; };
 		653FAAD592CC5F4D737B9CCE /* MicrocosmApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F37AE954A7611918567A849 /* MicrocosmApp.swift */; };
 		6597AC255ED4FA4053E3562C /* AgentsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B2AD811D5EA0ECA7C30749F /* AgentsView.swift */; };
 		8F0072E4B892109B0CA6FBA9 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C4CE5783AB4FBFCFECB0316 /* Theme.swift */; };
 		A1942DE6C98982FF157774EF /* EngineService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F86F9129DF3D17E52755642D /* EngineService.swift */; };
+		B4ECBD95091FE868A8B97E35 /* WorldMapScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F99A4CCD27D950C8CFDF116 /* WorldMapScene.swift */; };
 		B5E8E53E73ECC94F9EFD2040 /* TemplatesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFAFED001462CC2F91BBBF4A /* TemplatesView.swift */; };
 		BAEC0CD893AF8C59982D5638 /* configs in Resources */ = {isa = PBXBuildFile; fileRef = F5E476D67173C5489721A1D9 /* configs */; };
 		D380829A2A0139FD1EE12CCE /* MicrocosmTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E289A3AACAE83C6492F6F880 /* MicrocosmTests.swift */; };
@@ -38,15 +42,19 @@
 		00D24D70F7E914FB5782425F /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		104C2F846BA594FFC1E00A0D /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabView.swift; sourceTree = "<group>"; };
 		1C4CE5783AB4FBFCFECB0316 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		321F4C9B4748DD9ECE88C51D /* AgentEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentEditorView.swift; sourceTree = "<group>"; };
 		3FFB15BCDEF5A9F29F499161 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		410592D04843E2F3F3B927D3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		5B2AD811D5EA0ECA7C30749F /* AgentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentsView.swift; sourceTree = "<group>"; };
+		5F99A4CCD27D950C8CFDF116 /* WorldMapScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldMapScene.swift; sourceTree = "<group>"; };
 		8A0FEA3F66B08B0668126B09 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		8F37AE954A7611918567A849 /* MicrocosmApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicrocosmApp.swift; sourceTree = "<group>"; };
 		B157C253A351A6D9B97E4EB8 /* MicrocosmTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = MicrocosmTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BC14B09B56C8393B17F94243 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		DF2A7F22E2F9D2B29B7E7979 /* TemplateEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplateEditorView.swift; sourceTree = "<group>"; };
 		E289A3AACAE83C6492F6F880 /* MicrocosmTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicrocosmTests.swift; sourceTree = "<group>"; };
 		EA347DD0A48A73C73C28E990 /* SimulationCore.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = SimulationCore.xcframework; path = Frameworks/SimulationCore.xcframework; sourceTree = "<group>"; };
+		EDB39DEB8442EA91B08E87E7 /* WorldObservationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldObservationView.swift; sourceTree = "<group>"; };
 		F068ACDF69BFAFFCBCB1A887 /* CreateWorldSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateWorldSheet.swift; sourceTree = "<group>"; };
 		F1FEEB04431803379FE92C79 /* SimulationDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulationDetailView.swift; sourceTree = "<group>"; };
 		F5E476D67173C5489721A1D9 /* configs */ = {isa = PBXFileReference; lastKnownFileType = folder; name = configs; path = ../configs; sourceTree = SOURCE_ROOT; };
@@ -96,6 +104,7 @@
 			isa = PBXGroup;
 			children = (
 				452CE73C54A1B61AE4CB881E /* Agents */,
+				67920802E381F05DE3A789D9 /* Observation */,
 				BC5D020006B89C0E2B300054 /* Settings */,
 				63A749C3A653A08FEDE1B50C /* Simulation */,
 				682E742D823C5BC29391EC96 /* Templates */,
@@ -116,6 +125,7 @@
 		452CE73C54A1B61AE4CB881E /* Agents */ = {
 			isa = PBXGroup;
 			children = (
+				321F4C9B4748DD9ECE88C51D /* AgentEditorView.swift */,
 				5B2AD811D5EA0ECA7C30749F /* AgentsView.swift */,
 			);
 			path = Agents;
@@ -142,9 +152,19 @@
 			path = Microcosm;
 			sourceTree = "<group>";
 		};
+		67920802E381F05DE3A789D9 /* Observation */ = {
+			isa = PBXGroup;
+			children = (
+				5F99A4CCD27D950C8CFDF116 /* WorldMapScene.swift */,
+				EDB39DEB8442EA91B08E87E7 /* WorldObservationView.swift */,
+			);
+			path = Observation;
+			sourceTree = "<group>";
+		};
 		682E742D823C5BC29391EC96 /* Templates */ = {
 			isa = PBXGroup;
 			children = (
+				DF2A7F22E2F9D2B29B7E7979 /* TemplateEditorView.swift */,
 				FFAFED001462CC2F91BBBF4A /* TemplatesView.swift */,
 			);
 			path = Templates;
@@ -301,6 +321,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				277B139ADDB1155EFBEBCC1B /* AgentEditorView.swift in Sources */,
 				6597AC255ED4FA4053E3562C /* AgentsView.swift in Sources */,
 				1966C92D434941475C013E01 /* CreateWorldSheet.swift in Sources */,
 				A1942DE6C98982FF157774EF /* EngineService.swift in Sources */,
@@ -309,8 +330,11 @@
 				D89D083AC2F40D1B92C52FA3 /* RootTabView.swift in Sources */,
 				FEB4E9BE1ED58C530032FA7D /* SettingsView.swift in Sources */,
 				5A6C987E3767D0584601C11F /* SimulationDetailView.swift in Sources */,
+				2F43F9C5F106CD5A266FB126 /* TemplateEditorView.swift in Sources */,
 				B5E8E53E73ECC94F9EFD2040 /* TemplatesView.swift in Sources */,
 				8F0072E4B892109B0CA6FBA9 /* Theme.swift in Sources */,
+				B4ECBD95091FE868A8B97E35 /* WorldMapScene.swift in Sources */,
+				583A74A9F56D8B7B4999688F /* WorldObservationView.swift in Sources */,
 				1D4B9C586E6AD7B80E34DB36 /* WorldsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

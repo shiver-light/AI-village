@@ -12,6 +12,12 @@ struct SimulationDetailView: View {
                     LabeledContent("天气与阶段", value: "\(ws.weather) · \(ws.phase)")
                     LabeledContent("状态", value: ws.paused ? "已暂停" : (service.isComputing ? "仿真推进中" : "就绪"))
                     LabeledContent("居民 / 事件", value: "\(ws.population) 人 · \(ws.event_seq) 条事件")
+                    NavigationLink {
+                        WorldObservationView(service: service)
+                    } label: {
+                        Label("进入世界观察 (地图 / 场所 / 纪事)", systemImage: "map")
+                            .foregroundStyle(MicrocosmTheme.sageAccent)
+                    }
                 }
 
                 Section("仿真控制") {

@@ -16,6 +16,11 @@ final class EngineService: ObservableObject {
     @Published var worldState: WorldStateDetail?
     @Published var activeAgents: [AgentSummary] = []
     @Published var activeEvents: [WorldEventItem] = []
+    @Published var mapLayout: MapLayoutItem?
+    @Published var agentObservations: [AgentObservationItem] = []
+    @Published var locationDetails: [LocationDetailItem] = []
+    @Published var timelineEvents: [WorldEventItem] = []
+    @Published var dailyChronicle: DailyChronicleItem?
     @Published var activeJob: SchedulerJobResult?
     @Published var isComputing: Bool = false
     @Published var lastError: String = ""
@@ -280,6 +285,7 @@ final class EngineService: ObservableObject {
             self.worldState = try dec.decode(WorldStateDetail.self, from: Data(wsRaw.utf8))
             self.activeAgents = try dec.decode([AgentSummary].self, from: Data(agRaw.utf8))
             self.activeEvents = try dec.decode([WorldEventItem].self, from: Data(evRaw.utf8))
+            await refreshObservationData()
         } catch {
             self.lastError = error.localizedDescription
         }
@@ -639,6 +645,69 @@ final class EngineService: ObservableObject {
         @unknown default: thermal = "nominal"
         }
         return (bat, lowPower, thermal, "normal")
+    }
+
+    func refreshObservationData() async {
+        guard let sess = activeSession else { return }
+        do {
+            let (mapRaw, obsRaw, locRaw) = try await onQueue { () -> (String, String, String) in
+                var e1: NSError?
+                let m = sess.getMapLayoutJSON(&e1)
+                if let e1 { throw e1 }
+                var e2: NSError?
+                let o = sess.getAgentsObservationJSON(&e2)
+                if let e2 { throw e2 }
+                var e3: NSError?
+                let l = sess.getLocationDetailsJSON(&e3)
+                if let e3 { throw e3 }
+                return (m, o, l)
+            }
+            let dec = JSONDecoder()
+            self.mapLayout = try dec.decode(MapLayoutItem.self, from: Data(mapRaw.utf8))
+            self.agentObservations = try dec.decode([AgentObservationItem].self, from: Data(obsRaw.utf8))
+            self.locationDetails = try dec.decode([LocationDetailItem].self, from: Data(locRaw.utf8))
+            if let day = self.worldState?.day {
+                await loadChronicle(day: day)
+            }
+            await loadTimelineEvents(offset: 0, limit: 40, actor: "", location: "", category: "all")
+        } catch {
+            self.lastError = error.localizedDescription
+        }
+    }
+
+    func loadTimelineEvents(offset: Int, limit: Int, actor: String, location: String, category: String) async {
+        guard let sess = activeSession else { return }
+        do {
+            let raw = try await onQueue {
+                var err: NSError?
+                let r = sess.getEventsPaginatedJSON(offset, limit: limit, actorFilter: actor, locationFilter: location, categoryFilter: category, error: &err)
+                if let err { throw err }
+                return r
+            }
+            let list = (try? JSONDecoder().decode([WorldEventItem].self, from: Data(raw.utf8))) ?? []
+            if offset == 0 {
+                self.timelineEvents = list
+            } else {
+                self.timelineEvents.append(contentsOf: list)
+            }
+        } catch {
+            self.lastError = error.localizedDescription
+        }
+    }
+
+    func loadChronicle(day: Int) async {
+        guard let sess = activeSession else { return }
+        do {
+            let raw = try await onQueue {
+                var err: NSError?
+                let r = sess.getDailyChronicleJSON(day, error: &err)
+                if let err { throw err }
+                return r
+            }
+            self.dailyChronicle = try JSONDecoder().decode(DailyChronicleItem.self, from: Data(raw.utf8))
+        } catch {
+            self.lastError = error.localizedDescription
+        }
     }
 
     private func onQueue<T>(_ block: @escaping () throws -> T) async throws -> T {

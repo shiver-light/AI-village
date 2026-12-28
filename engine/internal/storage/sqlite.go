@@ -1084,3 +1084,74 @@ func (s *SQLiteStore) CountEvents() int64 {
 	_ = s.db.QueryRow(`SELECT COUNT(*) FROM events`).Scan(&cnt)
 	return cnt
 }
+
+func (s *SQLiteStore) QueryEvents(worldID string, offset, limit int, actorFilter, locationFilter string) ([]event.Event, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := s.db.Query(`
+		SELECT event_id, sequence, world_id, world_time, event_type, actor_ids_json, location_json, summary, payload_json, cause_ids_json
+		FROM events
+		WHERE world_id = ?
+		ORDER BY sequence DESC
+		LIMIT ? OFFSET ?`, worldID, limit*4, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanEvents(rows, actorFilter, locationFilter, limit)
+}
+
+func (s *SQLiteStore) QueryEventsByTimeRange(worldID string, startTime, endTime int64) ([]event.Event, error) {
+	rows, err := s.db.Query(`
+		SELECT event_id, sequence, world_id, world_time, event_type, actor_ids_json, location_json, summary, payload_json, cause_ids_json
+		FROM events
+		WHERE world_id = ? AND world_time >= ? AND world_time < ?
+		ORDER BY sequence ASC
+		LIMIT 500`, worldID, startTime, endTime)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanEvents(rows, "", "", 500)
+}
+
+func scanEvents(rows *sql.Rows, actorFilter, locationFilter string, limit int) ([]event.Event, error) {
+	var out []event.Event
+	for rows.Next() {
+		var ev event.Event
+		var actorsRaw, locRaw string
+		var payloadRaw, causeRaw sql.NullString
+		if err := rows.Scan(&ev.EventID, &ev.Sequence, &ev.WorldID, &ev.WorldTime, &ev.EventType, &actorsRaw, &locRaw, &ev.Summary, &payloadRaw, &causeRaw); err != nil {
+			return nil, err
+		}
+		_ = json.Unmarshal([]byte(actorsRaw), &ev.ActorIDs)
+		_ = json.Unmarshal([]byte(locRaw), &ev.Location)
+		if payloadRaw.Valid && payloadRaw.String != "" {
+			_ = json.Unmarshal([]byte(payloadRaw.String), &ev.Payload)
+		}
+		if causeRaw.Valid && causeRaw.String != "" {
+			_ = json.Unmarshal([]byte(causeRaw.String), &ev.CauseEventIDs)
+		}
+		if actorFilter != "" {
+			matched := false
+			for _, a := range ev.ActorIDs {
+				if a == actorFilter {
+					matched = true
+					break
+				}
+			}
+			if !matched {
+				continue
+			}
+		}
+		if locationFilter != "" && ev.Location.Target != locationFilter {
+			continue
+		}
+		out = append(out, ev)
+		if limit > 0 && len(out) >= limit {
+			break
+		}
+	}
+	return out, nil
+}

@@ -1,6 +1,7 @@
 package mobile
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,20 +13,18 @@ import (
 
 	"between-mountains/engine/internal/app"
 	"between-mountains/engine/internal/config"
+	simruntime "between-mountains/engine/internal/runtime"
 	"between-mountains/engine/internal/storage"
 )
 
-const Version = "0.1.0-m0"
+const Version = "0.2.0-m1.2"
 
-// Session encapsulates an isolated world engine and SQLite store instance
-// so multiple sessions or tests do not share mutable global state.
+// Session is a thin gomobile-compatible adapter over runtime.WorldSession.
 type Session struct {
 	mu       sync.Mutex
-	engine   *app.Engine
-	store    *storage.SQLiteStore
+	rt       *simruntime.WorldSession
 	dataRoot string
 	dbPath   string
-	steps    int64
 }
 
 var defaultSession = NewSession()
@@ -65,7 +64,7 @@ func SaveCheckpoint() error {
 	return defaultSession.SaveCheckpoint()
 }
 
-// CloseWorld saves no extra state and closes the SQLite database and engine in the default session.
+// CloseWorld closes the SQLite database and engine in the default session.
 func CloseWorld() error {
 	return defaultSession.CloseWorld()
 }
@@ -85,7 +84,7 @@ func (s *Session) OpenWorldWithOptions(configRoot string, dataRoot string, newWo
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if s.engine != nil || s.store != nil {
+	if s.rt != nil {
 		return errors.New("world already open; call CloseWorld first")
 	}
 	if configRoot == "" {
@@ -107,7 +106,7 @@ func (s *Session) OpenWorldWithOptions(configRoot string, dataRoot string, newWo
 		return fmt.Errorf("load config: %w", err)
 	}
 
-	// Enforce offline/no-LLM mode on mobile M0 probe.
+	// Enforce offline/no-LLM mode on mobile probe.
 	cfg.LLM.LLM.Enabled = false
 	cfg.LLM.LLM.Provider = "mock"
 	if population > 0 && population < len(cfg.Characters) {
@@ -131,14 +130,12 @@ func (s *Session) OpenWorldWithOptions(configRoot string, dataRoot string, newWo
 		_ = store.Close()
 		return fmt.Errorf("init engine: %w", err)
 	}
-	// Headless/mobile stepping advances explicitly via StepSim; keep Paused=false in snapshot.
 	eng.SetPaused(false)
 
-	s.engine = eng
-	s.store = store
+	cfgSnap := simruntime.NewConfigSnapshot(cfg.World.World.ID, cfg.World.World.Name, *cfg)
+	s.rt = simruntime.NewWorldSession(cfg.World.World.ID, eng, store, cfg, &cfgSnap)
 	s.dataRoot = dataRoot
 	s.dbPath = dbPath
-	s.steps = 0
 	return nil
 }
 
@@ -150,48 +147,26 @@ func (s *Session) StepSimulation(seconds int64) error {
 // StepSimulationWithTick advances the simulation by `seconds` using `tickSec` per step.
 func (s *Session) StepSimulationWithTick(seconds int64, tickSec float64) error {
 	s.mu.Lock()
-	eng := s.engine
+	rt := s.rt
 	s.mu.Unlock()
-	if eng == nil {
+	if rt == nil {
 		return errors.New("world is not open")
 	}
-	if seconds < 0 {
-		return errors.New("seconds must be non-negative")
-	}
-	if tickSec <= 0 {
-		tickSec = 10.0
-	}
-
-	remaining := float64(seconds)
-	var executed int64
-	for remaining > 1e-9 {
-		dt := tickSec
-		if remaining < dt {
-			dt = remaining
-		}
-		eng.StepSim(dt)
-		remaining -= dt
-		executed++
-	}
-
-	s.mu.Lock()
-	s.steps += executed
-	s.mu.Unlock()
-	return nil
+	return rt.AdvanceBy(context.Background(), seconds, tickSec)
 }
 
 // GetWorldStateJSON returns a compact JSON summary of the world state.
 func (s *Session) GetWorldStateJSON() (string, error) {
 	s.mu.Lock()
-	eng := s.engine
-	store := s.store
-	steps := s.steps
+	rt := s.rt
 	s.mu.Unlock()
-	if eng == nil {
+	if rt == nil {
 		return "", errors.New("world is not open")
 	}
 
-	view := eng.SnapshotView()
+	eng := rt.Engine()
+	store := rt.Store()
+	view := rt.GetWorldState()
 	var dbSize int64
 	if store != nil {
 		dbSize = store.DBSizeBytes()
@@ -226,7 +201,7 @@ func (s *Session) GetWorldStateJSON() (string, error) {
 		Weather:      string(view.Weather),
 		Population:   view.Population,
 		EventSeq:     eng.Bus.Sequence(),
-		StepsRun:     steps,
+		StepsRun:     rt.StepsRun(),
 		DBSizeBytes:  dbSize,
 		Seed:         eng.Seed,
 		RNGCalls:     eng.RNGCalls,
@@ -243,12 +218,12 @@ func (s *Session) GetWorldStateJSON() (string, error) {
 // GetAgentsJSON returns the current agents snapshot as a JSON array.
 func (s *Session) GetAgentsJSON() (string, error) {
 	s.mu.Lock()
-	eng := s.engine
+	rt := s.rt
 	s.mu.Unlock()
-	if eng == nil {
+	if rt == nil {
 		return "", errors.New("world is not open")
 	}
-	view := eng.SnapshotView()
+	view := rt.GetWorldState()
 	raw, err := json.Marshal(view.Agents)
 	if err != nil {
 		return "", err
@@ -256,25 +231,23 @@ func (s *Session) GetAgentsJSON() (string, error) {
 	return string(raw), nil
 }
 
-// GetNormalizedSnapshotJSON returns the persisted WorldSnapshot JSON (excluding wall-clock metadata)
-// for determinism and restore-consistency verification.
+// GetNormalizedSnapshotJSON returns the persisted WorldSnapshot JSON for determinism verification.
 func (s *Session) GetNormalizedSnapshotJSON() (string, error) {
 	s.mu.Lock()
-	eng := s.engine
-	store := s.store
+	rt := s.rt
 	s.mu.Unlock()
-	if eng == nil || store == nil {
+	if rt == nil {
 		return "", errors.New("world or store is not open")
 	}
-	if err := eng.SaveSnapshot(); err != nil {
+	if err := rt.SaveCheckpoint(storage.SnapshotRuntimeCheckpoint); err != nil {
 		return "", err
 	}
-	snap, err := store.LoadLatestSnapshot(eng.Cfg.World.World.ID)
+	snap, err := rt.Store().LoadLatestSnapshot(rt.WorldID())
 	if err != nil {
 		return "", err
 	}
 	if snap == nil {
-		return "", errors.New("no snapshot found after SaveSnapshot")
+		return "", errors.New("no snapshot found after SaveCheckpoint")
 	}
 	raw, err := json.Marshal(snap)
 	if err != nil {
@@ -286,25 +259,24 @@ func (s *Session) GetNormalizedSnapshotJSON() (string, error) {
 // SaveCheckpoint saves a SQLite snapshot and returns nil on success.
 func (s *Session) SaveCheckpoint() error {
 	s.mu.Lock()
-	eng := s.engine
+	rt := s.rt
 	s.mu.Unlock()
-	if eng == nil {
+	if rt == nil {
 		return errors.New("world is not open")
 	}
-	return eng.SaveSnapshot()
+	return rt.SaveCheckpoint(storage.SnapshotRuntimeCheckpoint)
 }
 
 // CloseWorld closes the SQLite store and detaches the engine.
 func (s *Session) CloseWorld() error {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	var err error
-	if s.store != nil {
-		err = s.store.Close()
-		s.store = nil
+	rt := s.rt
+	s.rt = nil
+	s.mu.Unlock()
+	if rt == nil {
+		return nil
 	}
-	s.engine = nil
-	return err
+	return rt.Close()
 }
 
 // ResetData closes any open world and removes SQLite files in dataRoot.
@@ -329,11 +301,12 @@ func (s *Session) GetMemoryStatsJSON() (string, error) {
 	var ms runtime.MemStats
 	runtime.ReadMemStats(&ms)
 	s.mu.Lock()
-	dbSize := int64(0)
-	if s.store != nil {
-		dbSize = s.store.DBSizeBytes()
-	}
+	rt := s.rt
 	s.mu.Unlock()
+	dbSize := int64(0)
+	if rt != nil && rt.Store() != nil {
+		dbSize = rt.Store().DBSizeBytes()
+	}
 	out := struct {
 		HeapAllocBytes uint64 `json:"heap_alloc_bytes"`
 		HeapSysBytes   uint64 `json:"heap_sys_bytes"`

@@ -954,6 +954,41 @@ func (s *SQLiteStore) SnapshotCounts(worldID string) (map[SnapshotType]int, erro
 	return out, nil
 }
 
+func (s *SQLiteStore) UpdateLatestSnapshotType(worldID string, snapType SnapshotType) error {
+	_, err := s.db.Exec(`
+		UPDATE snapshots SET snapshot_type = ?
+		WHERE id = (SELECT MAX(id) FROM snapshots WHERE world_id = ?)`,
+		string(snapType), worldID)
+	return err
+}
+
+func (s *SQLiteStore) WALCheckpointTruncate() error {
+	_, err := s.db.Exec(`PRAGMA wal_checkpoint(TRUNCATE)`)
+	return err
+}
+
+func (s *SQLiteStore) RetagWorldID(oldWorldID, newWorldID, newWorldName string) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if _, err := tx.Exec(`UPDATE worlds SET world_id = ?, name = ? WHERE world_id = ?`, newWorldID, newWorldName, oldWorldID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE snapshots SET world_id = ? WHERE world_id = ?`, newWorldID, oldWorldID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE agents SET world_id = ? WHERE world_id = ?`, newWorldID, oldWorldID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE events SET world_id = ? WHERE world_id = ?`, newWorldID, oldWorldID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 func (s *SQLiteStore) LoadLatestSnapshot(worldID string) (*WorldSnapshot, error) {
 	row := s.db.QueryRow(`
 		SELECT snapshot_json FROM snapshots

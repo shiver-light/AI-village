@@ -46,6 +46,7 @@ final class SimulationViewModel: ObservableObject {
     @Published var engineVersion: String = MobileEngineVersion()
 
     private var session: MobileSession?
+    private var activeJobID: String?
     private var cancelRequested = false
     private let simQueue = DispatchQueue(label: "com.betweenmountains.simulationprobe.engine", qos: .userInitiated)
 
@@ -263,24 +264,47 @@ final class SimulationViewModel: ObservableObject {
         }
     }
 
+    private func currentDeviceConstraints() -> (battery: Double, lowPower: Bool, thermal: String, memory: String) {
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        let bat = Double(UIDevice.current.batteryLevel)
+        let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        let thermal: String
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: thermal = "nominal"
+        case .fair: thermal = "fair"
+        case .serious: thermal = "serious"
+        case .critical: thermal = "critical"
+        @unknown default: thermal = "nominal"
+        }
+        return (bat, lowPower, thermal, "normal")
+    }
+
     func performOfflineCatchupIfNeeded(simulatedOfflineSeconds: Double? = nil) {
-        guard isWorldOpen, !isRunning else { return }
+        guard isWorldOpen, !isRunning, let sess = session else { return }
         if defaults.bool(forKey: kSimPaused) {
             appendLog("处于暂停状态，跳过离线补算")
             return
         }
-        let now = Date().timeIntervalSince1970
-        let lastReal = defaults.double(forKey: kLastRealUnix)
-        let deltaReal = simulatedOfflineSeconds ?? (lastReal > 0 ? (now - lastReal) : 0)
-        if deltaReal <= 0 {
-            appendLog("无有效离线时间或检测到时钟回拨，跳过补算")
-            return
+        let nowUnix = Int64(Date().timeIntervalSince1970 + (simulatedOfflineSeconds ?? 0))
+        let c = currentDeviceConstraints()
+        runAsync("离线补算") {
+            let resultJSON = try await self.runOnSimQueue {
+                var err: NSError?
+                let out = sess.runCatchUp(nowUnix, batteryLevel: c.battery, lowPower: c.lowPower, thermalState: c.thermal, memoryPressure: c.memory, error: &err)
+                if let err { throw err }
+                return out
+            }
+            await MainActor.run {
+                self.appendLog("调度器离线补算完成: \(resultJSON.prefix(160))")
+            }
+            try await self.refreshStats(sess: sess)
         }
-        let scale = max(1.0, defaults.double(forKey: kCatchupScale) == 0 ? 60.0 : defaults.double(forKey: kCatchupScale))
-        let targetAdvance = min(maxCatchupSimSeconds, Int64(deltaReal * scale))
-        if targetAdvance > 0 {
-            appendLog("触发离线补算: 离线 \(Int(deltaReal))s × \(Int(scale))x -> 补算 \(targetAdvance)s")
-            simulate(seconds: targetAdvance, label: "离线补算")
+    }
+
+    func cancelActiveSchedulerJob() {
+        guard let sess = session, let jobID = activeJobID else { return }
+        simQueue.async {
+            try? sess.cancelJob(jobID)
         }
     }
 

@@ -967,6 +967,20 @@ func (s *SQLiteStore) WALCheckpointTruncate() error {
 	return err
 }
 
+func (s *SQLiteStore) GetMetadata(key string) (string, error) {
+	var val string
+	err := s.db.QueryRow(`SELECT value FROM metadata WHERE key = ?`, key).Scan(&val)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	return val, err
+}
+
+func (s *SQLiteStore) SetMetadata(key, value string) error {
+	_, err := s.db.Exec(`INSERT OR REPLACE INTO metadata(key, value) VALUES(?, ?)`, key, value)
+	return err
+}
+
 func (s *SQLiteStore) RetagWorldID(oldWorldID, newWorldID, newWorldName string) error {
 	tx, err := s.db.Begin()
 	if err != nil {

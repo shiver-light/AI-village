@@ -14,6 +14,7 @@ import (
 	"between-mountains/engine/internal/app"
 	"between-mountains/engine/internal/config"
 	simruntime "between-mountains/engine/internal/runtime"
+	"between-mountains/engine/internal/scheduler"
 	"between-mountains/engine/internal/storage"
 	"between-mountains/engine/internal/template"
 )
@@ -24,6 +25,7 @@ const Version = "0.2.0-m1.2"
 type Session struct {
 	mu       sync.Mutex
 	rt       *simruntime.WorldSession
+	sc       *scheduler.Scheduler
 	dataRoot string
 	dbPath   string
 }
@@ -273,6 +275,7 @@ func (s *Session) CloseWorld() error {
 	s.mu.Lock()
 	rt := s.rt
 	s.rt = nil
+	s.sc = nil
 	s.mu.Unlock()
 	if rt == nil {
 		return nil

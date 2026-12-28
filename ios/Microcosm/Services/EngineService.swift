@@ -1,0 +1,416 @@
+import Foundation
+import UIKit
+import SimulationCore
+
+@MainActor
+final class EngineService: ObservableObject {
+    @Published var worlds: [WorldSummary] = []
+    @Published var templates: [WorldTemplateItem] = []
+    @Published var agentLibrary: [CharacterTemplateItem] = []
+    @Published var selectedAgentsForNewWorld: [CharacterTemplateItem] = []
+
+    // Active world session state
+    @Published var activeWorldID: String?
+    @Published var worldState: WorldStateDetail?
+    @Published var activeAgents: [AgentSummary] = []
+    @Published var activeEvents: [WorldEventItem] = []
+    @Published var activeJob: SchedulerJobResult?
+    @Published var isComputing: Bool = false
+    @Published var lastError: String = ""
+    @Published var backgroundStrategy: String = "manual" // manual | auto_catchup
+    @Published var archivedWorldIDs: Set<String> = []
+
+    private var manager: MobileMicrocosmManager?
+    private var activeSession: MobileSession?
+    private var activeJobID: String?
+    private let engineQueue = DispatchQueue(label: "com.betweenmountains.microcosm.engine", qos: .userInitiated)
+    private let defaults = UserDefaults.standard
+    private let kArchivedKey = "microcosm_archived_worlds"
+    private let kBgStrategyKey = "microcosm_bg_strategy"
+
+    private var configRootPath: String {
+        Bundle.main.resourcePath ?? "."
+    }
+
+    private var dataRootPath: String {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("MicrocosmData", isDirectory: true).path
+    }
+
+    init() {
+        if let arr = defaults.stringArray(forKey: kArchivedKey) {
+            archivedWorldIDs = Set(arr)
+        }
+        backgroundStrategy = defaults.string(forKey: kBgStrategyKey) ?? "manual"
+    }
+
+    func bootstrap() {
+        Task {
+            do {
+                let mgr = try await onQueue {
+                    var err: NSError?
+                    let m = MobileNewMicrocosmManager(self.configRootPath, self.dataRootPath, &err)
+                    if let err { throw err }
+                    guard let m else {
+                        throw NSError(domain: "Microcosm", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to initialize MicrocosmManager"])
+                    }
+                    return m
+                }
+                self.manager = mgr
+                await refreshAll()
+            } catch {
+                self.lastError = error.localizedDescription
+            }
+        }
+    }
+
+    func refreshAll() async {
+        guard let mgr = manager else { return }
+        do {
+            let (worldsRaw, templatesRaw, agentsRaw) = try await onQueue { () -> (String, String, String) in
+                var e1: NSError?
+                let w = mgr.listWorldsJSON(&e1)
+                if let e1 { throw e1 }
+                var e2: NSError?
+                let t = mgr.listTemplatesJSON(&e2)
+                if let e2 { throw e2 }
+                var e3: NSError?
+                let a = mgr.generateAgentsJSON("village", count: 12, seed: 20261224, error: &e3)
+                if let e3 { throw e3 }
+                return (w, t, a)
+            }
+            let dec = JSONDecoder()
+            self.worlds = try dec.decode([WorldSummary].self, from: Data(worldsRaw.utf8))
+            self.templates = try dec.decode([WorldTemplateItem].self, from: Data(templatesRaw.utf8))
+            if self.agentLibrary.isEmpty {
+                self.agentLibrary = try dec.decode([CharacterTemplateItem].self, from: Data(agentsRaw.utf8))
+            }
+        } catch {
+            self.lastError = error.localizedDescription
+        }
+    }
+
+    func generateRandomAgents(templateID: String = "village", count: Int = 6, seed: Int64) {
+        guard let mgr = manager else { return }
+        Task {
+            do {
+                let raw = try await onQueue {
+                    var err: NSError?
+                    let res = mgr.generateAgentsJSON(templateID, count: count, seed: seed, error: &err)
+                    if let err { throw err }
+                    return res
+                }
+                self.agentLibrary = try JSONDecoder().decode([CharacterTemplateItem].self, from: Data(raw.utf8))
+            } catch {
+                self.lastError = error.localizedDescription
+            }
+        }
+    }
+
+    func createWorld(payload: [String: Any]) async -> Bool {
+        guard let mgr = manager else { return false }
+        do {
+            let data = try JSONSerialization.data(withJSONObject: payload)
+            guard let jsonStr = String(data: data, encoding: .utf8) else { return false }
+            _ = try await onQueue {
+                var err: NSError?
+                let res = mgr.createWorldJSON(jsonStr, error: &err)
+                if let err { throw err }
+                return res
+            }
+            await refreshAll()
+            return true
+        } catch {
+            self.lastError = error.localizedDescription
+            return false
+        }
+    }
+
+    func openWorld(worldID: String) async {
+        guard let mgr = manager else { return }
+        do {
+            if let prev = activeWorldID, prev != worldID {
+                try await onQueue {
+                    try? self.activeSession?.saveManualCheckpoint()
+                    try? mgr.closeWorld(byID: prev)
+                }
+            }
+            let sess = try await onQueue {
+                try mgr.openWorldSession(worldID)
+            }
+            self.activeSession = sess
+            self.activeWorldID = worldID
+            await refreshActiveWorldDetails()
+            await refreshAll()
+        } catch {
+            self.lastError = error.localizedDescription
+        }
+    }
+
+    func refreshActiveWorldDetails() async {
+        guard let sess = activeSession else { return }
+        do {
+            let (wsRaw, agRaw, evRaw) = try await onQueue { () -> (String, String, String) in
+                var e1: NSError?
+                let ws = sess.getWorldStateJSON(&e1)
+                if let e1 { throw e1 }
+                var e2: NSError?
+                let ag = sess.getAgentsJSON(&e2)
+                if let e2 { throw e2 }
+                var e3: NSError?
+                let ev = sess.getEventsJSON(30, error: &e3)
+                if let e3 { throw e3 }
+                return (ws, ag, ev)
+            }
+            let dec = JSONDecoder()
+            self.worldState = try dec.decode(WorldStateDetail.self, from: Data(wsRaw.utf8))
+            self.activeAgents = try dec.decode([AgentSummary].self, from: Data(agRaw.utf8))
+            self.activeEvents = try dec.decode([WorldEventItem].self, from: Data(evRaw.utf8))
+        } catch {
+            self.lastError = error.localizedDescription
+        }
+    }
+
+    func advanceActiveWorld(seconds: Int64) {
+        guard let sess = activeSession, !isComputing else { return }
+        isComputing = true
+        lastError = ""
+        let c = currentDeviceConstraints()
+        Task {
+            do {
+                let jobID = try await onQueue {
+                    var err: NSError?
+                    let id = sess.submitJob("Manual", targetSimSeconds: seconds, error: &err)
+                    if let err { throw err }
+                    return id
+                }
+                self.activeJobID = jobID
+                let resRaw = try await onQueue {
+                    var err: NSError?
+                    let raw = sess.runJob(jobID, batteryLevel: c.battery, lowPower: c.lowPower, thermalState: c.thermal, memoryPressure: c.memory, error: &err)
+                    if let err { throw err }
+                    return raw
+                }
+                if let data = resRaw.data(using: .utf8) {
+                    self.activeJob = try? JSONDecoder().decode(SchedulerJobResult.self, from: data)
+                }
+                self.isComputing = false
+                self.activeJobID = nil
+                await refreshActiveWorldDetails()
+                await refreshAll()
+            } catch {
+                self.isComputing = false
+                self.activeJobID = nil
+                self.lastError = error.localizedDescription
+                await refreshActiveWorldDetails()
+            }
+        }
+    }
+
+    func runOfflineCatchUp() {
+        guard let sess = activeSession, !isComputing else { return }
+        isComputing = true
+        lastError = ""
+        let nowUnix = Int64(Date().timeIntervalSince1970)
+        let c = currentDeviceConstraints()
+        Task {
+            do {
+                let resRaw = try await onQueue {
+                    var err: NSError?
+                    let raw = sess.runCatchUp(nowUnix, batteryLevel: c.battery, lowPower: c.lowPower, thermalState: c.thermal, memoryPressure: c.memory, error: &err)
+                    if let err { throw err }
+                    return raw
+                }
+                if let data = resRaw.data(using: .utf8), resRaw != "{}" {
+                    self.activeJob = try? JSONDecoder().decode(SchedulerJobResult.self, from: data)
+                }
+                self.isComputing = false
+                await refreshActiveWorldDetails()
+                await refreshAll()
+            } catch {
+                self.isComputing = false
+                self.lastError = error.localizedDescription
+            }
+        }
+    }
+
+    func cancelActiveTask() {
+        guard let sess = activeSession, let jobID = activeJobID else { return }
+        Task {
+            try? await onQueue {
+                try sess.cancelJob(jobID)
+            }
+            self.isComputing = false
+        }
+    }
+
+    func togglePause() {
+        guard let sess = activeSession, let ws = worldState else { return }
+        Task {
+            do {
+                try await onQueue {
+                    if ws.paused {
+                        try sess.resumeWorld()
+                    } else {
+                        try sess.pauseWorld()
+                    }
+                }
+                await refreshActiveWorldDetails()
+            } catch {
+                self.lastError = error.localizedDescription
+            }
+        }
+    }
+
+    func setTimeScale(_ scale: Double) {
+        guard let sess = activeSession else { return }
+        Task {
+            try? await onQueue { try sess.setTimeScale(scale) }
+            await refreshActiveWorldDetails()
+        }
+    }
+
+    func saveCheckpoint() {
+        guard let sess = activeSession else { return }
+        Task {
+            do {
+                try await onQueue { try sess.saveManualCheckpoint() }
+                await refreshActiveWorldDetails()
+            } catch {
+                self.lastError = error.localizedDescription
+            }
+        }
+    }
+
+    func renameWorld(worldID: String, newName: String) {
+        guard let mgr = manager else { return }
+        Task {
+            try? await onQueue { try mgr.renameWorld(worldID, newName: newName) }
+            await refreshAll()
+            if activeWorldID == worldID {
+                await refreshActiveWorldDetails()
+            }
+        }
+    }
+
+    func cloneWorld(srcID: String, newName: String) {
+        guard let mgr = manager else { return }
+        let newID = "\(srcID)_copy_\(Int(Date().timeIntervalSince1970) % 100000)"
+        Task {
+            do {
+                _ = try await onQueue {
+                    var err: NSError?
+                    let res = mgr.cloneWorld(srcID, newWorldID: newID, newName: newName, error: &err)
+                    if let err { throw err }
+                    return res
+                }
+                await refreshAll()
+            } catch {
+                self.lastError = error.localizedDescription
+            }
+        }
+    }
+
+    func toggleArchive(worldID: String) {
+        if archivedWorldIDs.contains(worldID) {
+            archivedWorldIDs.remove(worldID)
+        } else {
+            archivedWorldIDs.insert(worldID)
+        }
+        defaults.set(Array(archivedWorldIDs), forKey: kArchivedKey)
+    }
+
+    func deleteWorld(worldID: String) {
+        guard let mgr = manager else { return }
+        Task {
+            do {
+                if activeWorldID == worldID {
+                    activeWorldID = nil
+                    activeSession = nil
+                    worldState = nil
+                }
+                try await onQueue { try mgr.deleteWorld(worldID) }
+                archivedWorldIDs.remove(worldID)
+                defaults.set(Array(archivedWorldIDs), forKey: kArchivedKey)
+                await refreshAll()
+            } catch {
+                self.lastError = error.localizedDescription
+            }
+        }
+    }
+
+    func cloneTemplate(srcID: String, newName: String) {
+        guard let mgr = manager else { return }
+        let newID = "\(srcID)_custom_\(Int(Date().timeIntervalSince1970) % 100000)"
+        Task {
+            do {
+                _ = try await onQueue {
+                    var err: NSError?
+                    let res = mgr.cloneTemplate(srcID, newID: newID, newName: newName, error: &err)
+                    if let err { throw err }
+                    return res
+                }
+                await refreshAll()
+            } catch {
+                self.lastError = error.localizedDescription
+            }
+        }
+    }
+
+    func setBackgroundStrategy(_ strategy: String) {
+        backgroundStrategy = strategy
+        defaults.set(strategy, forKey: kBgStrategyKey)
+    }
+
+    func handleDidEnterBackground() {
+        guard let sess = activeSession else { return }
+        var bgTask: UIBackgroundTaskIdentifier = .invalid
+        bgTask = UIApplication.shared.beginBackgroundTask(withName: "MicrocosmCheckpoint") {
+            UIApplication.shared.endBackgroundTask(bgTask)
+            bgTask = .invalid
+        }
+        engineQueue.async {
+            try? sess.saveManualCheckpoint()
+            DispatchQueue.main.async {
+                if bgTask != .invalid {
+                    UIApplication.shared.endBackgroundTask(bgTask)
+                    bgTask = .invalid
+                }
+            }
+        }
+    }
+
+    func handleDidBecomeActive() {
+        if backgroundStrategy == "auto_catchup", activeSession != nil, worldState?.paused == false {
+            runOfflineCatchUp()
+        }
+    }
+
+    private func currentDeviceConstraints() -> (battery: Double, lowPower: Bool, thermal: String, memory: String) {
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        let bat = Double(UIDevice.current.batteryLevel)
+        let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        let thermal: String
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: thermal = "nominal"
+        case .fair: thermal = "fair"
+        case .serious: thermal = "serious"
+        case .critical: thermal = "critical"
+        @unknown default: thermal = "nominal"
+        }
+        return (bat, lowPower, thermal, "normal")
+    }
+
+    private func onQueue<T>(_ block: @escaping () throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { cont in
+            engineQueue.async {
+                do {
+                    cont.resume(returning: try block())
+                } catch {
+                    cont.resume(throwing: error)
+                }
+            }
+        }
+    }
+}

@@ -301,3 +301,69 @@ func TestMobileProbe_RepeatedSaveAndErrorHandling(t *testing.T) {
 	}
 	_ = sessT.CloseWorld()
 }
+
+func TestMicrocosmManager_WorldLifecycleAndTemplates(t *testing.T) {
+	cfgRoot := repoRoot(t)
+	dataRoot := t.TempDir()
+
+	mgr, err := NewMicrocosmManager(cfgRoot, dataRoot)
+	if err != nil {
+		t.Fatalf("NewMicrocosmManager: %v", err)
+	}
+	defer func() { _ = mgr.CloseAll() }()
+
+	// 1. Create world from island template (6 agents)
+	createdJSON, err := mgr.CreateWorldJSON(`{"template_id":"island","world_id":"mc_island","world_name":"My Island","population":6,"seed":20261224,"relationship_mode":"strangers"}`)
+	if err != nil {
+		t.Fatalf("CreateWorldJSON: %v", err)
+	}
+	if len(createdJSON) == 0 {
+		t.Fatal("empty createdJSON")
+	}
+
+	// 2. OpenWorldSession -> step -> pause -> resume -> events -> manual checkpoint
+	sess, err := mgr.OpenWorldSession("mc_island")
+	if err != nil {
+		t.Fatalf("OpenWorldSession: %v", err)
+	}
+	if err := sess.StepSimulation(600); err != nil {
+		t.Fatalf("StepSimulation: %v", err)
+	}
+	if err := sess.PauseWorld(); err != nil {
+		t.Fatalf("PauseWorld: %v", err)
+	}
+	if err := sess.ResumeWorld(); err != nil {
+		t.Fatalf("ResumeWorld: %v", err)
+	}
+	if evs, err := sess.GetEventsJSON(10); err != nil || len(evs) < 2 {
+		t.Fatalf("GetEventsJSON failed: %v", err)
+	}
+	if err := sess.SaveManualCheckpoint(); err != nil {
+		t.Fatalf("SaveManualCheckpoint: %v", err)
+	}
+	_ = mgr.CloseWorldByID("mc_island")
+
+	// 3. Rename, Clone, List, Delete
+	if err := mgr.RenameWorld("mc_island", "Renamed Island"); err != nil {
+		t.Fatalf("RenameWorld: %v", err)
+	}
+	if _, err := mgr.CloneWorld("mc_island", "mc_island_2", "Cloned Island"); err != nil {
+		t.Fatalf("CloneWorld: %v", err)
+	}
+	worldsJSON, err := mgr.ListWorldsJSON()
+	if err != nil || len(worldsJSON) < 10 {
+		t.Fatalf("ListWorldsJSON failed: %v", err)
+	}
+	if err := mgr.DeleteWorld("mc_island_2"); err != nil {
+		t.Fatalf("DeleteWorld: %v", err)
+	}
+
+	// 4. GenerateAgentsJSON & CloneTemplate
+	agentsJSON, err := mgr.GenerateAgentsJSON("coliving", 4, 999)
+	if err != nil || len(agentsJSON) < 10 {
+		t.Fatalf("GenerateAgentsJSON failed: %v", err)
+	}
+	if _, err := mgr.CloneTemplate("coliving", "coliving_copy", "Co-living Copy"); err != nil {
+		t.Fatalf("CloneTemplate: %v", err)
+	}
+}

@@ -1,0 +1,589 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0345B4A312F58B3D357D7FC7 /* SimulationCore.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = EA347DD0A48A73C73C28E990 /* SimulationCore.xcframework */; };
+		1311328133283F1E1EA8720A /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A6F8C375E4D5CF5B5370C684 /* Localizable.strings */; };
+		1966C92D434941475C013E01 /* CreateWorldSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F068ACDF69BFAFFCBCB1A887 /* CreateWorldSheet.swift */; };
+		1D4B9C586E6AD7B80E34DB36 /* WorldsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD2C5C755562D6C5D5861C1 /* WorldsView.swift */; };
+		5663EBA89683685718DA2D28 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00D24D70F7E914FB5782425F /* Models.swift */; };
+		5A6C987E3767D0584601C11F /* SimulationDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FEEB04431803379FE92C79 /* SimulationDetailView.swift */; };
+		653FAAD592CC5F4D737B9CCE /* MicrocosmApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F37AE954A7611918567A849 /* MicrocosmApp.swift */; };
+		6597AC255ED4FA4053E3562C /* AgentsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B2AD811D5EA0ECA7C30749F /* AgentsView.swift */; };
+		8F0072E4B892109B0CA6FBA9 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C4CE5783AB4FBFCFECB0316 /* Theme.swift */; };
+		A1942DE6C98982FF157774EF /* EngineService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F86F9129DF3D17E52755642D /* EngineService.swift */; };
+		B5E8E53E73ECC94F9EFD2040 /* TemplatesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFAFED001462CC2F91BBBF4A /* TemplatesView.swift */; };
+		BAEC0CD893AF8C59982D5638 /* configs in Resources */ = {isa = PBXBuildFile; fileRef = F5E476D67173C5489721A1D9 /* configs */; };
+		D380829A2A0139FD1EE12CCE /* MicrocosmTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E289A3AACAE83C6492F6F880 /* MicrocosmTests.swift */; };
+		D89D083AC2F40D1B92C52FA3 /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 104C2F846BA594FFC1E00A0D /* RootTabView.swift */; };
+		FEB4E9BE1ED58C530032FA7D /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC14B09B56C8393B17F94243 /* SettingsView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		512662DB540F267229B20AD6 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 974B49521C7F493624DD5399 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B2E65850D876099F0B39B9D4;
+			remoteInfo = Microcosm;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		00D24D70F7E914FB5782425F /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		104C2F846BA594FFC1E00A0D /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabView.swift; sourceTree = "<group>"; };
+		1C4CE5783AB4FBFCFECB0316 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		3FFB15BCDEF5A9F29F499161 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		410592D04843E2F3F3B927D3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		5B2AD811D5EA0ECA7C30749F /* AgentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentsView.swift; sourceTree = "<group>"; };
+		8A0FEA3F66B08B0668126B09 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		8F37AE954A7611918567A849 /* MicrocosmApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicrocosmApp.swift; sourceTree = "<group>"; };
+		B157C253A351A6D9B97E4EB8 /* MicrocosmTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = MicrocosmTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BC14B09B56C8393B17F94243 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		E289A3AACAE83C6492F6F880 /* MicrocosmTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicrocosmTests.swift; sourceTree = "<group>"; };
+		EA347DD0A48A73C73C28E990 /* SimulationCore.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = SimulationCore.xcframework; path = Frameworks/SimulationCore.xcframework; sourceTree = "<group>"; };
+		F068ACDF69BFAFFCBCB1A887 /* CreateWorldSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateWorldSheet.swift; sourceTree = "<group>"; };
+		F1FEEB04431803379FE92C79 /* SimulationDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulationDetailView.swift; sourceTree = "<group>"; };
+		F5E476D67173C5489721A1D9 /* configs */ = {isa = PBXFileReference; lastKnownFileType = folder; name = configs; path = ../configs; sourceTree = SOURCE_ROOT; };
+		F86F9129DF3D17E52755642D /* EngineService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineService.swift; sourceTree = "<group>"; };
+		FFAFED001462CC2F91BBBF4A /* TemplatesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplatesView.swift; sourceTree = "<group>"; };
+		FFD2C5C755562D6C5D5861C1 /* WorldsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldsView.swift; sourceTree = "<group>"; };
+		FFDA086C7141BEE5B0815836 /* Microcosm.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Microcosm.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		0FED4AD46B5DB111C3A4AF3A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0345B4A312F58B3D357D7FC7 /* SimulationCore.xcframework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		081429B14BED2296A34D5C51 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				00D24D70F7E914FB5782425F /* Models.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		083B9BA0486C8346234F6FB3 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				F86F9129DF3D17E52755642D /* EngineService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		112BFFCBF8132862909132BE /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				1C4CE5783AB4FBFCFECB0316 /* Theme.swift */,
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		21B68B4E66E95A6271BA3D03 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				452CE73C54A1B61AE4CB881E /* Agents */,
+				BC5D020006B89C0E2B300054 /* Settings */,
+				63A749C3A653A08FEDE1B50C /* Simulation */,
+				682E742D823C5BC29391EC96 /* Templates */,
+				6C81F9A182BFCC3B4A49F1FE /* Worlds */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		377FD5C7AA97A60AEA4E9144 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				410592D04843E2F3F3B927D3 /* Info.plist */,
+				A6F8C375E4D5CF5B5370C684 /* Localizable.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		452CE73C54A1B61AE4CB881E /* Agents */ = {
+			isa = PBXGroup;
+			children = (
+				5B2AD811D5EA0ECA7C30749F /* AgentsView.swift */,
+			);
+			path = Agents;
+			sourceTree = "<group>";
+		};
+		63A749C3A653A08FEDE1B50C /* Simulation */ = {
+			isa = PBXGroup;
+			children = (
+				F1FEEB04431803379FE92C79 /* SimulationDetailView.swift */,
+			);
+			path = Simulation;
+			sourceTree = "<group>";
+		};
+		65658F8770F13F91323C32BE /* Microcosm */ = {
+			isa = PBXGroup;
+			children = (
+				A563A5A9ADC2B4CFCE1C8E72 /* App */,
+				081429B14BED2296A34D5C51 /* Core */,
+				112BFFCBF8132862909132BE /* DesignSystem */,
+				21B68B4E66E95A6271BA3D03 /* Features */,
+				377FD5C7AA97A60AEA4E9144 /* Resources */,
+				083B9BA0486C8346234F6FB3 /* Services */,
+			);
+			path = Microcosm;
+			sourceTree = "<group>";
+		};
+		682E742D823C5BC29391EC96 /* Templates */ = {
+			isa = PBXGroup;
+			children = (
+				FFAFED001462CC2F91BBBF4A /* TemplatesView.swift */,
+			);
+			path = Templates;
+			sourceTree = "<group>";
+		};
+		6C81F9A182BFCC3B4A49F1FE /* Worlds */ = {
+			isa = PBXGroup;
+			children = (
+				F068ACDF69BFAFFCBCB1A887 /* CreateWorldSheet.swift */,
+				FFD2C5C755562D6C5D5861C1 /* WorldsView.swift */,
+			);
+			path = Worlds;
+			sourceTree = "<group>";
+		};
+		7E401DCEDEC740FF8715CA70 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				FFDA086C7141BEE5B0815836 /* Microcosm.app */,
+				B157C253A351A6D9B97E4EB8 /* MicrocosmTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		8E2DC545E2EC5A4B4DCF47B4 = {
+			isa = PBXGroup;
+			children = (
+				F5E476D67173C5489721A1D9 /* configs */,
+				65658F8770F13F91323C32BE /* Microcosm */,
+				B401744B150C68476F95D860 /* MicrocosmTests */,
+				9750CF360099A115A5C812DA /* Frameworks */,
+				7E401DCEDEC740FF8715CA70 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		9750CF360099A115A5C812DA /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				EA347DD0A48A73C73C28E990 /* SimulationCore.xcframework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		A563A5A9ADC2B4CFCE1C8E72 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				8F37AE954A7611918567A849 /* MicrocosmApp.swift */,
+				104C2F846BA594FFC1E00A0D /* RootTabView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		B401744B150C68476F95D860 /* MicrocosmTests */ = {
+			isa = PBXGroup;
+			children = (
+				E289A3AACAE83C6492F6F880 /* MicrocosmTests.swift */,
+			);
+			path = MicrocosmTests;
+			sourceTree = "<group>";
+		};
+		BC5D020006B89C0E2B300054 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				BC14B09B56C8393B17F94243 /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		3B7D17EF16CA090D766060D2 /* MicrocosmTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E352BA4D885E9D1844840587 /* Build configuration list for PBXNativeTarget "MicrocosmTests" */;
+			buildPhases = (
+				E2E453EE7B58217DA2FA71B4 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				88AAF9ADE4260456362849B2 /* PBXTargetDependency */,
+			);
+			name = MicrocosmTests;
+			packageProductDependencies = (
+			);
+			productName = MicrocosmTests;
+			productReference = B157C253A351A6D9B97E4EB8 /* MicrocosmTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		B2E65850D876099F0B39B9D4 /* Microcosm */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 150D1F5FCECE125565CC9589 /* Build configuration list for PBXNativeTarget "Microcosm" */;
+			buildPhases = (
+				E044A7C46254B63522FB2E34 /* Sources */,
+				8D5D706CF5D7F49B5ABD7D5A /* Resources */,
+				0FED4AD46B5DB111C3A4AF3A /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Microcosm;
+			packageProductDependencies = (
+			);
+			productName = Microcosm;
+			productReference = FFDA086C7141BEE5B0815836 /* Microcosm.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		974B49521C7F493624DD5399 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 24FA151A14BFBD1EFA9FCE1E /* Build configuration list for PBXProject "Microcosm" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				"zh-Hans",
+			);
+			mainGroup = 8E2DC545E2EC5A4B4DCF47B4;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7E401DCEDEC740FF8715CA70 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B2E65850D876099F0B39B9D4 /* Microcosm */,
+				3B7D17EF16CA090D766060D2 /* MicrocosmTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		8D5D706CF5D7F49B5ABD7D5A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1311328133283F1E1EA8720A /* Localizable.strings in Resources */,
+				BAEC0CD893AF8C59982D5638 /* configs in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		E044A7C46254B63522FB2E34 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6597AC255ED4FA4053E3562C /* AgentsView.swift in Sources */,
+				1966C92D434941475C013E01 /* CreateWorldSheet.swift in Sources */,
+				A1942DE6C98982FF157774EF /* EngineService.swift in Sources */,
+				653FAAD592CC5F4D737B9CCE /* MicrocosmApp.swift in Sources */,
+				5663EBA89683685718DA2D28 /* Models.swift in Sources */,
+				D89D083AC2F40D1B92C52FA3 /* RootTabView.swift in Sources */,
+				FEB4E9BE1ED58C530032FA7D /* SettingsView.swift in Sources */,
+				5A6C987E3767D0584601C11F /* SimulationDetailView.swift in Sources */,
+				B5E8E53E73ECC94F9EFD2040 /* TemplatesView.swift in Sources */,
+				8F0072E4B892109B0CA6FBA9 /* Theme.swift in Sources */,
+				1D4B9C586E6AD7B80E34DB36 /* WorldsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E2E453EE7B58217DA2FA71B4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D380829A2A0139FD1EE12CCE /* MicrocosmTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		88AAF9ADE4260456362849B2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B2E65850D876099F0B39B9D4 /* Microcosm */;
+			targetProxy = 512662DB540F267229B20AD6 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		A6F8C375E4D5CF5B5370C684 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				3FFB15BCDEF5A9F29F499161 /* en */,
+				8A0FEA3F66B08B0668126B09 /* zh-Hans */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		4CFA437B520CB25CDED25E89 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		67E71E752698D76F275F3E61 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		69BE79D36221CFDE3DA0C0C8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.betweenmountains.microcosmtests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Microcosm.app/Microcosm";
+			};
+			name = Release;
+		};
+		6D55FAE48B3FEE0C89F90FD9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_BITCODE = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Frameworks\"",
+				);
+				INFOPLIST_FILE = Microcosm/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.betweenmountains.microcosm;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		BBEACD06CF5545F58268D2AE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_BITCODE = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Frameworks\"",
+				);
+				INFOPLIST_FILE = Microcosm/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.betweenmountains.microcosm;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F645AC61763996BFE032D715 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.betweenmountains.microcosmtests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Microcosm.app/Microcosm";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		150D1F5FCECE125565CC9589 /* Build configuration list for PBXNativeTarget "Microcosm" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BBEACD06CF5545F58268D2AE /* Debug */,
+				6D55FAE48B3FEE0C89F90FD9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		24FA151A14BFBD1EFA9FCE1E /* Build configuration list for PBXProject "Microcosm" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4CFA437B520CB25CDED25E89 /* Debug */,
+				67E71E752698D76F275F3E61 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E352BA4D885E9D1844840587 /* Build configuration list for PBXNativeTarget "MicrocosmTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F645AC61763996BFE032D715 /* Debug */,
+				69BE79D36221CFDE3DA0C0C8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 974B49521C7F493624DD5399 /* Project object */;
+}

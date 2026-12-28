@@ -1,0 +1,41 @@
+name: Microcosm
+options:
+  bundleIdPrefix: com.betweenmountains
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  Microcosm:
+    type: application
+    platform: iOS
+    sources:
+      - path: Microcosm
+      - path: ../configs
+        type: folder
+        buildPhase: resources
+    info:
+      path: Microcosm/Resources/Info.plist
+    dependencies:
+      - framework: Frameworks/SimulationCore.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.betweenmountains.microcosm
+        SWIFT_VERSION: "5.0"
+        ENABLE_BITCODE: NO
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        INFOPLIST_FILE: Microcosm/Resources/Info.plist
+  MicrocosmTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: MicrocosmTests
+    dependencies:
+      - target: Microcosm
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.betweenmountains.microcosmtests
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
